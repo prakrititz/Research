@@ -340,3 +340,33 @@ Fixes (commits 28c0543, 7cb0835, 72f9e48):
 Replays: the 11 tasks not re-run on 11-23 (`rr1123b`): 0/11; every changed verdict is an intended refusal (a fourth
 nested `bind`, a `cases` on a condition already assumed). Gold regression on 5 loop tasks (`gold_ind1124`): 5/5 verified.
 `test_lean_core.py` fails ~5 tests on the previous commit too ("unknown tactic": the fixture's small imports).
+
+## 13. Fitted lemmas, timeout fall-through (2026-11-25 to 11-29, no model calls)
+
+**Task-specific lemmas (`lspec_run.py --fitted`, `FormalLLM/lean/fitted.py`).** Owner's decision 2026-11-25 (§8
+option 2): lemmas written for single tasks, labelled task-specific, and every count reported **with and without** them.
+At task start they are proved by Lean into the helper set; their tactics (gated by a regex on the obligation) are tried
+first among the special tactics. Tasks: advanced_10, basic_27, basic_102, basic_104 (the whole-task lemmas of their own
+hand-written derivations, `exports/all_derivations.json`), advanced_79 (five lemmas on `head?` of a `flatMap`, `filter`
+over `range'`, `zipIdx`/`take`/`drop`).
+
+| | without `--fitted` | with `--fitted` |
+|---|---|---|
+| Verina strict gold | 173/177 (171 without the two task-specific engine tactics of §10) | 177/177 (fit4: the four whole-task tasks, verified) |
+| advanced_79, the model's own step (reordered replay, not a model solve) | unproved | certified, verified |
+
+**Prover fixes (general).**
+* `_check`: a cascade **TIMEOUT** now falls through to the special tactics (before, only UNPROVED did). advanced_29's
+  shape tactic proves it in 8 s; it had failed since the 11-23 lemma edit made its cache cold.
+* Shape tactic for "the maximum of a `flatMap`" (Kadane-like, advanced_45/75): `max?.get!` facts proved inside the
+  tactic (`engine.MAX_OF_LIST`), not in `lemmas.py`. Model steps of advanced_45 prove (44–50 s); a synthetic
+  advanced_75 step proves (98 s).
+
+**Cache caveat.** Any edit to `lemmas.py` changes `Derivation._context_hash` and makes the whole verdict cache cold;
+tasks near the 90 s obligation timeout (advanced_13/28/29/45/46/75) then fail in a batch. Prove new facts inside a
+tactic; if the library must change, re-measure gold cold before calling it a regression.
+
+Gold regression for these changes (`fit1125g`): Verina advanced_29/52/73/79, basic_21: 5/5 verified; HumanEval
+below_zero, sum_to_n, longest, max_element: 4/4 verified.
+
+Next: the paid re-run of the 22 unsolved Verina tasks with `--fitted` (owner's approval and cap pending).

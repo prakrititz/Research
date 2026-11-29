@@ -302,10 +302,12 @@ class LSpecCall(Call):
 class LSpecAgent:
     def __init__(self, provider, workflow: str = "joint", max_calls: int = 30, attempts_per_goal: int = 4,
                  retractions: int = 3, max_binds: int = 3, use_repair: bool = True, max_tokens: int = 4096,
-                 examples: int = 0, pool: str = "cross", samples: int = 1, lemmas: bool = False):
+                 examples: int = 0, pool: str = "cross", samples: int = 1, lemmas: bool = False,
+                 fitted: bool = False):
         if workflow not in ("joint", "split"):
             raise ValueError("workflow: joint or split")
         self.lemmas = lemmas    # helper lemmas in a reply are proved and used: only for checking the gold derivations
+        self.fitted = fitted    # the task-specific lemmas of ``fitted.py`` are in the helper set from the start
         self.provider, self.workflow, self.max_calls = provider, workflow, max_calls
         self.attempts_per_goal, self.retractions, self.max_binds = attempts_per_goal, retractions, max_binds
         self.use_repair, self.max_tokens = use_repair, max_tokens
@@ -317,6 +319,9 @@ class LSpecAgent:
 
     def solve(self, task, lean, derivation: Optional[Derivation] = None) -> AgentResult:
         d = derivation or Derivation(task, lean)
+        if self.fitted:
+            from FormalLLM.lean import fitted
+            fitted.admit(d, task.id)
         if not hasattr(self.provider, "at_goal") and d.step_budget is None:
             d.step_budget = STEP_BUDGET                    # a model's step: bounded prover time (a scripted/gold one: none)
         result = AgentResult(EXHAUSTED, d)

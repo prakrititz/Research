@@ -446,6 +446,18 @@ class HelperLemma:
 PLAUSIBLE_CONFIG = "(config := { randomSeed := some 20261008, numInst := 200, maxSize := 10 })"
 #: the counter-example search's own time limit (it is feedback, not proof)
 PLAUSIBLE_TIMEOUT = 30.0
+# `max(L)` (``L.max?.get!``) of a non-empty list of ints is in `L` and bounds it, as the spec's `any`/`contains` and
+# `all` say. Proved inside the tactic, not in ``lemmas.py``: the verdict cache is keyed on the library's text, so a new
+# library lemma makes every cached verdict cold, and tasks proved near the obligation timeout then fail (Verina
+# advanced_13/28/29/45/46/75, 2026-11-25)
+MAX_OF_LIST = ("have hmax : ∀ (L : List Int), L ≠ [] → L.any (fun s => s == L.max?.get!) = true ∧ "
+               "L.all (fun s => decide (s ≤ L.max?.get!)) = true := fun L h => by "
+               "rw [Refine.max_get_eq_foldl_int]; obtain ⟨a, t, rfl⟩ := List.exists_cons_of_ne_nil h; "
+               "have hs := Refine.foldl_max_seed_spec (a :: t) a (by simp); simp only [List.headD_cons]; "
+               "refine ⟨?_, hs.2⟩; simp only [List.any_eq_true, beq_iff_eq]; exact ⟨_, hs.1, rfl⟩\n"
+               "     have hmaxc : ∀ (L : List Int), L ≠ [] → L.contains L.max?.get! = true ∧ "
+               "L.all (fun s => decide (s ≤ L.max?.get!)) = true := fun L h => "
+               "⟨by simpa [List.contains_iff_exists_mem_beq, List.any_eq_true] using (hmax L h).1, (hmax L h).2⟩")
 TESTING = "set_option synthInstance.maxSize 100000 in\nset_option synthInstance.maxHeartbeats 0 in\n"
 STANDARD_AXIOMS = frozenset({"propext", "Classical.choice", "Quot.sound"})
 PRINT_AXIOMS = re.compile(r"depends on axioms: \[(.*?)\]", re.S)
@@ -1578,6 +1590,30 @@ class Derivation:
                            "List.mem_range, List.mem_filter] at hf)); "
                            "clear hR; obtain ⟨hA, hB⟩ := hf; (repeat' apply And.intro) <;> (try apply Iff.intro) <;> "
                            "(try intros) <;> (try rcases hA with hA | ⟨i0, hi0, j0, hj0, hx0⟩) <;> (try split at hx0) <;> grind")
+        # fitted (Verina advanced_45, gpt-5.4-mini 2026-11-23): the result is `max(L)` of the spec's own enumeration
+        # `L` (a ``flatMap``), the spec "some element of `L` is the result, all are <= it", in the case the input list
+        # is not empty (``MAX_OF_LIST``); `L` is not empty from its first row, or (subarrays filtered `≠ []`,
+        # advanced_75) from the one-element subarray at the start of the input list `X`
+        own = definition[1].split("\ndef ", 1)[0] if len(definition) > 1 else ""
+        lists = [v for v, tv in binders if tv.startswith("List")]
+        if (obligation.kind == "term" and ".max?.get!" in obligation.statement and "flatMap" in obligation.statement
+                and ".all" in own and (".any" in own or ".contains" in own) and lists):
+            x = lists[0]
+            # first: it is gated narrowly and takes ~220 s, so the step budget is not spent on the others before it
+            tactics.insert(0,f"unfold {post}; (try unfold {pre} at *); (try dsimp only); (try split) <;> first\n"
+                           "  | (simp_all; done)\n"
+                           "  | ((try rw [if_neg (by simp_all)]); "
+                           "(try simp only [Nat.add_sub_cancel_left, Nat.add_sub_cancel])\n"
+                           f"     {MAX_OF_LIST}\n"
+                           "     first | apply hmax | apply hmaxc\n"
+                           "     first\n"
+                           "     | (rw [Ne, List.flatMap_eq_nil_iff]; push_neg; refine ⟨0, by simp, ?_⟩; "
+                           "first | (simp_all [← List.length_pos_iff_ne_nil]; done) "
+                           "| (simp_all [List.length_eq_zero_iff]; done) | (simp_all; omega))\n"
+                           f"     | (apply List.ne_nil_of_mem (a := (({x}.drop 0).take 1).sum); "
+                           "simp only [List.mem_map, List.mem_filter, List.mem_flatMap, List.mem_range]; "
+                           f"refine ⟨({x}.drop 0).take 1, ⟨⟨0, by omega, 1, by omega, rfl⟩, ?_⟩, rfl⟩; "
+                           f"rcases {x} with _ | ⟨a, t⟩ <;> simp_all))")
         # a bounded search for a power, ``(range (n.toNat + 1)).any (fun x => b ^ x = n ...)``, after the task's own power
         # function is rewritten to ``^`` (``_library_equations``): a witness is below ``n`` since ``x < b ^ x``
         # (Verina advanced_23: a power of two)
@@ -1803,8 +1839,12 @@ class Derivation:
 
     def _check(self, obligation: Obligation, name: str) -> Verdict:
         verdict = self._check_once(obligation, name)
-        if verdict.status != "UNPROVED" or verdict.counterexample:
-            return verdict                              # proved, ill-formed, or false: no prover can do more
+        # proved, ill-formed, or false: no prover can do more. A timeout of the common cascade is not a verdict on the
+        # tactics below, each run on its own: they are tried as for an unproved obligation (Verina advanced_29,
+        # 2026-11-25: its shape tactic proves the step in 8 s, but with a cold cache the cascade timed out first and
+        # the shape tactics were never tried; with a warm cache the cascade's stored "unproved" let them run)
+        if verdict.status not in ("UNPROVED", "TIMEOUT") or verdict.counterexample:
+            return verdict
         # the task's hand-written recursive helpers recognised as library functions (``pow`` is ``^``, a digit fold is
         # ``Nat.ofDigits``, a ``let rec`` filter is ``List.filter``): proved once, they join the cascade's rewrite rules
         if not self._libeq_tried:
@@ -1813,10 +1853,14 @@ class Derivation:
                 added = self._library_equations()
             if added:
                 verdict = self._check_once(obligation, name)
-                if verdict.status != "UNPROVED" or verdict.counterexample:
+                if verdict.status not in ("UNPROVED", "TIMEOUT") or verdict.counterexample:
                     return verdict
         # tactics the common cascade does not contain (they depend on this obligation): each proof found becomes a helper
-        specials = [t for t in (self._witness_tactic(obligation), self._cases_tactic(obligation)) if t]
+        specials = []
+        if getattr(self, "fitted_task", None):         # task-specific tactics (``fitted.py``, only with ``--fitted``):
+            from FormalLLM.lean import fitted          # first, so the step budget is not spent before them
+            specials += fitted.tactics_for(self.fitted_task, obligation.statement)
+        specials += [t for t in (self._witness_tactic(obligation), self._cases_tactic(obligation)) if t]
         specials += self._shape_tactics(obligation)
         with self.phase("specials"):
             if any(not self._out_of_time() and self._prove_as_helper(obligation, f"{name}_s{k}", t)

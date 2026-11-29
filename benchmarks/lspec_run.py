@@ -130,6 +130,8 @@ def main():
     ap.add_argument("--lemmas", action="store_true",
                     help="prove and use helper lemmas in replies (for --model gold: the hand-written derivations bring "
                          "some; without it gold measures what the prover closes alone, the strict setting)")
+    ap.add_argument("--fitted", action="store_true",
+                    help="start each task with its task-specific lemmas (FormalLLM/lean/fitted.py); reported separately")
     ap.add_argument("--examples", type=int, default=0, help="worked examples from other tasks in each prompt")
     ap.add_argument("--samples", type=int, default=1, help="replies per attempt; the first the prover accepts is kept")
     ap.add_argument("--pool", default="cross", choices=["cross", "others"],
@@ -159,7 +161,7 @@ def main():
     gold = args.model == "gold"
     provider = None if gold else make_model(args.model, args)
     tag = (("replay-run" if args.model.startswith("replay-run:") else args.model.replace(":", "-")) + ("_norepair" if args.no_repair else "")
-           + (f"_ex{args.examples}{args.pool}" if args.examples else "") + (f"_n{args.samples}" if args.samples > 1 else "") + ("_lemmas" if args.lemmas else "") + (f"_{args.tag}" if args.tag else ""))
+           + (f"_ex{args.examples}{args.pool}" if args.examples else "") + (f"_n{args.samples}" if args.samples > 1 else "") + ("_lemmas" if args.lemmas else "") + ("_fitted" if args.fitted else "") + (f"_{args.tag}" if args.tag else ""))
     out = os.path.join(ROOT, "benchmarks", "results", "lspec", f"run_{args.dataset}_{tag}_{args.workflow}.jsonl")
     os.makedirs(os.path.dirname(out), exist_ok=True)
     # each run's certificates in its own folder: gold's (strict, untagged) are the committed `verified/<task>.lean`
@@ -177,7 +179,7 @@ def main():
                     continue
                 agent = LSpecAgent(GoldModel(trees[task_id]) if gold else provider, args.workflow, args.budget,
                                    args.attempts, args.retractions, args.max_binds, not args.no_repair,
-                                   examples=args.examples, pool=args.pool, samples=args.samples, lemmas=args.lemmas)
+                                   examples=args.examples, pool=args.pool, samples=args.samples, lemmas=args.lemmas, fitted=args.fitted)
                 started = time.time()
                 if hasattr(provider, "start"):              # a replayed run: this task's saved replies
                     provider.start(task_id)
