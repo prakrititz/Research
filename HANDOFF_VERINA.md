@@ -398,3 +398,15 @@ Possible prover gaps (the model's step came back unproved, never false), to chec
 
 Model-side: advanced_42, basic_89 (a step proved false 10 times, resent unchanged), basic_69 (nested binds), basic_90.
 Slow: advanced_78 (5.8 h), advanced_67 (3.6 h), advanced_71 (2.6 h), nearly all Lean time.
+
+Offline fixes after these runs (2026-11-30, no model calls; gold regression `gap1130`, the 7 tasks the new tactics can
+fire on: 7/7 verified):
+
+| task | fix | check |
+|---|---|---|
+| basic_54 | general: `min(L)` of an index enumeration, spec "some element attains it, all are >=" (`List.min?_eq_some_iff`; `L` read from the statement, `engine._arg_before`) | the model's own first reply re-judged (`rp1130`): **solved**, 1 call, file check verified |
+| basic_51 | general: a sorted array (`Pairwise (· ≤ ·) a.toList`) with `take`/`drop` `all` facts, in index form (`arr_all_take_iff`, `sorted_arr_le`) and `grind` | the model's binary-search step proves (61 s); its later replies were for another tree, so it needs a re-run |
+| advanced_79 | **task-specific** (`fitted.py`): the same proof after `find? (fun _ => true) = head?` | the model's first step of 11-29 proves (56 s) with `--fitted` |
+
+Not fixed: advanced_75 (the exit needs the model's set of sums matched to the spec's, the body Kadane's update);
+advanced_51 (the merge step is true; it needs sortedness of both inputs and a permutation argument).

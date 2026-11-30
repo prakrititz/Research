@@ -34,6 +34,36 @@ def _walk(tree, out: List[dict]) -> List[dict]:
     return out
 
 
+#: advanced_79 with the first pair written ``(...).find? (fun p => true)``, not ``.head?`` and without the ``match``
+#: (gpt-5.4-mini, 2026-11-29: its first step, unproved): the same proof after ``find? (fun _ => true) = head?``
+TAC79_FIND = r"""unfold twoSum_postcond; (try unfold twoSum_precond at *); dsimp only
+  have hft : ∀ (l : List (Nat × Nat)), l.find? (fun _ => true) = l.head? := fun l => by cases l <;> rfl
+  rw [hft]
+  split
+  · rename_i hH2
+    apply fit79_post_none
+    intro i j hij hj hsum
+    simp only [List.head?_eq_none_iff, List.flatMap_eq_nil_iff, List.mem_range, List.map_eq_nil_iff,
+      List.filter_eq_nil_iff, List.mem_range'] at hH2
+    have := hH2 i (by omega) j ⟨j - (i + 1), by omega, by omega⟩
+    simp_all
+  · rename_i i j hq
+    obtain ⟨l1, a, l2, hsplit, hpre, hhead⟩ := fit79_head_flatMap _ _ _ hq
+    obtain ⟨rfl, ha⟩ := fit79_range_split _ _ _ _ hsplit
+    simp only [List.head?_map, Option.map_eq_some_iff, Prod.mk.injEq] at hhead
+    obtain ⟨j', hj', rfl, rfl⟩ := hhead
+    obtain ⟨h1, h2, h3, h4⟩ := fit79_filter_range'_head _ _ _ _ hj'
+    have hsum : nums[a]! + nums[j']! = target := by simpa using h3
+    refine ⟨by omega, by omega, hsum, (fit79_post_some nums target a j' (by omega) (by omega) ?_ ?_)⟩
+    · intro i' j'' hi' hij' hj' heq
+      have := hpre i' (by simpa using hi')
+      simp only [List.map_eq_nil_iff, List.filter_eq_nil_iff, List.mem_range'] at this
+      have := this j'' ⟨j'' - (i' + 1), by omega, by omega⟩
+      simp_all
+    · intro j'' hj1 hj2 heq
+      have := h4 j'' (by omega) hj2
+      simp_all"""
+
 #: lemmas written for one task (Lean ``theorem`` text) and the tactics that use them: (a regex the obligation's statement
 #: must match, the tactic). Verina advanced_79 (gpt-oss-120b's whole-solution term, 2026-11-17: the first pair as the
 #: ``head?`` of a ``flatMap`` over the indices, unproved four times): the head of a ``flatMap`` comes from the first
@@ -163,7 +193,7 @@ theorem fit79_filter_range'_head (P : Nat → Bool) (k s j : Nat) (h : ((List.ra
         simp_all
       · intro j'' hj1 hj2 heq
         have := h4 j'' (by omega) hj2
-        simp_all""")]),
+        simp_all"""), (r"flatMap[\s\S]*\.find\?", TAC79_FIND)]),
 }
 
 

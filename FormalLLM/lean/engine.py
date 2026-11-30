@@ -458,6 +458,22 @@ MAX_OF_LIST = ("have hmax : ∀ (L : List Int), L ≠ [] → L.any (fun s => s =
                "     have hmaxc : ∀ (L : List Int), L ≠ [] → L.contains L.max?.get! = true ∧ "
                "L.all (fun s => decide (s ≤ L.max?.get!)) = true := fun L h => "
                "⟨by simpa [List.contains_iff_exists_mem_beq, List.any_eq_true] using (hmax L h).1, (hmax L h).2⟩")
+
+
+def _arg_before(text: str, suffix: str) -> str:
+    """The parenthesised term right before the first ``suffix`` in ``text`` (``((range n).map f).min?.get!`` ->
+    ``((range n).map f)``), or "" when it is not one bracketed term."""
+    end = text.find(suffix)
+    if end <= 0 or text[end - 1] != ")":
+        return ""
+    depth = 0
+    for k in range(end - 1, -1, -1):
+        depth += {")": 1, "(": -1}.get(text[k], 0)
+        if depth == 0:
+            return text[k:end]
+    return ""
+
+
 TESTING = "set_option synthInstance.maxSize 100000 in\nset_option synthInstance.maxHeartbeats 0 in\n"
 STANDARD_AXIOMS = frozenset({"propext", "Classical.choice", "Quot.sound"})
 PRINT_AXIOMS = re.compile(r"depends on axioms: \[(.*?)\]", re.S)
@@ -1614,6 +1630,50 @@ class Derivation:
                            "simp only [List.mem_map, List.mem_filter, List.mem_flatMap, List.mem_range]; "
                            f"refine ⟨({x}.drop 0).take 1, ⟨⟨0, by omega, 1, by omega, rfl⟩, ?_⟩, rfl⟩; "
                            f"rcases {x} with _ | ⟨a, t⟩ <;> simp_all))")
+        # the result is `min(L)` (``L.min?.get!``) of an enumeration over indices, ``(range n).map f`` or
+        # ``(range n).flatMap (fun i => (range m).map (f i))``, and the spec says "some element attains it, every
+        # element is >= it" with `any`/`all` over the arrays or lists: `L` is named from the statement, its minimum is
+        # a member and a lower bound (``List.min?_eq_some_iff``), and each part follows by indices (Verina basic_54,
+        # gpt-5.4-mini 2026-11-30: the closest pair of two arrays)
+        enum = _arg_before(obligation.statement, ".min?.get!")
+        if (obligation.kind == "term" and enum and "List.range" in enum and ".all" in own and ".any" in own):
+            facts = []
+            for t in ("Nat", "Int"):
+                facts.append(f"(have hmin : ∀ (L : List {t}), L ≠ [] → L.min?.get! ∈ L ∧ ∀ x ∈ L, L.min?.get! ≤ x := "
+                             "(fun L h => by obtain ⟨m, hm⟩ := Option.isSome_iff_exists.mp (List.isSome_min?_of_ne_nil h); "
+                             f"rw [hm]; exact List.min?_eq_some_iff.mp hm)\n"
+                             f"     obtain ⟨hmem, hle⟩ := hmin {enum} (by first "
+                             "| (rw [Ne, List.flatMap_eq_nil_iff]; push_neg; exact ⟨0, by simp; omega, "
+                             "List.ne_nil_of_length_pos (by simp; omega)⟩) "
+                             "| exact List.ne_nil_of_length_pos (by simp; omega) "
+                             "| (simp_all [← List.length_pos_iff_ne_nil]; done)))")
+            tactics.insert(0, f"unfold {post}; (try unfold {pre} at *)\n"
+                           f"  first\n  | {facts[0]}\n  | {facts[1]}\n"
+                           "  simp only [List.mem_flatMap, List.mem_range, List.mem_map] at hmem hle\n"
+                           "  refine ⟨?_, ?_⟩ <;> first\n"
+                           "  | (obtain ⟨i, hi, j, hj, he⟩ := hmem; simp only [Array.any_eq_true, List.any_eq_true]; "
+                           "exact ⟨i, hi, j, hj, by simp_all [getElem!_pos]⟩)\n"
+                           "  | (obtain ⟨i, hi, he⟩ := hmem; simp only [Array.any_eq_true, List.any_eq_true]; "
+                           "exact ⟨i, hi, by simp_all [getElem!_pos]⟩)\n"
+                           "  | (simp only [Array.all_eq_true, List.all_eq_true, decide_eq_true_eq]; intro i hi j hj; "
+                           "simpa [getElem!_pos, hi, hj] using hle _ ⟨i, hi, j, hj, rfl⟩)\n"
+                           "  | (simp only [Array.all_eq_true, List.all_eq_true, decide_eq_true_eq]; intro i hi; "
+                           "simpa [getElem!_pos, hi] using hle _ ⟨i, hi, rfl⟩)")
+        # a sorted array (the precondition's ``List.Pairwise (· ≤ ·) a.toList``) and facts about its prefix/suffix,
+        # ``(a.take n).all p`` / ``(a.drop n).all p``: both in index form (``arr_all_take_iff``/``arr_all_drop_iff``),
+        # the order as "i ≤ k → a[i]! ≤ a[k]!" (``sorted_arr_le``), and each index fact by ``grind`` (Verina basic_51,
+        # gpt-5.4-mini 2026-11-30: a binary search moving `low` past `mid` when `a[mid] < key`)
+        pre_own = self.task.prelude.split(f"def {pre}", 1)
+        pre_own = pre_own[1].split("\ndef ", 1)[0] if len(pre_own) > 1 else ""
+        sorted_arrays = re.findall(r"List\.Pairwise \(· ≤ ·\) (\w+)\.toList", pre_own)
+        if (sorted_arrays and ".all" in obligation.statement
+                and (".take" in obligation.statement or ".drop" in obligation.statement)):
+            facts = "".join(f"have hsrt{n} := Refine.sorted_arr_le {arr} (by first | exact h_precond | exact h_precond.1 "
+                            "| exact h_precond.2.1 | exact h_precond.2.2.1 | exact h_precond.2.2.2 | simp_all)\n  "
+                            for n, arr in enumerate(sorted_arrays))
+            tactics.insert(0, f"(try beta_reduce); (try simp only [{pre}] at h_precond)\n  {facts}"
+                           "simp only [Refine.arr_all_take_iff, Refine.arr_all_drop_iff, decide_eq_true_eq, ge_iff_le] at *\n"
+                           "  (repeat' apply And.intro) <;> (try intro k hk1 hk2) <;> first | omega | grind | (simp_all; done)")
         # a bounded search for a power, ``(range (n.toNat + 1)).any (fun x => b ^ x = n ...)``, after the task's own power
         # function is rewritten to ``^`` (``_library_equations``): a witness is below ``n`` since ``x < b ^ x``
         # (Verina advanced_23: a power of two)
