@@ -379,11 +379,11 @@ Next: the paid re-run of the 22 unsolved Verina tasks with `--fitted` (owner's a
 | `v2new1130` | the 46 never tried | 40 | $1.33 | $6 |
 
 None of the 44 new solves uses a fitted lemma (the five fitted tasks all failed), so the counts are the same with and
-without `--fitted`. **Verina L_spec joint: 152/177 verified, every task tried** (gpt-oss-120b 81, GPT-5.4 mini 71;
-mixed because the free gpt-oss run came first). advanced_24 is certified by gpt-oss but its fresh-process file check
-never ran: 153 if it passes.
+without `--fitted`. **Verina L_spec joint: 153/177 verified, every task tried** (gpt-oss-120b 82, GPT-5.4 mini 71;
+mixed because the free gpt-oss run came first). advanced_24 (gpt-oss, certified 11-16) had its file check written into
+its row on 11-30: verified, standard axioms, 5/5 tests.
 
-Unsolved (25): advanced_10, 12, 24 (file check pending), 30, 42, 5, 51, 52, 58, 62, 67, 71, 75, 78, 79, 8, 80;
+Unsolved (24): advanced_10, 12, 30, 42, 5, 51, 52, 58, 62, 67, 71, 75, 78, 79, 8, 80;
 basic_102, 104, 27, 51, 54, 69, 89, 90.
 
 Possible prover gaps (the model's step came back unproved, never false), to check offline:
