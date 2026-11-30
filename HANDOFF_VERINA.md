@@ -370,3 +370,31 @@ Gold regression for these changes (`fit1125g`): Verina advanced_29/52/73/79, bas
 below_zero, sum_to_n, longest, max_element: 4/4 verified.
 
 Next: the paid re-run of the 22 unsolved Verina tasks with `--fitted` (owner's approval and cap pending).
+
+## 14. Paid GPT-5.4 mini runs, 2026-11-29/30 (L_spec joint)
+
+| run | tasks | solved (file check) | spent | cap |
+|---|---|---|---|---|
+| `v2fit1129` (`--fitted`) | the 22 unsolved | 4: advanced_45, advanced_76, basic_33, basic_43 | $3.27 | $4 |
+| `v2new1130` | the 46 never tried | 40 | $1.33 | $6 |
+
+None of the 44 new solves uses a fitted lemma (the five fitted tasks all failed), so the counts are the same with and
+without `--fitted`. **Verina L_spec joint: 152/177 verified, every task tried** (gpt-oss-120b 81, GPT-5.4 mini 71;
+mixed because the free gpt-oss run came first). advanced_24 is certified by gpt-oss but its fresh-process file check
+never ran: 153 if it passes.
+
+Unsolved (25): advanced_10, 12, 24 (file check pending), 30, 42, 5, 51, 52, 58, 62, 67, 71, 75, 78, 79, 8, 80;
+basic_102, 104, 27, 51, 54, 69, 89, 90.
+
+Possible prover gaps (the model's step came back unproved, never false), to check offline:
+
+| task | step |
+|---|---|
+| basic_51 | binary search: `(mid + 1, high)` when `a[mid] < key`, invariant `a[:low].all(< key)`; needs sortedness |
+| basic_54 | whole-solution `min(range(size(a)).flatMap(...))`: the MIN twin of the max-of-flatMap tactic |
+| advanced_75 | Kadane loop exit; the max-of-flatMap tactic is gated to `term` steps |
+| advanced_51 | merge-loop body `(i + 1, j, acc ++ [a[i]])` under a `pairwise` invariant |
+| advanced_79 | (fitted) the model wrote `.find?(lambda p: True)`, not `.head?`; the fitted tactic does not match |
+
+Model-side: advanced_42, basic_89 (a step proved false 10 times, resent unchanged), basic_69 (nested binds), basic_90.
+Slow: advanced_78 (5.8 h), advanced_67 (3.6 h), advanced_71 (2.6 h), nearly all Lean time.
