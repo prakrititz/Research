@@ -664,3 +664,60 @@ class OpenAIChatProvider(LLMProvider):
         except Exception:
             pass
         return text
+
+
+class ClaudeCLIProvider(LLMProvider):
+    """Claude through the Claude Code CLI (``claude -p``): each call is a fresh, tool-less session started in an empty
+    folder, so the model sees only the prompt (not the repository, its derivations or its memory). Usage counts against
+    the signed-in Claude plan; ``total_cost_usd`` (the API-equivalent price the CLI reports) is summed for the report
+    and for ``MAX_BUDGET_USD``, a cap like the paid providers'. Owner's request, 2026-12-01."""
+    MAX_BUDGET_USD = None
+    SYSTEM = ("You answer one prompt from a program. Reply with exactly what the prompt asks for (here: one JSON "
+              "object), with no other text, no code fences and no tool use.")
+    NO_TOOLS = ["Bash", "PowerShell", "Read", "Write", "Edit", "NotebookEdit", "Glob", "Grep", "WebFetch", "WebSearch",
+                "Agent", "Task", "TodoWrite", "Skill", "ToolSearch"]
+
+    def __init__(self, model: str = "opus", timeout: float = 900.0):
+        import shutil
+        import tempfile
+        self.model, self.timeout = model, timeout
+        self.exe = shutil.which("claude")
+        if not self.exe:
+            raise SystemExit("claude-cli: the `claude` command is not on PATH")
+        self.workdir = tempfile.mkdtemp(prefix="claude_cli_model_")      # empty: nothing to read
+        self.total_cost = 0.0
+        self.calls = 0
+        self.name = f"claude-cli-{model}"
+
+    def generate(self, prompt: str, max_tokens: int = None) -> str:
+        import subprocess
+        if self.MAX_BUDGET_USD is not None and self.total_cost >= self.MAX_BUDGET_USD:
+            raise LLMBudgetExhausted(f"claude-cli: ${self.total_cost:.4f} of ${self.MAX_BUDGET_USD:.2f} spent")
+        command = [self.exe, "-p", "--model", self.model, "--output-format", "json", "--no-session-persistence",
+                   "--system-prompt", self.SYSTEM, "--disallowedTools", *self.NO_TOOLS]
+        for attempt in range(1, 4):
+            try:
+                done = subprocess.run(command, input=prompt, cwd=self.workdir, capture_output=True, text=True,
+                                      encoding="utf8", timeout=self.timeout)
+                data = json.loads(done.stdout)
+                break
+            except (subprocess.TimeoutExpired, json.JSONDecodeError) as error:
+                print(f"[claude-cli: call failed ({type(error).__name__}); attempt {attempt}/3]", flush=True)
+                if attempt == 3:
+                    return ""
+                time.sleep(10 * attempt)
+        if data.get("is_error"):
+            print(f"[claude-cli: error reply: {str(data.get('result'))[:300]}]", flush=True)
+        text = data.get("result") or ""
+        cost = float(data.get("total_cost_usd") or 0.0)
+        self.total_cost += cost
+        self.calls += 1
+        usage = data.get("usage") or {}
+        try:
+            print(f"[Usage: {usage.get('input_tokens', 0)} prompt (+{usage.get('cache_read_input_tokens', 0)} cached) + "
+                  f"{usage.get('output_tokens', 0)} completion tokens | Call: ${cost:.5f} | Cumulative Total: "
+                  f"${self.total_cost:.4f}" + (f" / ${self.MAX_BUDGET_USD:.2f}]" if self.MAX_BUDGET_USD else "]"))
+            print("\n" + "=" * 50 + "\n=== LLM RESPONSE ===\n" + "=" * 50 + "\n" + text + "\n" + "=" * 50 + "\n")
+        except Exception:
+            pass
+        return text

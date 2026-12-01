@@ -410,3 +410,19 @@ fire on: 7/7 verified):
 
 Not fixed: advanced_75 (the exit needs the model's set of sums matched to the spec's, the body Kadane's update);
 advanced_51 (the merge step is true; it needs sortedness of both inputs and a permutation argument).
+
+## 15. Other models on the unsolved tasks, 2026-12-01/02 (owner: "max 11 dollar ... total")
+
+| model | tasks reached | solved (file check) | cost | cap |
+|---|---|---|---|---|
+| Claude Opus via the Claude Code CLI (`--model claude-cli:opus`, `ClaudeCLIProvider`: fresh tool-less session in an empty folder per call; plan usage, API-equivalent cost counted) | 1 of 4 (advanced_42, stopped by the cap) | 0 | $3.06 API-equivalent | $3 |
+| GPT-5.4 (`openai:gpt-5.4`, `--fitted`, tag `g54_1201`) | 12 of 24 (stopped on advanced_78 by the cap) | **2: advanced_5 (1 call), advanced_75 (2 calls)** | $7.90 | $7.89 |
+
+**Verina L_spec joint: 155/177 verified** (gpt-oss-120b 82, GPT-5.4 mini 71, GPT-5.4 2); neither new solve uses a
+fitted lemma. advanced_75 is GPT-5.4 writing the spec's own enumeration and `max(...)`, proved by the max-of-flatMap
+tactic. Not reached by GPT-5.4: advanced_78, 79, 8, 80; basic_102, 104, 27, 51, 54, 69, 89, 90 (resume with the same
+tag and a new cap). The Claude run was slowed by another job on the machine (Lean restarts, prompt cache expiring between
+calls: $0.37 instead of ~$0.07 per call).
+
+Offline follow-up: advanced_42, GPT-5.4's brute-force `max(ps)` over pairs (and `0` when nothing gains) came back
+unproved 10 times, never false: check as a prover gap.

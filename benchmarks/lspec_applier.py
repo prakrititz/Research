@@ -99,6 +99,12 @@ def make_model(spec: str, args):
         return Replay(spec.partition(":")[2])
     if spec.startswith("replay-run:"):
         return RunReplay(spec.partition(":")[2])
+    if spec.startswith("claude-cli:"):                     # Claude through the signed-in Claude Code CLI (plan usage)
+        from FormalLLM.llm.provider import ClaudeCLIProvider
+        provider = ClaudeCLIProvider(spec.partition(":")[2] or "opus")
+        if args.max_usd is not None:
+            ClaudeCLIProvider.MAX_BUDGET_USD = args.max_usd
+        return provider
     kind, _, config = spec.partition(":")
     from benchmarks import run_bench
     cfg = run_bench.CONFIGS[config]
