@@ -1674,6 +1674,74 @@ class Derivation:
             tactics.insert(0, f"(try beta_reduce); (try simp only [{pre}] at h_precond)\n  {facts}"
                            "simp only [Refine.arr_all_take_iff, Refine.arr_all_drop_iff, decide_eq_true_eq, ge_iff_le] at *\n"
                            "  (repeat' apply And.intro) <;> (try intro k hk1 hk2) <;> first | omega | grind | (simp_all; done)")
+        # a loop that builds its result one element at a time, ``(i + 1, acc ++ [v])``, under the invariant
+        # ``acc.length = i ∧ ∀ j < i, P j acc[j]!``: the old entries keep their facts (``getElem_bang_append``), and the new
+        # one's facts about the prefix ``xs.take (i + 1)`` follow from the previous entry's and ``take_succ_bang`` (by
+        # ``grind``) (HumanEval he_009, gpt-5.4-mini and gpt-oss-120b 2026-12-02: the running maximum)
+        app = re.search(r"\(\(\((\w+) \+ 1, (\w+) \+\+ \[", obligation.statement)
+        inv = re.search(r"\((h\d+i) : \(\((\w+)\.length = (\w+)\) ∧ \(∀ (\w+)(?: < \3,|, \(\4 < \3\) →)",
+                        obligation.binders)
+        guard = re.search(r"\((h\d+g) : \(\w+ < (\w+)\.length\)\)", obligation.binders)
+        xs = re.search(r"\((\w+)\.take \(\w+ \+ 1\)\)", obligation.binders)
+        if (app and inv and guard and xs and app.group(1) == inv.group(3) and app.group(2) == inv.group(2)
+                and guard.group(2) == xs.group(1)):
+            hi, acc, hg, arr = inv.group(1), inv.group(2), guard.group(1), xs.group(1)
+            close = "first | (simp only [List.getElem!_cons_zero]; grind) | grind | (simp_all [List.mem_append]; done)"
+            tactics.insert(0, f"dsimp only\n  obtain ⟨hlen_, hj_⟩ := {hi}\n"
+                           "  refine ⟨⟨by simp [hlen_], fun jj hjj => ?_⟩, by omega⟩\n"
+                           "  rw [Refine.getElem_bang_append]\n"
+                           f"  by_cases hlt_ : jj < {acc}.length\n"
+                           "  · rw [if_pos hlt_]; exact hj_ jj (by omega)\n"
+                           "  · rw [if_neg hlt_]\n"
+                           f"    obtain rfl : jj = {inv.group(3)} := by simp at hjj; omega\n"
+                           "    simp only [hlen_, Nat.sub_self]\n"
+                           "    first\n"
+                           "    | (obtain ⟨kk, rfl⟩ : ∃ kk, jj = kk + 1 := ⟨jj - 1, by omega⟩\n"
+                           "       have hprev_ := hj_ kk (by omega)\n"
+                           f"       rw [Refine.take_succ_bang {arr} (kk + 1) {hg}]\n"
+                           "       simp only [Nat.add_sub_cancel] at *\n"
+                           f"       {close})\n"
+                           f"    | (rw [Refine.take_succ_bang {arr} jj {hg}]; {close})")
+        # the second-smallest distinct value written ``sorted(dedup(l))[1]``: the sorted, deduplicated list is strictly
+        # increasing (``pairwise_mergeSort_le_int``, ``nodup_dedup``), so with two different members its second entry
+        # is a member, above the first, and below every member that has a smaller one (HumanEval he_090, gpt-5.4-mini and
+        # gpt-oss-120b 2026-12-02)
+        second = re.search(r"(\w+)\.dedup\.mergeSort\[1\]!", obligation.statement)
+        if second and "∃" in own and "→" in own:
+            lst = second.group(1)
+            tactics.insert(0, f"unfold {post}; (try unfold {pre} at *); dsimp only\n"
+                           f"  obtain ⟨x_, hx_, y_, hy_, hxy_⟩ : ∃ x ∈ {lst}, ∃ y ∈ {lst}, x ≠ y := by\n"
+                           "    by_contra hc_; push_neg at hc_; first | grind | (simp_all; done) | exact absurd hc_ ‹_›\n"
+                           f"  generalize hs_ : {lst}.dedup.mergeSort (fun a b => decide (a ≤ b)) = s\n"
+                           f"  have hmem_ : ∀ x, x ∈ s ↔ x ∈ {lst} := fun x => by rw [← hs_]; exact Refine.mem_dedup_mergeSort {lst} x\n"
+                           f"  have hsort_ : s.Pairwise (fun a b => a ≤ b) := by rw [← hs_]; exact Refine.pairwise_mergeSort_le_int {lst}.dedup\n"
+                           f"  have hnd_ : s.Nodup := by rw [← hs_]; exact (List.mergeSort_perm _ _).nodup_iff.mpr (List.nodup_dedup {lst})\n"
+                           "  have hlt_ : s.Pairwise (fun a b => a < b) := (hsort_.and hnd_).imp (fun h => lt_of_le_of_ne h.1 h.2)\n"
+                           "  have hx' := (hmem_ x_).mpr hx_\n"
+                           "  have hy' := (hmem_ y_).mpr hy_\n"
+                           "  clear hs_ hsort_ hnd_\n"
+                           "  rcases s with _ | ⟨a, _ | ⟨b, t⟩⟩\n"
+                           "  · simp at hx'\n"
+                           "  · simp at hx' hy'; exact absurd (hx'.trans hy'.symm) hxy_\n"
+                           "  · simp only [List.pairwise_cons, List.mem_cons] at hlt_\n"
+                           "    obtain ⟨ha, hb, -⟩ := hlt_\n"
+                           "    have hab : a < b := ha b (Or.inl rfl)\n"
+                           "    have h1b : (a :: b :: t)[1]! = b := rfl\n"
+                           "    rw [h1b]\n"
+                           "    refine ⟨(hmem_ b).mp (by simp), ⟨a, (hmem_ a).mp (by simp), hab⟩, ?_⟩\n"
+                           "    intro z hz hex\n"
+                           "    obtain ⟨m, hm, hmz⟩ := hex\n"
+                           "    have hz' := (hmem_ z).mpr hz\n"
+                           "    have hm' := (hmem_ m).mpr hm\n"
+                           "    simp only [List.mem_cons] at hz' hm'\n"
+                           "    rcases hz' with hza | hzb | hzt\n"
+                           "    · rw [hza] at hmz\n"
+                           "      rcases hm' with hma | hmb | hmt\n"
+                           "      · rw [hma] at hmz; exact absurd hmz (lt_irrefl _)\n"
+                           "      · rw [hmb] at hmz; exact absurd (lt_trans hab hmz) (lt_irrefl _)\n"
+                           "      · exact absurd (lt_trans (ha m (Or.inr hmt)) hmz) (lt_irrefl _)\n"
+                           "    · exact le_of_eq hzb.symm\n"
+                           "    · exact le_of_lt (hb z hzt)")
         # a bounded search for a power, ``(range (n.toNat + 1)).any (fun x => b ^ x = n ...)``, after the task's own power
         # function is rewritten to ``^`` (``_library_equations``): a witness is below ``n`` since ``x < b ^ x``
         # (Verina advanced_23: a power of two)
