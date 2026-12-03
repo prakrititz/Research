@@ -426,3 +426,25 @@ calls: $0.37 instead of ~$0.07 per call).
 
 Offline follow-up: advanced_42, GPT-5.4's brute-force `max(ps)` over pairs (and `0` when nothing gains) came back
 unproved 10 times, never false: check as a prover gap.
+
+## 16. HumanEval past 150, 2026-12-02/03 (owner: "beat this 150/164 ... put gpt oss to work not gpt 5.4")
+
+All prover/framework work; the only model calls were free gpt-oss-120b runs. The 12 HumanEval tasks left unsolved after
+§2 (147/159) were given to gpt-oss first (`oss1202`: 0/12), then each failure was probed offline as in §9.
+
+| task | model whose replies verify | how | fitted? | result file |
+|---|---|---|---|---|
+| he_090 next_smallest | GPT-5.4 mini (replay of its first-run replies) | new tactic: second smallest of `l.dedup.mergeSort[1]!` | no | `..._rpmini1203_joint.jsonl` |
+| he_009 rolling_max | gpt-oss-120b (fresh run `oss009b_1203`, replayed on the current engine) | new tactic: append-one loop step (`acc ++ [x]` under a length + prefix invariant, also with an extra conjunct); `by_cases` + `if_pos/if_neg`, not `split_ifs` | no | `..._rposs009b_1203_joint.jsonl` |
+| he_087 get_row | GPT-5.4 mini (replay) | `TAC087` (pairwise of a flatMap/filter/reverse) | **yes** | `..._fitted_rp087_1203_joint.jsonl` |
+| he_020 find_closest_elements | GPT-5.4 mini (replay) | `TAC020_LE/LT` (foldl argmin key lemma by induction) | **yes** | `..._fitted_rp020_1203_joint.jsonl` |
+
+**HumanEval L_spec joint: 151/159 verified with fitted tactics, 149/159 without** (out of 164: 151 and 149, the 5
+tasks with no L_spec spec counting as failures). Refine4LLM reports 150/164: beaten only with the two fitted tactics.
+
+- he_009: the gpt-oss run itself was EXHAUSTED (30 calls, 3 h) because it started on an older engine; its step
+  `(i + 1, res ++ [numbers[i]])` proves in 50 s on the current one, and the replay of its own replies is SOLVED (6 calls).
+- gpt-oss used the bare type `list` once; `dsl/feedback.py` now has a hint for it (`list[int]`).
+- Gold regression for the engine changes: `tac1203` (he_009/014/062/090/152, 5/5) and `g009_1203` (he_009/014/062/152).
+- Still unsolved (8): he_001, he_025, he_059, he_071, he_099, he_111, he_114 (Kadane body, as Verina advanced_75's
+  gap), he_129. Strict gold (no fitted tactics) fails all 8 as well.

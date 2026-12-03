@@ -1679,21 +1679,26 @@ class Derivation:
         # one's facts about the prefix ``xs.take (i + 1)`` follow from the previous entry's and ``take_succ_bang`` (by
         # ``grind``) (HumanEval he_009, gpt-5.4-mini and gpt-oss-120b 2026-12-02: the running maximum)
         app = re.search(r"\(\(\((\w+) \+ 1, (\w+) \+\+ \[", obligation.statement)
-        inv = re.search(r"\((h\d+i) : \(\((\w+)\.length = (\w+)\) ∧ \(∀ (\w+)(?: < \3,|, \(\4 < \3\) →)",
-                        obligation.binders)
+        # (also with one more arithmetic conjunct after the two, ``(len = i ∧ ∀ ...) ∧ i ≤ len(xs)``: gpt-oss-120b,
+        # he_009 2026-12-03)
+        inv = re.search(r"\((?P<h>h\d+i) : \((?P<extra>\()?\((?P<acc>\w+)\.length = (?P<i>\w+)\) ∧ "
+                        r"\(∀ (?P<j>\w+)(?: < (?P=i),|, \((?P=j) < (?P=i)\) →)", obligation.binders)
         guard = re.search(r"\((h\d+g) : \(\w+ < (\w+)\.length\)\)", obligation.binders)
         xs = re.search(r"\((\w+)\.take \(\w+ \+ 1\)\)", obligation.binders)
-        if (app and inv and guard and xs and app.group(1) == inv.group(3) and app.group(2) == inv.group(2)
+        if (app and inv and guard and xs and app.group(1) == inv.group("i") and app.group(2) == inv.group("acc")
                 and guard.group(2) == xs.group(1)):
-            hi, acc, hg, arr = inv.group(1), inv.group(2), guard.group(1), xs.group(1)
+            hi, acc, hg, arr = inv.group("h"), inv.group("acc"), guard.group(1), xs.group(1)
             close = "first | (simp only [List.getElem!_cons_zero]; grind) | grind | (simp_all [List.mem_append]; done)"
-            tactics.insert(0, f"dsimp only\n  obtain ⟨hlen_, hj_⟩ := {hi}\n"
-                           "  refine ⟨⟨by simp [hlen_], fun jj hjj => ?_⟩, by omega⟩\n"
+            take_apart, put_back = (("⟨⟨hlen_, hj_⟩, hr_⟩", "⟨⟨⟨by simp [hlen_], fun jj hjj => ?_⟩, by omega⟩, by omega⟩")
+                                    if inv.group("extra") else
+                                    ("⟨hlen_, hj_⟩", "⟨⟨by simp [hlen_], fun jj hjj => ?_⟩, by omega⟩"))
+            tactics.insert(0, f"dsimp only\n  obtain {take_apart} := {hi}\n"
+                           f"  refine {put_back}\n"
                            "  rw [Refine.getElem_bang_append]\n"
                            f"  by_cases hlt_ : jj < {acc}.length\n"
                            "  · rw [if_pos hlt_]; exact hj_ jj (by omega)\n"
                            "  · rw [if_neg hlt_]\n"
-                           f"    obtain rfl : jj = {inv.group(3)} := by simp at hjj; omega\n"
+                           f"    obtain rfl : jj = {inv.group('i')} := by simp at hjj; omega\n"
                            "    simp only [hlen_, Nat.sub_self]\n"
                            "    first\n"
                            "    | (obtain ⟨kk, rfl⟩ : ∃ kk, jj = kk + 1 := ⟨jj - 1, by omega⟩\n"
