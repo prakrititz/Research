@@ -436,15 +436,20 @@ All prover/framework work; the only model calls were free gpt-oss-120b runs. The
 |---|---|---|---|---|
 | he_090 next_smallest | GPT-5.4 mini (replay of its first-run replies) | new tactic: second smallest of `l.dedup.mergeSort[1]!` | no | `..._rpmini1203_joint.jsonl` |
 | he_009 rolling_max | gpt-oss-120b (fresh run `oss009b_1203`, replayed on the current engine) | new tactic: append-one loop step (`acc ++ [x]` under a length + prefix invariant, also with an extra conjunct); `by_cases` + `if_pos/if_neg`, not `split_ifs` | no | `..._rposs009b_1203_joint.jsonl` |
-| he_087 get_row | GPT-5.4 mini (replay) | `TAC087` (pairwise of a flatMap/filter/reverse) | **yes** | `..._fitted_rp087_1203_joint.jsonl` |
-| he_020 find_closest_elements | GPT-5.4 mini (replay) | `TAC020_LE/LT` (foldl argmin key lemma by induction) | **yes** | `..._fitted_rp020_1203_joint.jsonl` |
+| he_087 get_row | GPT-5.4 mini (replay) | new tactic: the spec orders adjacent entries (`result[k]!`, `result[k + 1]!`) and the result is built from `List.range` (filter/map/reverse, rows by flatMap): the relation holds pairwise by construction, giving the adjacent order and no duplicates | no (was `TAC087`) | `..._rp087g_1204_joint.jsonl` |
+| he_020 find_closest_elements | GPT-5.4 mini (replay) | new tactic: argmin/argmax `foldl (fun best p => if k p < k best then p else best) (L.headD d)` for any key `k` (`<`, `≤`, `>`, `≥`), facts proved inside the tactic (no library edit, cache stays warm) | no (was `TAC020_LE/LT`) | `..._rp020g_1204_joint.jsonl` |
 
-**HumanEval L_spec joint: 151/159 verified with fitted tactics, 149/159 without** (out of 164: 151 and 149, the 5
-tasks with no L_spec spec counting as failures). Refine4LLM reports 150/164: beaten only with the two fitted tactics.
+**HumanEval L_spec joint: 151/159 verified, with no fitted tactics** (151/164 counting the 5 tasks with no L_spec spec
+as failures; Refine4LLM reports 150/164). On 2026-12-03 it was 151 with fitted and 149 without; on 2026-12-04 the two
+fitted tactics were replaced by general ones (above), and both tasks verify without `--fitted`. `fitted.py` keeps
+`TAC087`/`TAC020_*` for the record; nothing in the count uses them.
 
 - he_009: the gpt-oss run itself was EXHAUSTED (30 calls, 3 h) because it started on an older engine; its step
   `(i + 1, res ++ [numbers[i]])` proves in 50 s on the current one, and the replay of its own replies is SOLVED (6 calls).
 - gpt-oss used the bare type `list` once; `dsl/feedback.py` now has a hint for it (`list[int]`).
-- Gold regression for the engine changes: `tac1203` (he_009/014/062/090/152, 5/5) and `g009_1203` (he_009/014/062/152).
+- Gold regression for the engine changes: `tac1203` (he_009/014/062/090/152, 5/5), `g009_1203` (he_009/014/062/152,
+  4/4), `g1204` (every spec with an adjacent-order clause, and he_020): 10/11, the one failure he_087, whose gold
+  derivation has failed in every gold run since v3. he_020's gold took 1456 s (295–973 s before, one failure in
+  `recheck1123`): borderline on time, as before.
 - Still unsolved (8): he_001, he_025, he_059, he_071, he_099, he_111, he_114 (Kadane body, as Verina advanced_75's
   gap), he_129. Strict gold (no fitted tactics) fails all 8 as well.

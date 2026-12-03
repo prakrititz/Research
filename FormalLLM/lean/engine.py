@@ -474,6 +474,160 @@ def _arg_before(text: str, suffix: str) -> str:
     return ""
 
 
+def _result_type(prelude: str, post: str) -> str:
+    """The type of ``result`` in the postcondition's signature (``(result: ℚ × ℚ)`` -> ``ℚ × ℚ``), or ""."""
+    head = prelude.split(f"def {post} ", 1)
+    if len(head) < 2:
+        return ""
+    start = head[1].split(":=", 1)[0].find("(result")
+    if start < 0:
+        return ""
+    text, depth = head[1][start:], 0
+    for k, ch in enumerate(text):
+        depth += {"(": 1, ")": -1}.get(ch, 0)
+        if depth == 0:
+            return text[1:k].split(":", 1)[1].strip()
+    return ""
+
+
+#: the order step of the argmin/argmax ``foldl`` facts (``_argbest_tactic``): (the bound's direction, the new element
+#: kept: the old bound through it, the old one kept: the new element through it)
+ARGBEST_STEPS = {
+    "<": ("k R ≤ k x", "le_trans (h2 a (by simp)) (le_of_lt hab)", "le_trans (h2 b (by simp)) (not_lt.mp hab)"),
+    "≤": ("k R ≤ k x", "le_trans (h2 a (by simp)) hab", "le_trans (h2 b (by simp)) (le_of_lt (not_le.mp hab))"),
+    ">": ("k x ≤ k R", "le_trans (le_of_lt hab) (h2 a (by simp))", "le_trans (not_lt.mp hab) (h2 b (by simp))"),
+    "≥": ("k x ≤ k R", "le_trans hab (h2 a (by simp))", "le_trans (le_of_lt (not_le.mp hab)) (h2 b (by simp))"),
+}
+
+
+def _argbest_tactic(post: str, pre: str, rtype: str, best: str, p: str, key: str, op: str) -> str:
+    """The argmin/argmax ``foldl`` facts proved for any key (the ``if`` takes any ``Decidable`` instance: the task's own
+    and the order's differ, and unifying them ran out of heartbeats), applied to the statement's fold."""
+    bound, kept_new, kept_old = ARGBEST_STEPS[op]
+    facts = ("have hargf_ : ∀ {β : Type} [LinearOrder β] (k : ELT → β) (l : List ELT) (b R : ELT) "
+             "{dec : ∀ best p : ELT, Decidable (k p OP k best)}, "
+             "l.foldl (fun best p => @ite _ (k p OP k best) (dec best p) p best) b = R → "
+             "(R = b ∨ R ∈ l) ∧ ∀ x ∈ b :: l, BOUND := by\n"
+             "    intro β _ k l b R dec h\n"
+             "    subst h\n"
+             "    induction l generalizing b with\n"
+             "    | nil => simp\n"
+             "    | cons a t ih =>\n"
+             "      simp only [List.foldl_cons]\n"
+             "      by_cases hab : k a OP k b\n"
+             "      · rw [if_pos hab]\n"
+             "        obtain ⟨h1, h2⟩ := ih a\n"
+             "        refine ⟨Or.inr (by rcases h1 with h1 | h1 <;> simp [h1]), fun x hx => ?_⟩\n"
+             "        simp only [List.mem_cons] at hx\n"
+             "        rcases hx with rfl | rfl | hx\n"
+             "        · exact KEPT_NEW\n"
+             "        · exact h2 x (by simp)\n"
+             "        · exact h2 x (by simp [hx])\n"
+             "      · rw [if_neg hab]\n"
+             "        obtain ⟨h1, h2⟩ := ih b\n"
+             "        refine ⟨by rcases h1 with h1 | h1 <;> simp [h1], fun x hx => ?_⟩\n"
+             "        simp only [List.mem_cons] at hx\n"
+             "        rcases hx with rfl | rfl | hx\n"
+             "        · exact h2 x (by simp)\n"
+             "        · exact KEPT_OLD\n"
+             "        · exact h2 x (by simp [hx])\n"
+             "  have hhd_ : ∀ (l : List ELT) (d R : ELT), l ≠ [] → (R = l.headD d ∨ R ∈ l) → R ∈ l := by\n"
+             "    intro l d R hne h\n"
+             "    rcases h with h | h\n"
+             "    · cases l with\n"
+             "      | nil => exact absurd rfl hne\n"
+             "      | cons a t => simp [h]\n"
+             "    · exact h\n")
+    facts = (facts.replace("OP", op).replace("BOUND", bound).replace("KEPT_NEW", kept_new)
+             .replace("KEPT_OLD", kept_old).replace("ELT", f"({rtype})"))
+    key_best = re.sub(rf"\b{p}\b", best, key)
+    cond = f"if {key} {op} {key_best} then {p} else {best}"
+    return (f"unfold {post}; (try unfold {pre} at *); dsimp only\n  {facts}"
+            f"  generalize hR_ : List.foldl (α := {rtype}) (β := {rtype}) (fun {best} {p} => {cond}) _ _ = R_\n"
+            f"  obtain ⟨hmem_, hle_⟩ := hargf_ (fun ({p} : {rtype}) => {key}) _ _ _ hR_\n"
+            "  have hmem2_ := hhd_ _ _ _ (by\n"
+            "    first\n"
+            "    | (simp only [ne_eq, List.map_eq_nil_iff, List.flatMap_eq_nil_iff, List.mem_range, List.range_eq_nil, "
+            "not_forall]; exact ⟨1, by omega, by omega⟩)\n"
+            "    | (simp only [ne_eq, List.map_eq_nil_iff, List.range_eq_nil]; omega)\n"
+            "    | (simp_all [List.flatMap_eq_nil_iff]; done)) hmem_\n"
+            "  clear hmem_ hR_\n"
+            "  simp only [List.mem_cons, List.mem_map, List.mem_flatMap, List.mem_range, forall_eq_or_imp, "
+            "forall_exists_index, and_imp] at hmem2_ hle_\n"
+            "  first\n"
+            "  | obtain ⟨p_, ⟨j_, hj_, i_, hi_, rfl⟩, rfl⟩ := hmem2_\n"
+            "  | obtain ⟨j_, hj_, i_, hi_, rfl⟩ := hmem2_\n"
+            "  | obtain ⟨p_, ⟨j_, hj_, rfl⟩, rfl⟩ := hmem2_\n"
+            "  | obtain ⟨j_, hj_, rfl⟩ := hmem2_\n"
+            "  dsimp only at hle_ ⊢\n"
+            "  obtain ⟨-, hle_⟩ := hle_\n"
+            "  (repeat' apply And.intro) <;> (try intros) <;> first\n"
+            "  | (simp_all; done)\n"
+            "  | (exact ⟨j_, hj_, i_, hi_, by split_ifs <;> simp_all⟩)\n"
+            "  | (exact ⟨j_, hj_, by split_ifs <;> simp_all⟩)\n"
+            "  | (split_ifs <;> first | linarith | omega)\n"
+            "  | (first | have hq_ := hle_ _ _ _ ‹_› _ ‹_› rfl rfl | have hq_ := hle_ _ _ ‹_› _ ‹_› rfl "
+            "| have hq_ := hle_ _ _ ‹_› rfl rfl | have hq_ := hle_ _ ‹_› rfl\n"
+            "     first\n"
+            "     | (split_ifs at * <;> first | linarith | omega)\n"
+            "     | (simp only [abs_eq_max_neg, max_def] at *; split_ifs at * <;> linarith))")
+
+
+def _adjacent_relation(spec: str) -> str:
+    """The spec's order on adjacent entries as a relation of ``p q`` (``∀ k, k < result.length - 1 → result[k]! <
+    result[k + 1]!`` -> ``p < q``), or "". The clause runs to its unmatched ``)`` or to the end of the definition."""
+    head = re.search(r"∀ (\w+),? \(?\1 < result\.length - 1\)? → ", spec)
+    if not head:
+        return ""
+    k, text, depth, end = head.group(1), spec[head.end():], 0, None
+    for n, ch in enumerate(text):
+        depth += {"(": 1, ")": -1}.get(ch, 0)
+        if depth < 0:
+            end = n
+            break
+    clause = " ".join(text[:end].split())
+    rel = clause.replace(f"result[{k} + 1]!", "q").replace(f"result[{k}]!", "p")
+    return "" if "result" in rel or not re.search(r"\bp\b", rel) or not re.search(r"\bq\b", rel) else rel
+
+
+def _ordered_tactic(post: str, pre: str, elem: str, rel: str, result: str) -> str:
+    """``rel`` pairwise over ``result`` by its construction, then the spec's parts (``_shape_tactics``)."""
+    within = "(fun h => by first | omega | (simp only []; omega) | simp_all)"
+    return (f"unfold {post}; (try unfold {pre} at *); (try dsimp only)\n"
+            f"  have hR_ : List.Pairwise (fun (p q : {elem}) => {rel}) {result} := by\n"
+            "    (try dsimp only)\n"
+            "    first\n"
+            "    | (rw [List.pairwise_flatMap]\n"
+            "       refine ⟨fun i _ => ?_, ?_⟩\n"
+            "       · first\n"
+            f"         | (rw [List.pairwise_reverse, List.pairwise_map]; exact (List.pairwise_lt_range.filter _).imp {within})\n"
+            f"         | (rw [List.pairwise_map]; exact (List.pairwise_lt_range.filter _).imp {within})\n"
+            f"         | (rw [List.pairwise_map]; exact List.pairwise_lt_range.imp {within})\n"
+            "         | (rw [List.pairwise_map, List.pairwise_filter, ← List.pairwise_reverse]\n"
+            "            exact List.pairwise_lt_range.imp (fun h _ _ => by first | omega | simp_all))\n"
+            "       · exact List.pairwise_lt_range.imp (fun h a ha b hb => by\n"
+            "           simp only [List.mem_reverse, List.mem_map, List.mem_filter, List.mem_range] at ha hb\n"
+            "           obtain ⟨_, _, rfl⟩ := ha\n"
+            "           obtain ⟨_, _, rfl⟩ := hb\n"
+            "           first | omega | simp_all))\n"
+            f"    | exact (List.pairwise_lt_range.filter _).imp {within}\n"
+            f"    | (rw [List.pairwise_map]; exact (List.pairwise_lt_range.filter _).imp {within})\n"
+            "  (repeat' apply And.intro) <;> first\n"
+            "  | (intro k hk\n"
+            "     have h_ := List.pairwise_iff_getElem.mp hR_ k (k + 1) (by omega) (by omega) (by omega)\n"
+            "     rw [getElem!_pos _ k (by omega), getElem!_pos _ (k + 1) (by omega)]\n"
+            "     exact h_)\n"
+            "  | exact hR_.imp (fun {p q} h he => by subst he; first | omega | simp_all)\n"
+            "  | (simp only [List.mem_flatMap, List.mem_range, List.mem_reverse, List.mem_map, List.mem_filter, "
+            "decide_eq_true_eq]\n"
+            "     first\n"
+            "     | (intro p_ hp_; obtain ⟨_, _, _, ⟨_, _⟩, rfl⟩ := hp_; simp_all)\n"
+            "     | (intros; exact ⟨_, ‹_›, _, ⟨‹_›, ‹_›⟩, rfl⟩)\n"
+            "     | (intro p_ hp_; obtain ⟨_, ⟨_, _⟩, rfl⟩ := hp_; simp_all)\n"
+            "     | (intro p_ hp_; obtain ⟨_, _⟩ := hp_; simp_all)\n"
+            "     | grind)")
+
+
 TESTING = "set_option synthInstance.maxSize 100000 in\nset_option synthInstance.maxHeartbeats 0 in\n"
 STANDARD_AXIOMS = frozenset({"propext", "Classical.choice", "Quot.sound"})
 PRINT_AXIOMS = re.compile(r"depends on axioms: \[(.*?)\]", re.S)
@@ -1659,6 +1813,29 @@ class Derivation:
                            "simpa [getElem!_pos, hi, hj] using hle _ ⟨i, hi, j, hj, rfl⟩)\n"
                            "  | (simp only [Array.all_eq_true, List.all_eq_true, decide_eq_true_eq]; intro i hi; "
                            "simpa [getElem!_pos, hi] using hle _ ⟨i, hi, rfl⟩)")
+        # the result is the element with the smallest (largest) key, ``L.foldl (fun best p => if k p < k best then p else
+        # best) (L.headD d)`` (``<``/``≤``; ``>``/``≥``) over an enumeration `L` (``(range n).map``/``flatMap``, maybe
+        # mapped again): proved inside the tactic for any key `k`, it is the start or a member and its key bounds every
+        # member's; the start ``headD`` is a member since `L` is not empty, the member is taken apart into its indices, and
+        # each part of the spec closes from these (HumanEval he_020, gpt-5.4-mini 2026-11-10: the closest pair, the ordered
+        # pair with the smallest gap over all `i < j`)
+        arg = re.search(r"\.foldl \(fun (\w+) (\w+) => if (.+?) (<|≤|>|≥) (.+?) then \2 else \1\) \(\(?[\w.]+\)?\.headD ",
+                        obligation.statement)
+        rtype = _result_type(self.task.prelude, post)
+        if (obligation.kind == "term" and arg and rtype and "List.range" in obligation.statement
+                and re.sub(rf"\b{arg.group(2)}\b", arg.group(1), arg.group(3)) == arg.group(5)):
+            best, p, key, op = arg.group(1), arg.group(2), arg.group(3), arg.group(4)
+            tactics.insert(0, _argbest_tactic(post, pre, rtype, best, p, key, op))
+        # the spec orders adjacent entries, ``∀ k, k < result.length - 1 → R result[k]! result[k + 1]!``, and the result is
+        # built from ``List.range`` (``filter``, ``map``, ``reverse``, rows by ``flatMap``): `R` holds pairwise by
+        # construction (``pairwise_lt_range``, ``pairwise_flatMap``), which gives the adjacent entries
+        # (``pairwise_iff_getElem``) and no duplicates when `R` is strict; membership parts by the list's own facts
+        # (HumanEval he_087, gpt-5.4-mini 2026-11-10: the coordinates of `x`, rows up and columns down)
+        adjacent = _adjacent_relation(own)
+        result_term = _arg_before(obligation.statement, " h_precond")
+        if (obligation.kind == "term" and adjacent and rtype.startswith("List ") and "List.range" in result_term
+                and (".flatMap" in result_term or ".filter" in result_term)):
+            tactics.insert(0, _ordered_tactic(post, pre, rtype[5:].strip(), adjacent, result_term))
         # a sorted array (the precondition's ``List.Pairwise (· ≤ ·) a.toList``) and facts about its prefix/suffix,
         # ``(a.take n).all p`` / ``(a.drop n).all p``: both in index form (``arr_all_take_iff``/``arr_all_drop_iff``),
         # the order as "i ≤ k → a[i]! ≤ a[k]!" (``sorted_arr_le``), and each index fact by ``grind`` (Verina basic_51,
