@@ -114,6 +114,9 @@ TYPE_HINTS = [
      "A value is written where a statement (true or false) is expected. A bind's `prop` is a statement about its "
      "variable (`x == ...`); to give the value itself, write `\"value\": ...` instead of `prop`."),
     (r"HAdd (str|\(?list)", "Strings and lists are joined with `++`, not `+`."),
+    # (HumanEval he_009, gpt-oss-120b 2026-12-03: a state `["acc", "list", "[]"]`, sent twice with this error)
+    (r"type expected, got\s+\((list|array|set|option)\b",
+     "A `{0}` type needs its element type: write `{0}[int]`, `{0}[nat]`, ... (a bare `{0}` is not a type)."),
     (r"GetElem\?? \(?list[^,]*\)? int", "A list index is a `nat`: convert an `int` with `to_nat(i)`."),
     (r"Inhabited", "This type has no default value, so `l[i]` cannot be used on its lists: use `l[i]?` (an option)."),
     (r"GetElem\?? str ", "A `str` is not indexed directly: index its characters, `list(s)[i]`."),

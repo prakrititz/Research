@@ -64,6 +64,127 @@ TAC79_FIND = r"""unfold twoSum_postcond; (try unfold twoSum_precond at *); dsimp
       have := h4 j'' (by omega) hj2
       simp_all"""
 
+#: HumanEval he_087 (gpt-5.4-mini's first reply, 2026-11-10, unproved): the coordinates of x row by row, columns
+#: descending, as a ``flatMap`` of reversed filtered rows. The spec's four parts: members are valid, every hit is a
+#: member, no duplicates, adjacent entries ordered (row up, or same row and column down); the last two from one
+#: ``Pairwise`` fact (``List.pairwise_flatMap``: rows by ``pairwise_lt_range``, columns by the reversed filtered range).
+TAC087 = r"""unfold getRow_postcond; (try unfold getRow_precond at *)
+  have hR : ((List.range lst.length).flatMap (fun i => (((List.range lst[i]!.length).filter (fun j => (lst[i]!)[j]! = x)).map (fun j => (i, j))).reverse)).Pairwise
+      (fun p q => p.1 < q.1 ∨ (p.1 = q.1 ∧ q.2 < p.2)) := by
+    rw [List.pairwise_flatMap]
+    refine ⟨fun i _ => ?_, ?_⟩
+    · rw [List.pairwise_reverse, List.pairwise_map]
+      exact ((List.pairwise_lt_range (n := lst[i]!.length)).filter _).imp (fun h => Or.inr ⟨rfl, h⟩)
+    · exact (List.pairwise_lt_range (n := lst.length)).imp (fun h a ha b hb => by
+        simp only [List.mem_reverse, List.mem_map] at ha hb
+        obtain ⟨j, _, rfl⟩ := ha
+        obtain ⟨j', _, rfl⟩ := hb
+        exact Or.inl h)
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · intro p hp
+    simp only [List.mem_flatMap, List.mem_range, List.mem_reverse, List.mem_map, List.mem_filter,
+      decide_eq_true_eq] at hp
+    obtain ⟨i, hi, j, ⟨hj, hx⟩, rfl⟩ := hp
+    exact ⟨hi, hj, hx⟩
+  · intro i hi j hj hx
+    simp only [List.mem_flatMap, List.mem_range, List.mem_reverse, List.mem_map, List.mem_filter,
+      decide_eq_true_eq]
+    exact ⟨i, hi, j, ⟨hj, hx⟩, rfl⟩
+  · exact hR.imp (fun {p q} h he => by subst he; rcases h with h | ⟨_, h⟩ <;> exact lt_irrefl _ h)
+  · intro k hk
+    have h := List.pairwise_iff_getElem.mp hR k (k + 1) (by omega) (by omega) (by omega)
+    rw [getElem!_pos _ k (by omega), getElem!_pos _ (k + 1) (by omega)]
+    exact h"""
+
+#: HumanEval he_020 (gpt-5.4-mini's first two replies, 2026-11-10, unproved): the closest pair as a brute force,
+#: ``foldl`` keeping the ordered pair with the smallest gap over all pairs ``i < j``. A ``foldl`` argmin is a member (or
+#: the start) and its gap is below every member's (proved by induction inside the tactic); the start ``headD`` is a
+#: member since the list is not empty; the rest is membership in the task's enumeration. ``≤`` and ``<`` versions.
+TAC020_LE = r"""unfold findClosestElements_postcond; (try unfold findClosestElements_precond at *); dsimp only
+  have key : ∀ (l : List (ℚ × ℚ)) (b : ℚ × ℚ),
+      (l.foldl (fun best p => if |p.2 - p.1| ≤ |best.2 - best.1| then p else best) b = b ∨
+        l.foldl (fun best p => if |p.2 - p.1| ≤ |best.2 - best.1| then p else best) b ∈ l) ∧
+      ∀ x ∈ b :: l, |(l.foldl (fun best p => if |p.2 - p.1| ≤ |best.2 - best.1| then p else best) b).2 -
+        (l.foldl (fun best p => if |p.2 - p.1| ≤ |best.2 - best.1| then p else best) b).1| ≤ |x.2 - x.1| := by
+    intro l
+    induction l with
+    | nil =>
+      intro b
+      refine ⟨Or.inl rfl, fun x hx => ?_⟩
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
+      simp only [hx, List.foldl_nil, le_refl]
+    | cons a t ih =>
+      intro b
+      simp only [List.foldl_cons]
+      by_cases h : |a.2 - a.1| ≤ |b.2 - b.1|
+      · rw [if_pos h]
+        obtain ⟨h1, h2⟩ := ih a
+        refine ⟨?_, fun x hx => ?_⟩
+        · rcases h1 with h1 | h1
+          · right; rw [h1]; simp
+          · right; exact List.mem_cons_of_mem _ h1
+        · simp only [List.mem_cons] at hx
+          rcases hx with hx | hx | hx
+          · rw [hx]; exact le_trans (h2 a (by simp)) h
+          · rw [hx]; exact h2 a (by simp)
+          · exact h2 x (by simp [hx])
+      · rw [if_neg h]
+        obtain ⟨h1, h2⟩ := ih b
+        refine ⟨?_, fun x hx => ?_⟩
+        · rcases h1 with h1 | h1
+          · left; exact h1
+          · right; exact List.mem_cons_of_mem _ h1
+        · simp only [List.mem_cons] at hx
+          rcases hx with hx | hx | hx
+          · rw [hx]; exact h2 b (by simp)
+          · rw [hx]; exact le_trans (h2 b (by simp)) (le_of_lt (not_le.mp h))
+          · exact h2 x (by simp [hx])
+  generalize hL : ((List.range numbers.length).flatMap (fun j => (List.range j).map (fun i => (numbers[i]!, numbers[j]!)))).map
+      (fun p => (if p.1 ≤ p.2 then p.1 else p.2, if p.1 ≤ p.2 then p.2 else p.1)) = L
+  have hmemL : ∀ q, q ∈ L ↔ ∃ j, j < numbers.length ∧ ∃ i, i < j ∧
+      q = (if numbers[i]! ≤ numbers[j]! then numbers[i]! else numbers[j]!,
+           if numbers[i]! ≤ numbers[j]! then numbers[j]! else numbers[i]!) := by
+    intro q
+    rw [← hL]
+    simp only [List.mem_map, List.mem_flatMap, List.mem_range]
+    constructor
+    · rintro ⟨p, ⟨j, hj, i, hi, hp⟩, hq⟩
+      subst hp; exact ⟨j, hj, i, hi, hq.symm⟩
+    · rintro ⟨j, hj, i, hi, hq⟩
+      exact ⟨_, ⟨j, hj, i, hi, rfl⟩, hq.symm⟩
+  have hne : L ≠ [] := List.ne_nil_of_mem ((hmemL _).mpr ⟨1, by omega, 0, by omega, rfl⟩)
+  have hhead : L.headD (numbers[0]!, numbers[1]!) ∈ L := by
+    cases L with
+    | nil => exact absurd rfl hne
+    | cons a t => simp
+  obtain ⟨hres, hle⟩ := key L (L.headD (numbers[0]!, numbers[1]!))
+  generalize hR : L.foldl (fun best p => if |p.2 - p.1| ≤ |best.2 - best.1| then p else best)
+      (L.headD (numbers[0]!, numbers[1]!)) = R at hres hle ⊢
+  have hRL : R ∈ L := by
+    rcases hres with h | h
+    · rw [h]; exact hhead
+    · exact h
+  obtain ⟨j, hj, i, hi, hRe⟩ := (hmemL R).mp hRL
+  have hord : R.1 ≤ R.2 := by
+    rw [hRe]; dsimp only; split_ifs with hc
+    · exact hc
+    · exact le_of_lt (not_le.mp hc)
+  refine ⟨⟨j, hj, i, hi, ?_⟩, hord, ?_⟩
+  · rw [hRe]; dsimp only; split_ifs <;> simp
+  · intro j' hj' i' hi'
+    have hq := hle _ (List.mem_cons_of_mem _ ((hmemL _).mpr ⟨j', hj', i', hi', rfl⟩))
+    rw [abs_of_nonneg (sub_nonneg.mpr hord)] at hq
+    refine le_trans hq ?_
+    dsimp only
+    split_ifs with hc
+    · rw [abs_sub_comm]
+    · exact le_refl _"""
+TAC020_LT = (TAC020_LE.replace("if |p.2 - p.1| ≤ |best.2 - best.1|", "if |p.2 - p.1| < |best.2 - best.1|")
+             .replace("by_cases h : |a.2 - a.1| ≤ |b.2 - b.1|", "by_cases h : |a.2 - a.1| < |b.2 - b.1|")
+             .replace("exact le_trans (h2 a (by simp)) h", "exact le_trans (h2 a (by simp)) (le_of_lt h)")
+             .replace("exact le_trans (h2 b (by simp)) (le_of_lt (not_le.mp h))",
+                      "exact le_trans (h2 b (by simp)) (not_lt.mp h)"))
+
 #: lemmas written for one task (Lean ``theorem`` text) and the tactics that use them: (a regex the obligation's statement
 #: must match, the tactic). Verina advanced_79 (gpt-oss-120b's whole-solution term, 2026-11-17: the first pair as the
 #: ``head?`` of a ``flatMap`` over the indices, unproved four times): the head of a ``flatMap`` comes from the first
@@ -194,6 +315,9 @@ theorem fit79_filter_range'_head (P : Nat → Bool) (k s j : Nat) (h : ((List.ra
       · intro j'' hj1 hj2 heq
         have := h4 j'' (by omega) hj2
         simp_all"""), (r"flatMap[\s\S]*\.find\?", TAC79_FIND)]),
+    "he_087_get_row": ("", [(r"\.flatMap[\s\S]*\.filter[\s\S]*\.reverse", TAC087)]),
+    "he_020_find_closest_elements": ("", [(r"foldl \(fun best p => if \|p\.2 - p\.1\| ≤", TAC020_LE),
+                                          (r"foldl \(fun best p => if \|p\.2 - p\.1\| <", TAC020_LT)]),
 }
 
 
@@ -226,7 +350,7 @@ def tactics_for(task_id: str, statement: str) -> List[str]:
 def lemmas_for(task_id: str) -> List[dict]:
     """The fitted lemmas of ``task_id`` (engine form: Lean statement and proof), in the order they depend on each other."""
     found = _walk(_trees()[task_id], []) if task_id in FROM_DERIVATIONS and task_id in _trees() else []
-    if task_id in WRITTEN:
+    if task_id in WRITTEN and WRITTEN[task_id][0].strip():
         found += _theorems(WRITTEN[task_id][0])
     return found
 
