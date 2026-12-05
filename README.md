@@ -149,6 +149,31 @@ python benchmarks/remote_check.py                                               
 Switches for the ablation: `--workflow joint|split`, `--no-repair`, `--examples k`, `--samples n`, `--max-binds k`,
 `--lemmas` (helper lemmas, gold check only). Full guide: [`Reading Material/29`](Reading%20Material/29_LSpec_Workflow.md).
 
+## Results (L_spec on Lean, one model per task: `--workflow joint`)
+A task counts only if its Lean file (program + proof against the dataset's own specification) compiles in a fresh
+process with standard axioms only. The model never writes a proof.
+
+| benchmark | L_spec joint, verified | which model's steps | reference derivations (strict gold, no model) | one-shot baseline (GPT-5.4 mini, tests only, no proof) | Refine4LLM |
+|---|---|---|---|---|---|
+| **HumanEval** | **151/164** (151 of the 159 tasks with a Lean spec) | GPT-5.4 mini 150, gpt-oss-120b 1 | 150/159 | 122/163 | 150/164 |
+| **Verina** | **155/177** | gpt-oss-120b 82, GPT-5.4 mini 71, GPT-5.4 2 | 173/177 (171 without two task-specific engine tactics) | 119/146 | — |
+
+- **No task-specific lemmas in these counts.** `--fitted` (`FormalLLM/lean/fitted.py`) adds lemmas written for single
+  tasks; none of the solves above needs it. HumanEval he_020 and he_087 first verified only with fitted tactics. They
+  now verify with two general prover tactics: an argmin/argmax `foldl` with any key, and the order of a result built
+  from `List.range`.
+- **HumanEval, the 8 unsolved tasks** (he_001, 025, 059, 071, 099, 111, 114, 129): the reference derivations fail on all
+  of them too, so they are limits of the prover, not of the model.
+- **Replays.** Some solves (he_009, he_020, he_087, he_090) come from re-checking a model's own saved replies on the
+  improved prover (`--model replay-run:<results.jsonl>`), with no new model calls.
+- **Models and spend.** GPT-5.4 mini and GPT-5.4 are paid, and every paid run had a hard `--max-usd` cap. gpt-oss-120b
+  is self-hosted and free. A Claude Opus pilot through the Claude Code CLI solved none of the 4 tasks it reached.
+- **Not yet run:** the split workflow (two models), and the direct-Lean configurations (the model writes the Lean proof).
+- **Details:** per-task notes in [`HANDOFF_VERINA.md`](HANDOFF_VERINA.md) §14–16 and
+  [`benchmarks/results/lspec/failures_gpt-5.4-mini_joint.md`](benchmarks/results/lspec/failures_gpt-5.4-mini_joint.md).
+  Raw results are in `benchmarks/results/lspec/run_*.jsonl`, and the baseline is in
+  `benchmarks/results/{humaneval,verina}/baseline_gpt-5.4-mini.jsonl`.
+
 ## Benchmarking
 The `benchmarks/` directory contains an extensive test suite used to evaluate how well different local LLMs (like Llama 3.1, Qwen 3.5) navigate the formal refinement process.
 
