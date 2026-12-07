@@ -116,9 +116,9 @@ def jsonl(path):
 def generate(args):
     from benchmarks import run_bench
     ds = datasets.get(args.dataset)
-    tasks = scoreable_tasks(ds)[args.offset:]
+    tasks = (args.only or scoreable_tasks(ds))[args.offset:]
     tasks = tasks[:args.limit] if args.limit else tasks
-    path = ds.result_path(f"gen_{args.config}.jsonl")
+    path = ds.result_path(f"gen_{args.config}{args.suffix}.jsonl")
     done = {(r["task"], r["round"]) for r in jsonl(path)}
     cfg = run_bench.CONFIGS[args.config]
     print(f"generate {ds.name}: {len(tasks)} tasks x {args.rounds} rounds, config {args.config}", flush=True)
@@ -148,8 +148,8 @@ def score(args):
     from FormalLLM.lean.evaluate import score_code, solved
     from FormalLLM.lean.session import LeanSession
     ds = datasets.get(args.dataset)
-    gens = jsonl(ds.result_path(f"gen_{args.config}.jsonl"))
-    path = ds.result_path(f"baseline_{args.config}.jsonl")
+    gens = jsonl(ds.result_path(f"gen_{args.config}{args.suffix}.jsonl"))
+    path = ds.result_path(f"baseline_{args.config}{args.suffix}.jsonl")
     done = {(r["task"], r["round"]) for r in jsonl(path)}
     todo = [g for g in gens if (g["task"], g["round"]) not in done]
     with LeanSession(imports="import Mathlib", startup_timeout=1800, command_timeout=SCORE_TIMEOUT) as lean:
@@ -178,6 +178,9 @@ def main():
     ap.add_argument("--rounds", type=int, default=3)
     ap.add_argument("--limit", type=int, default=None)
     ap.add_argument("--offset", type=int, default=0)
+    ap.add_argument("--only", nargs="*", help="these tasks instead of the reference-passing set (e.g. the L_spec tasks "
+                    "outside it: a failure there may be the harness's, since the reference fails too)")
+    ap.add_argument("--suffix", default="", help="suffix of the gen_/baseline_ file names (keeps such runs separate)")
     ap.add_argument("--temperature", type=float, default=0.4)
     ap.add_argument("--timeout", type=int, default=300)
     args = ap.parse_args()

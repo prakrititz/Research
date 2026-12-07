@@ -156,7 +156,7 @@ process with standard axioms only. The model never writes a proof.
 | benchmark | L_spec joint, verified | which model's steps | reference derivations (strict gold, no model) | one-shot baseline (GPT-5.4 mini, tests only, no proof) | Refine4LLM |
 |---|---|---|---|---|---|
 | **HumanEval** | **151/164** (151 of the 159 tasks with a Lean spec) | GPT-5.4 mini 150, gpt-oss-120b 1 | 150/159 | 122/163 | 150/164 |
-| **Verina** | **155/177** | gpt-oss-120b 82, GPT-5.4 mini 71, GPT-5.4 2 | 173/177 (171 without two task-specific engine tactics) | 119/146 | — |
+| **Verina** | **156/177** | gpt-oss-120b 82, GPT-5.4 mini 72, GPT-5.4 2 | 173/177 (171 without two task-specific engine tactics) | 147/177 (the same 177 tasks; 119/146 on the first task set) | — |
 
 - **No task-specific lemmas in these counts.** `--fitted` (`FormalLLM/lean/fitted.py`) adds lemmas written for single
   tasks; none of the solves above needs it. HumanEval he_020 and he_087 first verified only with fitted tactics. They
@@ -164,10 +164,13 @@ process with standard axioms only. The model never writes a proof.
   from `List.range`.
 - **HumanEval, the 8 unsolved tasks** (he_001, 025, 059, 071, 099, 111, 114, 129): the reference derivations fail on all
   of them too, so they are limits of the prover, not of the model.
-- **Replays.** Some solves (he_009, he_020, he_087, he_090) come from re-checking a model's own saved replies on the
+- **Same tasks.** On HumanEval's 159 tasks, L_spec verifies 151 and the one-shot baseline passes the tests on 121. On
+  Verina's 177, 156 against 147. The baseline first ran on 146 Verina tasks, chosen by an earlier check of the
+  reference solutions against the test harness; the other 34 L_spec tasks were run on 2026-12-08 (29 pass, $0.11).
+- **Replays.** Some solves (he_009, he_020, he_087, he_090, Verina basic_54) come from re-checking a model's own saved replies on the
   improved prover (`--model replay-run:<results.jsonl>`), with no new model calls.
 - **Models and spend.** GPT-5.4 mini and GPT-5.4 are paid, and every paid run had a hard `--max-usd` cap. gpt-oss-120b
-  is self-hosted and free. A Claude Opus pilot through the Claude Code CLI solved none of the 4 tasks it reached.
+  is self-hosted and free. A Claude Opus pilot through the Claude Code CLI reached 1 of its 4 tasks before its cap and solved none.
 - **Not yet run:** the split workflow (two models), and the direct-Lean configurations (the model writes the Lean proof).
 - **Details:** per-task notes in [`HANDOFF_VERINA.md`](HANDOFF_VERINA.md) §14–16 and
   [`benchmarks/results/lspec/failures_gpt-5.4-mini_joint.md`](benchmarks/results/lspec/failures_gpt-5.4-mini_joint.md).
