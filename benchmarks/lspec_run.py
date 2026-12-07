@@ -21,9 +21,10 @@ sys.path.insert(0, ROOT)
 sys.path.insert(0, os.path.join(ROOT, "benchmarks"))
 
 
-def row_of(task_id, trial, result, seconds, model, workflow) -> dict:
+def row_of(task_id, trial, result, seconds, model, workflow, selector_model=None) -> dict:
     cert = result.certificate
-    return {"id": task_id, "trial": trial, "model": model, "workflow": workflow, "outcome": result.outcome,
+    return {"id": task_id, "trial": trial, "model": model, "workflow": workflow,
+            **({"selector_model": selector_model} if selector_model else {}), "outcome": result.outcome,
             "verified": result.verified, "calls": len(result.calls), "retractions": result.retractions,
             "detail": result.detail, "seconds": round(seconds, 1),
             "steps": [{"goal": c.goal, "outcome": c.outcome, "law": getattr(c, "law", None), "reply": c.reply,
@@ -121,6 +122,8 @@ def main():
     ap.add_argument("--limit", type=int, default=None)
     ap.add_argument("--model", default="gold")
     ap.add_argument("--workflow", default="joint", choices=["joint", "split"])
+    ap.add_argument("--selector-model", default=None,
+                    help="split only: a different model for the law choice (default: --model makes both calls)")
     ap.add_argument("--repeats", type=int, default=1)
     ap.add_argument("--budget", type=int, default=30, help="model calls per task")
     ap.add_argument("--attempts", type=int, default=4, help="refusals per goal before its parent step is withdrawn")
@@ -160,8 +163,14 @@ def main():
     ids = [t for t in trees if not args.only or t in args.only][:args.limit]
     gold = args.model == "gold"
     provider = None if gold else make_model(args.model, args)
+    if args.selector_model == args.model:
+        args.selector_model = None
+    if args.selector_model and (gold or args.workflow != "split"):
+        raise SystemExit("--selector-model needs --workflow split and a model")
+    selector = make_model(args.selector_model, args) if args.selector_model else None
     tag = (("replay-run" if args.model.startswith("replay-run:") else args.model.replace(":", "-")) + ("_norepair" if args.no_repair else "")
-           + (f"_ex{args.examples}{args.pool}" if args.examples else "") + (f"_n{args.samples}" if args.samples > 1 else "") + ("_lemmas" if args.lemmas else "") + ("_fitted" if args.fitted else "") + (f"_{args.tag}" if args.tag else ""))
+           + (f"_ex{args.examples}{args.pool}" if args.examples else "") + (f"_n{args.samples}" if args.samples > 1 else "") + ("_lemmas" if args.lemmas else "") + ("_fitted" if args.fitted else "") + (f"_sel-{args.selector_model.replace(':', '-')}" if args.selector_model else "")
+           + (f"_{args.tag}" if args.tag else ""))
     out = os.path.join(ROOT, "benchmarks", "results", "lspec", f"run_{args.dataset}_{tag}_{args.workflow}.jsonl")
     os.makedirs(os.path.dirname(out), exist_ok=True)
     # each run's certificates in its own folder: gold's (strict, untagged) are the committed `verified/<task>.lean`
@@ -179,15 +188,18 @@ def main():
                     continue
                 agent = LSpecAgent(GoldModel(trees[task_id]) if gold else provider, args.workflow, args.budget,
                                    args.attempts, args.retractions, args.max_binds, not args.no_repair,
-                                   examples=args.examples, pool=args.pool, samples=args.samples, lemmas=args.lemmas, fitted=args.fitted)
+                                   examples=args.examples, pool=args.pool, samples=args.samples, lemmas=args.lemmas, fitted=args.fitted,
+                                   selector=selector)
                 started = time.time()
-                if hasattr(provider, "start"):              # a replayed run: this task's saved replies
-                    provider.start(task_id)
+                for model in (provider, selector):          # a replayed run: this task's saved replies
+                    if hasattr(model, "start"):
+                        model.start(task_id)
                 try:
                     lean.recycle()
                     task = resolve(task_id).load(task_id)
                     result = agent.solve(task, lean)
-                    row = row_of(task_id, trial, result, time.time() - started, args.model, args.workflow)
+                    row = row_of(task_id, trial, result, time.time() - started, args.model, args.workflow,
+                                 args.selector_model)
                     if result.derivation.complete:      # the fresh-process check decides: stricter than the REPL's
                         entry = check_entry(task, result.derivation, task_id, folder)
                         if args.file_check == "each":

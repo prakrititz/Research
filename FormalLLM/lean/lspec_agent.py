@@ -303,9 +303,12 @@ class LSpecAgent:
     def __init__(self, provider, workflow: str = "joint", max_calls: int = 30, attempts_per_goal: int = 4,
                  retractions: int = 3, max_binds: int = 3, use_repair: bool = True, max_tokens: int = 4096,
                  examples: int = 0, pool: str = "cross", samples: int = 1, lemmas: bool = False,
-                 fitted: bool = False):
+                 fitted: bool = False, selector=None):
         if workflow not in ("joint", "split"):
             raise ValueError("workflow: joint or split")
+        # split: the model that chooses the law; by default the same model as the one writing it (the paper's two
+        # calls to one LLM). A different one gives the two-model variant; a shared OpenAI cap covers both.
+        self.selector = selector if selector is not None else provider
         self.lemmas = lemmas    # helper lemmas in a reply are proved and used: only for checking the gold derivations
         self.fitted = fitted    # the task-specific lemmas of ``fitted.py`` are in the helper set from the start
         self.provider, self.workflow, self.max_calls = provider, workflow, max_calls
@@ -314,8 +317,8 @@ class LSpecAgent:
         self.examples, self.pool = examples, pool             # worked examples in the prompt (``examples.py``)
         self.samples = max(1, samples)                        # replies drawn per attempt (best of n)
 
-    def _ask(self, prompt: str) -> str:
-        return self.provider.generate(prompt, max_tokens=self.max_tokens)
+    def _ask(self, prompt: str, selector: bool = False) -> str:
+        return (self.selector if selector else self.provider).generate(prompt, max_tokens=self.max_tokens)
 
     def solve(self, task, lean, derivation: Optional[Derivation] = None) -> AgentResult:
         d = derivation or Derivation(task, lean)
@@ -362,8 +365,9 @@ class LSpecAgent:
                         attempts.pop(gid)
                 result.retractions += 1
                 continue
-            if hasattr(self.provider, "at_goal"):            # a scripted model (tests, gold) follows the position
-                self.provider.at_goal(path_of(d, goal.id), scope_of(goal))
+            for model in {id(m): m for m in (self.provider, self.selector)}.values():
+                if hasattr(model, "at_goal"):                # a scripted model (tests, gold) follows the position
+                    model.at_goal(path_of(d, goal.id), scope_of(goal))
             state = loop_state(d, goal.id)
             shown = steps.goal_text(steps.goal_to_lspec(goal, state))
             self._withdrawn_here = self._withdrawn.get(key, [])
@@ -399,7 +403,7 @@ class LSpecAgent:
             return examples.for_prompt(task, shown, law, self.examples, self.pool)
         if self.workflow == "split" and (goal.id not in chosen or to_selector.get(goal.id)):
             prompt = prompts.selector_prompt(task, shown, past, shown_examples())
-            reply = self._ask(prompt)
+            reply = self._ask(prompt, selector=True)
             to_selector[goal.id] = False
             try:
                 picked = prompts.parse_reply(reply)
