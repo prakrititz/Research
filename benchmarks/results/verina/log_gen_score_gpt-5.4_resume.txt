@@ -1,0 +1,89 @@
+generate verina: 39 tasks x 1 rounds, config gpt-5.4
+verina_basic_69                r0    16s    18 chars $0.0075 
+verina_basic_72                r0    10s     8 chars $0.0102 
+verina_basic_77                r0    28s    48 chars $0.0146 
+verina_basic_80                r0    40s    64 chars $0.0205 
+verina_basic_81                r0    10s    78 chars $0.0261 
+verina_basic_82                r0    12s    18 chars $0.0304 
+verina_basic_84                r0     7s    42 chars $0.0338 
+verina_basic_85                r0    17s     9 chars $0.0374 
+verina_basic_87                r0    20s    15 chars $0.0468 
+exit-noaux 0
+score verina: 34 attempts (Lean ready in 906 s)
+verina_advanced_10             r0 compiles=True  6/6 SOLVED
+verina_advanced_19             r0 compiles=True  5/5 SOLVED
+verina_advanced_2              r0 compiles=True  5/5 SOLVED
+verina_advanced_21             r0 compiles=True  5/5 SOLVED
+verina_advanced_25             r0 compiles=True  9/9 SOLVED
+verina_advanced_26             r0 compiles=True  7/7 SOLVED
+verina_advanced_27             r0 compiles=True  5/5 SOLVED
+verina_advanced_3              r0 compiles=True  5/5 SOLVED
+verina_advanced_4              r0 compiles=True  6/6 SOLVED
+verina_advanced_44             r0 compiles=True  8/8 SOLVED
+verina_advanced_59             r0 compiles=True  6/6 SOLVED
+verina_advanced_6              r0 compiles=True  6/6 SOLVED
+verina_advanced_65             r0 compiles=True  5/5 SOLVED
+verina_advanced_66             r0 compiles=True  5/5 SOLVED
+verina_advanced_67             r0 compiles=True  5/5 SOLVED
+verina_advanced_71             r0 compiles=True  9/9 SOLVED
+verina_advanced_74             r0 compiles=True  5/5 SOLVED
+verina_basic_105               r0 compiles=True  5/5 SOLVED
+verina_basic_106               r0 compiles=True  5/5 SOLVED
+verina_basic_14                r0 compiles=True  9/9 SOLVED
+verina_basic_16                r0 compiles=True  7/7 SOLVED
+verina_basic_17                r0 compiles=True  6/6 SOLVED
+verina_basic_20                r0 compiles=True  7/7 SOLVED
+verina_basic_27                r0 compiles=True  6/6 SOLVED
+verina_basic_31                r0 compiles=True  5/5 SOLVED
+verina_basic_36                r0 compiles=True  4/4 SOLVED
+verina_basic_38                r0 compiles=True  6/6 SOLVED
+verina_basic_40                r0 compiles=True  6/6 SOLVED
+verina_basic_42                r0 compiles=True  7/7 SOLVED
+verina_basic_48                r0 compiles=True  10/10 SOLVED
+verina_basic_64                r0 compiles=True  5/5 SOLVED
+verina_basic_73                r0 compiles=True  5/5 SOLVED
+verina_basic_83                r0 compiles=True  5/5 SOLVED
+verina_basic_90                r0 compiles=False 0/0 -
+scored [_lspec34] exit 0
+score verina: 39 attempts (Lean ready in 68 s)
+verina_advanced_11             r0 compiles=True  7/7 SOLVED
+verina_advanced_17             r0 compiles=True  5/5 SOLVED
+verina_advanced_18             r0 compiles=True  6/6 SOLVED
+verina_advanced_19             r0 compiles=True  5/5 SOLVED
+verina_advanced_2              r0 compiles=False 0/0 -
+verina_advanced_25             r0 compiles=True  9/9 SOLVED
+verina_advanced_27             r0 compiles=True  5/5 SOLVED
+verina_advanced_3              r0 compiles=True  5/5 SOLVED
+verina_advanced_31             r0 compiles=True  5/5 SOLVED
+verina_advanced_34             r0 compiles=False 0/0 -
+verina_advanced_4              r0 compiles=True  6/6 SOLVED
+verina_advanced_42             r0 compiles=True  5/5 SOLVED
+verina_advanced_50             r0 compiles=True  8/8 SOLVED
+verina_advanced_51             r0 compiles=False 0/0 -
+verina_advanced_55             r0 compiles=False 0/0 -
+verina_advanced_56             r0 compiles=True  9/9 SOLVED
+verina_advanced_58             r0 compiles=True  5/5 SOLVED
+verina_advanced_61             r0 compiles=True  5/5 SOLVED
+verina_advanced_71             r0 compiles=True  9/9 SOLVED
+verina_advanced_77             r0 compiles=True  6/6 SOLVED
+verina_advanced_78             r0 compiles=False 0/0 -
+verina_advanced_9              r0 compiles=True  5/5 SOLVED
+verina_basic_105               r0 compiles=True  5/5 SOLVED
+verina_basic_108               r0 compiles=True  5/5 SOLVED
+verina_basic_40                r0 compiles=True  6/6 SOLVED
+verina_basic_51                r0 compiles=True  5/5 SOLVED
+verina_basic_54                r0 compiles=False 0/0 -
+verina_basic_56                r0 compiles=True  5/5 SOLVED
+verina_basic_58                r0 compiles=True  5/5 SOLVED
+verina_basic_67                r0 compiles=True  5/5 SOLVED
+verina_basic_69                r0 compiles=True  5/5 SOLVED
+verina_basic_72                r0 compiles=True  5/5 SOLVED
+verina_basic_77                r0 compiles=True  5/5 SOLVED
+verina_basic_80                r0 compiles=True  5/5 SOLVED
+verina_basic_81                r0 compiles=True  5/5 SOLVED
+verina_basic_82                r0 compiles=True  5/5 SOLVED
+verina_basic_84                r0 compiles=True  5/5 SOLVED
+verina_basic_85                r0 compiles=True  5/5 SOLVED
+verina_basic_87                r0 compiles=True  5/5 SOLVED
+scored [_noaux] exit 0
+all done
