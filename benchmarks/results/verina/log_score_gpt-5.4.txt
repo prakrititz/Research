@@ -1,0 +1,167 @@
+score verina: 21 attempts (Lean ready in 54 s)
+verina_advanced_1              r0 compiles=True  5/5 SOLVED
+verina_advanced_11             r0 compiles=True  7/7 SOLVED
+verina_advanced_12             r0 compiles=True  8/8 SOLVED
+verina_advanced_13             r0 compiles=True  5/5 SOLVED
+verina_advanced_14             r0 compiles=False 0/0 -
+verina_advanced_15             r0 compiles=True  7/7 SOLVED
+verina_advanced_16             r0 compiles=True  5/5 SOLVED
+verina_advanced_17             r0 compiles=True  5/5 SOLVED
+verina_advanced_18             r0 compiles=True  6/6 SOLVED
+verina_advanced_20             r0 compiles=False 0/0 -
+verina_advanced_22             r0 compiles=True  6/6 SOLVED
+verina_advanced_23             r0 compiles=True  7/7 SOLVED
+verina_advanced_24             r0 compiles=True  5/5 SOLVED
+verina_advanced_28             r0 compiles=True  5/5 SOLVED
+verina_advanced_29             r0 compiles=True  5/5 SOLVED
+verina_advanced_30             r0 compiles=True  6/6 SOLVED
+verina_advanced_31             r0 compiles=True  5/5 SOLVED
+verina_advanced_32             r0 compiles=False 0/0 -
+verina_advanced_33             r0 compiles=False 0/0 -
+verina_advanced_34             r0 compiles=False 0/0 -
+verina_advanced_35             r0 compiles=True  5/5 SOLVED
+score verina: 10 attempts (Lean ready in 57 s)
+verina_advanced_36             r0 compiles=True  5/5 SOLVED
+verina_advanced_37             r0 compiles=True  10/10 SOLVED
+verina_advanced_38             r0 compiles=True  5/5 SOLVED
+verina_advanced_39             r0 compiles=True  5/5 SOLVED
+verina_advanced_40             r0 compiles=True  5/5 SOLVED
+verina_advanced_41             r0 compiles=True  5/5 SOLVED
+verina_advanced_42             r0 compiles=True  5/5 SOLVED
+verina_advanced_43             r0 compiles=True  5/5 SOLVED
+verina_advanced_45             r0 compiles=True  5/5 SOLVED
+verina_advanced_46             r0 compiles=True  8/8 SOLVED
+score verina: 7 attempts (Lean ready in 59 s)
+verina_advanced_47             r0 compiles=True  7/7 SOLVED
+verina_advanced_48             r0 compiles=True  8/8 SOLVED
+verina_advanced_49             r0 compiles=True  5/5 SOLVED
+verina_advanced_5              r0 compiles=True  4/4 SOLVED
+verina_advanced_50             r0 compiles=True  8/8 SOLVED
+verina_advanced_51             r0 compiles=True  5/5 SOLVED
+verina_advanced_52             r0 compiles=True  8/8 SOLVED
+score verina: 8 attempts (Lean ready in 59 s)
+verina_advanced_53             r0 compiles=True  8/8 SOLVED
+verina_advanced_54             r0 compiles=True  5/5 SOLVED
+verina_advanced_55             r0 compiles=True  5/5 SOLVED
+verina_advanced_56             r0 compiles=True  9/9 SOLVED
+verina_advanced_57             r0 compiles=True  7/7 SOLVED
+verina_advanced_58             r0 compiles=True  5/5 SOLVED
+verina_advanced_60             r0 compiles=True  5/5 SOLVED
+verina_advanced_61             r0 compiles=True  5/5 SOLVED
+score verina: 12 attempts (Lean ready in 784 s)
+verina_advanced_62             r0 compiles=True  6/6 SOLVED
+verina_advanced_63             r0 compiles=True  11/11 SOLVED
+verina_advanced_64             r0 compiles=True  5/5 SOLVED
+verina_advanced_69             r0 compiles=True  7/7 SOLVED
+verina_advanced_7              r0 compiles=True  6/6 SOLVED
+verina_advanced_70             r0 compiles=True  5/5 SOLVED
+verina_advanced_72             r0 compiles=True  5/7 -
+verina_advanced_73             r0 compiles=True  5/5 SOLVED
+verina_advanced_75             r0 compiles=False 0/0 -
+verina_advanced_76             r0 compiles=True  5/5 SOLVED
+verina_advanced_77             r0 compiles=True  6/6 SOLVED
+verina_advanced_78             r0 compiles=True  5/5 SOLVED
+score verina: 44 attempts (Lean ready in 51 s)
+verina_advanced_79             r0 compiles=True  5/5 SOLVED
+verina_advanced_8              r0 compiles=True  7/7 SOLVED
+verina_advanced_80             r0 compiles=True  5/5 SOLVED
+verina_advanced_81             r0 compiles=True  5/5 SOLVED
+verina_advanced_9              r0 compiles=True  5/5 SOLVED
+verina_basic_1                 r0 compiles=True  11/11 SOLVED
+verina_basic_10                r0 compiles=True  7/7 SOLVED
+verina_basic_100               r0 compiles=True  5/5 SOLVED
+verina_basic_101               r0 compiles=True  5/5 SOLVED
+verina_basic_102               r0 compiles=False 0/0 -
+verina_basic_103               r0 compiles=True  5/5 SOLVED
+verina_basic_104               r0 compiles=True  5/5 SOLVED
+verina_basic_107               r0 compiles=True  5/5 SOLVED
+verina_basic_108               r0 compiles=True  5/5 SOLVED
+verina_basic_11                r0 compiles=True  8/8 SOLVED
+verina_basic_12                r0 compiles=True  5/5 SOLVED
+verina_basic_13                r0 compiles=True  5/5 SOLVED
+verina_basic_15                r0 compiles=True  8/8 SOLVED
+verina_basic_18                r0 compiles=True  6/6 SOLVED
+verina_basic_19                r0 compiles=True  7/7 SOLVED
+verina_basic_2                 r0 compiles=True  8/8 SOLVED
+verina_basic_21                r0 compiles=False 0/0 -
+verina_basic_22                r0 compiles=True  8/8 SOLVED
+verina_basic_24                r0 compiles=True  0/5 -
+verina_basic_25                r0 compiles=True  4/4 SOLVED
+verina_basic_26                r0 compiles=True  5/5 SOLVED
+verina_basic_28                r0 compiles=True  8/8 SOLVED
+verina_basic_29                r0 compiles=True  4/4 SOLVED
+verina_basic_3                 r0 compiles=True  12/12 SOLVED
+verina_basic_30                r0 compiles=True  3/3 SOLVED
+verina_basic_32                r0 compiles=True  4/4 SOLVED
+verina_basic_33                r0 compiles=True  5/5 SOLVED
+verina_basic_34                r0 compiles=True  6/6 SOLVED
+verina_basic_35                r0 compiles=True  5/5 SOLVED
+verina_basic_37                r0 compiles=True  6/6 SOLVED
+verina_basic_39                r0 compiles=True  4/4 SOLVED
+verina_basic_4                 r0 compiles=True  10/10 SOLVED
+verina_basic_41                r0 compiles=True  6/6 SOLVED
+verina_basic_43                r0 compiles=True  6/6 SOLVED
+verina_basic_44                r0 compiles=True  7/7 SOLVED
+verina_basic_45                r0 compiles=True  3/3 SOLVED
+verina_basic_46                r0 compiles=False 0/0 -
+verina_basic_47                r0 compiles=True  4/4 SOLVED
+verina_basic_49                r0 compiles=True  6/6 SOLVED
+score verina: 12 attempts (Lean ready in 113 s)
+verina_basic_5                 r0 compiles=True  7/7 SOLVED
+verina_basic_50                r0 compiles=True  5/5 SOLVED
+verina_basic_51                r0 compiles=True  5/5 SOLVED
+verina_basic_53                r0 compiles=True  5/5 SOLVED
+verina_basic_54                r0 compiles=True  5/5 SOLVED
+verina_basic_55                r0 compiles=True  2/2 SOLVED
+verina_basic_56                r0 compiles=True  5/5 SOLVED
+verina_basic_58                r0 compiles=True  5/5 SOLVED
+verina_basic_59                r0 compiles=True  5/5 SOLVED
+verina_basic_6                 r0 compiles=True  9/9 SOLVED
+verina_basic_60                r0 compiles=True  7/7 SOLVED
+verina_basic_62                r0 compiles=True  5/5 SOLVED
+score verina: 19 attempts (Lean ready in 49 s)
+verina_basic_63                r0 compiles=True  5/5 SOLVED
+verina_basic_65                r0 compiles=True  5/5 SOLVED
+verina_basic_66                r0 compiles=False 0/0 -
+verina_basic_67                r0 compiles=True  5/5 SOLVED
+verina_basic_68                r0 compiles=True  5/5 SOLVED
+verina_basic_69                r0 compiles=True  5/5 SOLVED
+verina_basic_7                 r0 compiles=True  7/7 SOLVED
+verina_basic_70                r0 compiles=True  5/5 SOLVED
+verina_basic_71                r0 compiles=True  5/5 SOLVED
+verina_basic_72                r0 compiles=True  5/5 SOLVED
+verina_basic_76                r0 compiles=True  5/5 SOLVED
+verina_basic_77                r0 compiles=True  5/5 SOLVED
+verina_basic_78                r0 compiles=True  5/5 SOLVED
+verina_basic_8                 r0 compiles=True  8/8 SOLVED
+verina_basic_80                r0 compiles=True  5/5 SOLVED
+verina_basic_81                r0 compiles=True  5/5 SOLVED
+verina_basic_82                r0 compiles=True  5/5 SOLVED
+verina_basic_84                r0 compiles=True  5/5 SOLVED
+verina_basic_85                r0 compiles=True  5/5 SOLVED
+score verina: 13 attempts (Lean ready in 57 s)
+verina_basic_87                r0 compiles=True  5/5 SOLVED
+verina_basic_88                r0 compiles=True  5/5 SOLVED
+verina_basic_89                r0 compiles=True  5/5 SOLVED
+verina_basic_9                 r0 compiles=True  8/8 SOLVED
+verina_basic_91                r0 compiles=True  5/5 SOLVED
+verina_basic_92                r0 compiles=True  5/5 SOLVED
+verina_basic_93                r0 compiles=True  5/5 SOLVED
+verina_basic_94                r0 compiles=True  5/5 SOLVED
+verina_basic_95                r0 compiles=True  5/5 SOLVED
+verina_basic_96                r0 compiles=True  5/5 SOLVED
+verina_basic_97                r0 compiles=False 0/0 -
+verina_basic_98                r0 compiles=True  5/5 SOLVED
+verina_basic_99                r0 compiles=True  5/5 SOLVED
+score verina: 0 attempts (Lean ready in 57 s)
+score verina: 0 attempts (Lean ready in 53 s)
+score verina: 0 attempts (Lean ready in 51 s)
+score verina: 0 attempts (Lean ready in 60 s)
+score verina: 0 attempts (Lean ready in 77 s)
+score verina: 0 attempts (Lean ready in 719 s)
+      0 [main] bash 4129 dofork: child -1 - forked process 52308 died unexpectedly, retry 0, exit code 0xC000026B, errno 11
+/usr/bin/bash: fork: retry: Resource temporarily unavailable
+1023446 [main] bash 4129 dofork: child -1 - forked process 44268 died unexpectedly, retry 0, exit code 0xC000026B, errno 11
+/usr/bin/bash: fork: retry: Resource temporarily unavailable
+3047318 [main] bash 4129 dofork: child -1 - forked process 24600 died unexpectedly, retry 0, exit code 0xC000026B, errno 11
+/usr/bin/bash: fork: retry: Resource temporarily unavailable

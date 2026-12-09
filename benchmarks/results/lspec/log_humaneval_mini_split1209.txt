@@ -1,0 +1,1520 @@
+
+==================================================
+=== LLM PROMPT ===
+==================================================
+A goal asks for a value with a given type and property, in a context of inputs and assumptions. A step is one
+refinement law, written as a JSON object whose expressions are L_spec:
+
+1. term: the value is an expression. The prover must show the property for it from the assumptions.
+   {"law": "term", "expr": "<expression>"}
+2. cases: split on a condition; one new goal assumes it, the other assumes its negation. Use it when the answer
+   differs by case.
+   {"law": "cases", "cond": "<condition>"}
+3. bind: first find a value `var` of type `type` with property `prop`, then continue with it (and `prop`) available.
+   Use it to compute something once and reuse it. `prop` is a statement about `var` (true or false), not a value;
+   to name a known value write "value" instead of "prop" (it means `var == value`).
+   {"law": "bind", "var": "<new name>", "type": "<type>", "prop": "<property of var>"}
+   {"law": "bind", "var": "m", "type": "rat", "value": "sum(l) / (len(l) as rat)"}
+4. loop: state variables with their types and initial values; repeat while `guard`. `invariant` must hold at the start,
+   be kept by every iteration, and, together with `not guard`, imply the goal's property for `result`. `variant` is a
+   nat that every iteration makes smaller. The new goal is the loop body: find the next state (usually a `term` that is
+   a tuple).
+   {"law": "loop", "state": [["i", "nat", "0"], ["acc", "int", "0"]], "invariant": "<property of the state>",
+    "guard": "<condition>", "variant": "<nat expression>", "result": "<expression over the state>"}
+
+Every expression is a JSON string, including numbers and booleans ("0", "False", "[]"). New names (bind variable,
+state variables) must not already be in scope. You never write proofs: if the prover cannot
+prove a step it is refused with the reason, and you write a different one.
+
+Example. Goal: inputs n: nat; find result: nat such that 2 * result == n * (n + 1).
+{"law": "loop", "state": [["i", "nat", "0"], ["s", "nat", "0"]], "invariant": "s * 2 == i * (i + 1) and i <= n",
+ "guard": "i < n", "variant": "n - i", "result": "s"}
+The loop body's goal: find (i_next, s_next) such that s_next * 2 == i_next * (i_next + 1) and i_next <= n and
+n - i_next < n - i. Answer:
+{"law": "term", "expr": "(i + 1, s + (i + 1))"}
+
+Library facts (one library call may make a loop unnecessary):
+- `digits(b, n)` is the list of digit *characters*, most significant first: `digits(2, 6) == ['1', '1', '0']`, `digits(10, 0) == ['0']`, so `string(digits(b, n))` is `n` written in base `b`. For digit *values* use `Nat.digits(10, n)`: numbers, least significant first (`Nat.digits(10, 305) == [5, 0, 3]`, `[]` for `0`).
+- `l.find?(p)` is the first element satisfying `p` as `some(x)`, or `none`; there is no `find`. Every value must run: to pick an element with a property, use `find?` or a loop, never `Classical.choose`.
+- `l.index(x)` is the position of the first `x`, or `len(l)` when `x` is absent; its argument is an element, not a condition.
+- `s.split(" ")` keeps empty pieces: `"a  b".split(" ") == ["a", "", "b"]`; filter out `""` for words.
+
+Worked examples: steps from other tasks' derivations whose goals look like this one (for the form of a good step; this task is different):
+Goal:
+Inputs:
+  l: list[nat]
+  v: nat
+Assumptions:
+  h_precond: smallestMissing_precond(l)
+  h1i: forall k: k < v ==> k in l
+  h1g: v in l
+Find v_next: nat
+such that (forall k: k < v_next ==> k in l) and l.foldl(max, 0) + 1 - v_next < l.foldl(max, 0) + 1 - v
+Step: {"law": "term", "expr": "v + 1"}
+Goal:
+Inputs:
+  l: list[int]
+  n: nat
+Assumptions:
+  h_precond: rotateRight_precond(l, n)
+  h1: not (len(l) == 0)
+Find result: list[int]
+such that rotateRight_postcond(l, n, result, h_precond)
+Step: {"law": "term", "expr": "range(len(l)).map(lambda (i: nat): l.get_or(to_nat_of((int_of_nat(i) - int_of_nat(n) + int_of_nat(len(l))) % int_of_nat(len(l))), l.head_or(0)))"}
+
+Task: separateParenGroups
+The input is a string of several groups of balanced parentheses, possibly separated by spaces. Separate the groups into strings (each group is balanced and not nested within another) and return the list of them; ignore the spaces.
+
+Specification (L_spec):
+def isBalanced(l: list[char]): prop =
+  (forall k: k <= len(l) ==> l[:k].count(')') <= l[:k].count('(')) and l.count('(') == l.count(')')
+
+def separateParenGroups_precond(paren_string: str): prop =
+  isBalanced(list(paren_string).filter(lambda c: c !== ' ')) and list(paren_string).all(lambda c: c === '(' || c === ')' || c === ' ')
+
+def separateParenGroups_postcond(paren_string: str, result: list[str], h_precond: separateParenGroups_precond(paren_string)) =
+  result.map(String.toList).flatten == list(paren_string).filter(lambda c: c !== ' ') and (forall g in result: len(g) > 0 and isBalanced(list(g)) and (forall k: k < len(g) ==> 0 < k ==> (not isBalanced(list(g)[:k]))))
+
+Goal:
+Inputs:
+  paren_string: str
+Assumptions:
+  h_precond: separateParenGroups_precond(paren_string)
+Find result: list[str]
+such that separateParenGroups_postcond(paren_string, result, h_precond)
+
+Choose the law for this goal. Answer {"law": "<term|cases|bind|loop>", "plan": "<one sentence: what the value, condition, intermediate value or loop is>"} and nothing else.
+==================================================
+
+
+[gpt-5.4-mini is thinking (background resp_05715f089f1...)]
+
+[Usage: 1568 prompt + 93 completion tokens | Call: $0.00159 | Cumulative Total: $0.0016 / $6.00]
+
+==================================================
+=== LLM RESPONSE ===
+==================================================
+{"law":"loop","plan":"Scan the characters of paren_string while tracking the current group being built and the list of completed groups, appending a group whenever the running parentheses balance returns to zero."}
+==================================================
+
+
+==================================================
+=== LLM PROMPT ===
+==================================================
+A goal asks for a value with a given type and property, in a context of inputs and assumptions. A step is one
+refinement law, written as a JSON object whose expressions are L_spec:
+
+1. term: the value is an expression. The prover must show the property for it from the assumptions.
+   {"law": "term", "expr": "<expression>"}
+2. cases: split on a condition; one new goal assumes it, the other assumes its negation. Use it when the answer
+   differs by case.
+   {"law": "cases", "cond": "<condition>"}
+3. bind: first find a value `var` of type `type` with property `prop`, then continue with it (and `prop`) available.
+   Use it to compute something once and reuse it. `prop` is a statement about `var` (true or false), not a value;
+   to name a known value write "value" instead of "prop" (it means `var == value`).
+   {"law": "bind", "var": "<new name>", "type": "<type>", "prop": "<property of var>"}
+   {"law": "bind", "var": "m", "type": "rat", "value": "sum(l) / (len(l) as rat)"}
+4. loop: state variables with their types and initial values; repeat while `guard`. `invariant` must hold at the start,
+   be kept by every iteration, and, together with `not guard`, imply the goal's property for `result`. `variant` is a
+   nat that every iteration makes smaller. The new goal is the loop body: find the next state (usually a `term` that is
+   a tuple).
+   {"law": "loop", "state": [["i", "nat", "0"], ["acc", "int", "0"]], "invariant": "<property of the state>",
+    "guard": "<condition>", "variant": "<nat expression>", "result": "<expression over the state>"}
+
+Every expression is a JSON string, including numbers and booleans ("0", "False", "[]"). New names (bind variable,
+state variables) must not already be in scope. You never write proofs: if the prover cannot
+prove a step it is refused with the reason, and you write a different one.
+
+Example. Goal: inputs n: nat; find result: nat such that 2 * result == n * (n + 1).
+{"law": "loop", "state": [["i", "nat", "0"], ["s", "nat", "0"]], "invariant": "s * 2 == i * (i + 1) and i <= n",
+ "guard": "i < n", "variant": "n - i", "result": "s"}
+The loop body's goal: find (i_next, s_next) such that s_next * 2 == i_next * (i_next + 1) and i_next <= n and
+n - i_next < n - i. Answer:
+{"law": "term", "expr": "(i + 1, s + (i + 1))"}
+
+# L_spec reference
+
+Python-like syntax over Lean's meaning. Operators group exactly as in Lean (`a - b - c` is `(a - b) - c`; `==>` binds weaker than `and`/`or`; a binder's body extends as far right as possible: parenthesise it).
+
+Any Lean library function or method not listed below is written as in Lean, with call syntax: `l.filter(p)`, `List.zip(a, b)`, `c.isDigit`.
+
+Operators spelled as in Lean: `+ - * / % < > ++ ::`.
+
+## Operators
+
+| L_spec | Lean |
+|---|---|
+| `and` | `∧` |
+| `or` | `∨` |
+| `==>` | `→` |
+| `<==>` | `↔` |
+| `==` | `=` |
+| `!=` | `≠` |
+| `<=` | `≤` |
+| `>=` | `≥` |
+| `in` | `∈` |
+| `not in` | `∉` |
+| `**` | `^` |
+| `===` | `==` |
+| `!==` | `!=` |
+| `divides` | `∣` |
+| `is_infix` | `<:+:` |
+| `xor` | `^^^` |
+| `not` | `¬` |
+
+## Names and types
+
+| L_spec | Lean |
+|---|---|
+| `True` | `true` |
+| `False` | `false` |
+| `true_prop` | `True` |
+| `false_prop` | `False` |
+| `nat` | `Nat` |
+| `int` | `Int` |
+| `bool` | `Bool` |
+| `char` | `Char` |
+| `str` | `String` |
+| `list` | `List` |
+| `array` | `Array` |
+| `option` | `Option` |
+| `rat` | `Rat` |
+| `float` | `Float` |
+| `prop` | `Prop` |
+| `range` | `List.range` |
+| `string` | `String.mk` |
+| `int_of_nat` | `Int.ofNat` |
+| `is_prime` | `Nat.Prime` |
+| `digits` | `Nat.toDigits` |
+| `isqrt` | `Nat.sqrt` |
+| `gcd` | `Nat.gcd` |
+| `to_nat_of` | `Int.toNat` |
+| `pairwise` | `List.Pairwise` |
+| `foldl` | `List.foldl` |
+| `elem` | `List.elem` |
+| `is_perm` | `List.isPerm` |
+| `string1` | `String.singleton` |
+| `replicate` | `List.replicate` |
+
+## Methods written as functions
+
+| L_spec | Lean |
+|---|---|
+| `len(x)` | `x.length` |
+| `size(x)` | `x.size` |
+| `list(x)` | `x.toList` |
+| `sum(x)` | `x.sum` |
+| `product(x)` | `x.prod` |
+| `reversed(x)` | `x.reverse` |
+| `sorted(x)` | `x.mergeSort` |
+| `to_nat(x)` | `x.toNat` |
+| `abs_nat(x)` | `x.natAbs` |
+| `dedup(x)` | `x.dedup` |
+| `array_of(x)` | `x.toArray` |
+
+## Renamed methods
+
+| L_spec | Lean |
+|---|---|
+| `x.index(...)` | `x.idxOf ...` |
+| `x.head_or(...)` | `x.headD ...` |
+| `x.get_or(...)` | `x.getD ...` |
+| `x.flat_map(...)` | `x.flatMap ...` |
+| `x.count_if(...)` | `x.countP ...` |
+| `x.join(...)` | `x.intercalate ...` |
+| `x.split(...)` | `x.splitOn ...` |
+| `x.startswith(...)` | `x.startsWith ...` |
+| `x.endswith(...)` | `x.endsWith ...` |
+| `x.strip(...)` | `x.trim ...` |
+| `x.upper(...)` | `x.toUpper ...` |
+| `x.lower(...)` | `x.toLower ...` |
+| `x.isdigit(...)` | `x.isDigit ...` |
+| `x.isalpha(...)` | `x.isAlpha ...` |
+| `x.isupper(...)` | `x.isUpper ...` |
+| `x.islower(...)` | `x.isLower ...` |
+| `x.isspace(...)` | `x.isWhitespace ...` |
+
+## Python forms also accepted
+
+| you may write | it means |
+|---|---|
+| `[f(x) for x in l if p(x)]` | `l.filter(p).map(f)` (one `for`, one variable) |
+| `sum(f(x) for x in l)`, `any(p(x) for x in l)`, `all(...)` | the same on the list `[f(x) for x in l]` |
+| `range(a, b)` | `a, a+1, ..., b-1` |
+| `l[-1]`, `l[:-1]`, `l[-2:]`, `l[a:b]`, `l[::-1]` | as in Python (`l[len(l) - 1]`, ..., `reversed(l)`) |
+| `a < b <= c` | `a < b and b <= c` |
+| `a // b` | `a / b` (integer division) |
+| `max(l)`, `min(l)` of a list | the largest / smallest element (the type's default, e.g. `0`, if `l` is empty) |
+| `if c then a else b` | `a if c else b` (Lean's spelling; `else` reaches as far right as it can) |
+| `if c then p` (no else) | `c ==> p` (a statement) |
+| `p implies q` | `p ==> q` |
+| `'text'` | `"text"` (one character, `'a'`, is a `char`; as the argument of `split`, `join`, `startswith`, `endswith` it is a string) |
+| `map(f, l)`, `filter(p, l)` | `l.map(f)`, `l.filter(p)` |
+| `s.upper()`, `sep.join(l)`, `s.split(sep)`, `s.strip()`, `s.startswith(t)` | the string methods |
+| `let x := v; body` | `let x = v; body` |
+
+## Meaning (Lean's, not Python's)
+
+- `nat` subtraction stops at zero: `2 - 5 == 0`. Write `(a as int) - b` for a signed difference.
+- `/` on `nat` and `int` is integer division (`7 / 2 == 3`, `x / 0 == 0`); on `rat` it is exact.
+- `l[i]` is the element at `i`, or the type's default (`0`, `False`, `""`) when `i >= len(l)`; `l[i]?` is `some(x)` or `none`.
+- Slices (`l[a:b]`) are lists; a slice of a `str` variable (`s[a:b]`, `s[::-1]`) is a `str`, as in Python. To slice another string expression, slice its characters and rebuild it: `String.mk(list(e)[a:b])`.
+- `//` and `%` with a negative divisor differ from Python: `7 // -2 == -3`, `7 % -2 == 1` (the remainder is never negative); `x // 0 == 0`.
+- `==` is equality as a proposition; `===` is the Boolean test (Lean's `==`). A Boolean `b` used as a condition is written `b == True`.
+- `forall`/`exists`/`lambda` bodies extend to the end of the expression: parenthesise them inside larger ones.
+- `digits(b, n)` is the list of digit *characters*, most significant first: `digits(2, 6) == ['1', '1', '0']`, `digits(10, 0) == ['0']`, so `string(digits(b, n))` is `n` written in base `b`. For digit *values* use `Nat.digits(10, n)`: numbers, least significant first (`Nat.digits(10, 305) == [5, 0, 3]`, `[]` for `0`).
+- `l.find?(p)` is the first element satisfying `p` as `some(x)`, or `none`; there is no `find`. Every value must run: to pick an element with a property, use `find?` or a loop, never `Classical.choose`.
+- `l.index(x)` is the position of the first `x`, or `len(l)` when `x` is absent; its argument is an element, not a condition.
+- `s.split(" ")` keeps empty pieces: `"a  b".split(" ") == ["a", "", "b"]`; filter out `""` for words.
+- Calls are `f(x, y)` or `x.m(y)`, never Lean's `f x y`; a type is given as `(x as int)` (bracketed), never `(x : int)`.
+
+## Examples
+
+| what | L_spec |
+|---|---|
+| logic | `a and b or (not c) ==> d <==> e` |
+| comparison | `x <= y and y != z and p == q` |
+| Boolean equality (BEq) | `c === 'a' == True` |
+| power, division, modulo | `x ** 2 / 3 % 5` |
+| divisibility | `3 divides n` |
+| membership | `x in l and y not in l` |
+| for all, bounded by a list | `forall x in l: x > 0` |
+| for all, bounded by a number | `forall i < len(l): l[i] >= 0` |
+| for all, typed | `forall (i: nat), (j: nat): i < j ==> j < n ==> a[i] <= a[j]` |
+| there exists | `exists k: k < n and l[k] == x` |
+| function | `lambda x: x * 2` |
+| function on a pair | `lambda acc, (s, e): acc + (e - s)` |
+| conditional | `x if x > 0 else -x` |
+| local definition | `let m = len(l) / 2; l[:m]` |
+| indexing (default if out of range) | `l[i]` |
+| indexing (Option) | `l[i]?` |
+| prefix, suffix | `l[:k] ++ l[k:]` |
+| length, sum, reverse | `len(l) + sum(l) + len(reversed(l))` |
+| sorting | `sorted(l, lambda a, b: bool(a <= b))` |
+| library method | `l.filter(lambda x: x % 2 === 0).map(lambda x: x + 1)` |
+| ranges, folds | `range(n).foldl(lambda acc, i: acc + i, 0)` |
+| pairs | `(p.1, p.2 + 1)` |
+| types | `tuple[list[int], option[nat]]` |
+| number conversions | `(k as int) + to_nat(n) + (x as rat)` |
+| absolute value, floor | `abs(x - y) + floor_nat(q)` |
+| decide a proposition | `bool(x in l)` |
+| Booleans | `b == True or c == False` |
+| characters and strings | `list(s).filter(lambda c: c.isdigit)` |
+| prime, gcd | `is_prime(p) and gcd(a, b) == 1` |
+
+
+Worked examples: steps from other tasks' derivations whose goals look like this one (for the form of a good step; this task is different):
+Specification:
+def smallestMissing_postcond(l: list[nat], result: nat, h_precond: smallestMissing_precond(l)): prop =
+  result not in l and (forall (candidate: nat): candidate < result ==> candidate in l)
+Goal:
+Inputs:
+  l: list[nat]
+Assumptions:
+  h_precond: smallestMissing_precond(l)
+Find result: nat
+such that smallestMissing_postcond(l, result, h_precond)
+Step: {"law": "loop", "state": [["v", "nat", "0"]], "invariant": "forall k: k < v ==> k in l", "guard": "v in l", "variant": "l.foldl(max, 0) + 1 - v", "result": "v"}
+Specification:
+def hasOnlyOneDistinctElement_postcond(a: array[int], result: bool, h_precond: hasOnlyOneDistinctElement_precond(a)) =
+  let l = list(a); (result ==> pairwise(lambda _c1, _c2: _c1 == _c2, l)) and ((not result) ==> l.any(lambda x: x != l[0]))
+Goal:
+Inputs:
+  a: array[int]
+Assumptions:
+  h_precond: hasOnlyOneDistinctElement_precond(a)
+Find result: bool
+such that hasOnlyOneDistinctElement_postcond(a, result, h_precond)
+Step: {"law": "loop", "state": [["i", "nat", "0"], ["ok", "bool", "True"]], "invariant": "i <= size(a) and (ok == True <==> (forall k: k < i ==> a[k] == a[0]))", "guard": "i < size(a)", "variant": "size(a) - i", "result": "ok"}
+
+Task: separateParenGroups
+The input is a string of several groups of balanced parentheses, possibly separated by spaces. Separate the groups into strings (each group is balanced and not nested within another) and return the list of them; ignore the spaces.
+
+Specification (L_spec):
+def isBalanced(l: list[char]): prop =
+  (forall k: k <= len(l) ==> l[:k].count(')') <= l[:k].count('(')) and l.count('(') == l.count(')')
+
+def separateParenGroups_precond(paren_string: str): prop =
+  isBalanced(list(paren_string).filter(lambda c: c !== ' ')) and list(paren_string).all(lambda c: c === '(' || c === ')' || c === ' ')
+
+def separateParenGroups_postcond(paren_string: str, result: list[str], h_precond: separateParenGroups_precond(paren_string)) =
+  result.map(String.toList).flatten == list(paren_string).filter(lambda c: c !== ' ') and (forall g in result: len(g) > 0 and isBalanced(list(g)) and (forall k: k < len(g) ==> 0 < k ==> (not isBalanced(list(g)[:k]))))
+
+Goal:
+Inputs:
+  paren_string: str
+Assumptions:
+  h_precond: separateParenGroups_precond(paren_string)
+Find result: list[str]
+such that separateParenGroups_postcond(paren_string, result, h_precond)
+
+The law for this goal is `loop`. Plan: Scan the characters of paren_string while tracking the current group being built and the list of completed groups, appending a group whenever the running parentheses balance returns to zero.
+Write it: one JSON object {"law": "loop", "state", "invariant", "guard", "variant", "result"} with every expression in L_spec, nothing else.
+==================================================
+
+
+[gpt-5.4-mini is thinking (background resp_07111591192...)]
+
+[Usage: 4108 prompt + 2964 completion tokens | Call: $0.01642 | Cumulative Total: $0.0180 / $6.00]
+
+==================================================
+=== LLM RESPONSE ===
+==================================================
+{"law":"loop","state":[["chars","list[char]","list(paren_string).filter(lambda c: c !== ' ')"],["i","nat","0"],["bal","nat","0"],["cur","str","\"\""],["groups","list[str]","[]"]],"invariant":"i <= len(chars) and list(paren_string).filter(lambda c: c !== ' ')[:i] == groups.map(String.toList).flatten ++ list(cur) and (bal == 0 <==> cur == \"\") and (forall g in groups: len(g) > 0 and isBalanced(list(g))) and (bal <= len(cur))","guard":"i < len(chars)","variant":"len(chars) - i","result":"groups if cur == \"\" else groups ++ [cur]"}
+==================================================
+
+
+==================================================
+=== LLM PROMPT ===
+==================================================
+A goal asks for a value with a given type and property, in a context of inputs and assumptions. A step is one
+refinement law, written as a JSON object whose expressions are L_spec:
+
+1. term: the value is an expression. The prover must show the property for it from the assumptions.
+   {"law": "term", "expr": "<expression>"}
+2. cases: split on a condition; one new goal assumes it, the other assumes its negation. Use it when the answer
+   differs by case.
+   {"law": "cases", "cond": "<condition>"}
+3. bind: first find a value `var` of type `type` with property `prop`, then continue with it (and `prop`) available.
+   Use it to compute something once and reuse it. `prop` is a statement about `var` (true or false), not a value;
+   to name a known value write "value" instead of "prop" (it means `var == value`).
+   {"law": "bind", "var": "<new name>", "type": "<type>", "prop": "<property of var>"}
+   {"law": "bind", "var": "m", "type": "rat", "value": "sum(l) / (len(l) as rat)"}
+4. loop: state variables with their types and initial values; repeat while `guard`. `invariant` must hold at the start,
+   be kept by every iteration, and, together with `not guard`, imply the goal's property for `result`. `variant` is a
+   nat that every iteration makes smaller. The new goal is the loop body: find the next state (usually a `term` that is
+   a tuple).
+   {"law": "loop", "state": [["i", "nat", "0"], ["acc", "int", "0"]], "invariant": "<property of the state>",
+    "guard": "<condition>", "variant": "<nat expression>", "result": "<expression over the state>"}
+
+Every expression is a JSON string, including numbers and booleans ("0", "False", "[]"). New names (bind variable,
+state variables) must not already be in scope. You never write proofs: if the prover cannot
+prove a step it is refused with the reason, and you write a different one.
+
+Example. Goal: inputs n: nat; find result: nat such that 2 * result == n * (n + 1).
+{"law": "loop", "state": [["i", "nat", "0"], ["s", "nat", "0"]], "invariant": "s * 2 == i * (i + 1) and i <= n",
+ "guard": "i < n", "variant": "n - i", "result": "s"}
+The loop body's goal: find (i_next, s_next) such that s_next * 2 == i_next * (i_next + 1) and i_next <= n and
+n - i_next < n - i. Answer:
+{"law": "term", "expr": "(i + 1, s + (i + 1))"}
+
+Library facts (one library call may make a loop unnecessary):
+- `digits(b, n)` is the list of digit *characters*, most significant first: `digits(2, 6) == ['1', '1', '0']`, `digits(10, 0) == ['0']`, so `string(digits(b, n))` is `n` written in base `b`. For digit *values* use `Nat.digits(10, n)`: numbers, least significant first (`Nat.digits(10, 305) == [5, 0, 3]`, `[]` for `0`).
+- `l.find?(p)` is the first element satisfying `p` as `some(x)`, or `none`; there is no `find`. Every value must run: to pick an element with a property, use `find?` or a loop, never `Classical.choose`.
+- `l.index(x)` is the position of the first `x`, or `len(l)` when `x` is absent; its argument is an element, not a condition.
+- `s.split(" ")` keeps empty pieces: `"a  b".split(" ") == ["a", "", "b"]`; filter out `""` for words.
+
+Worked examples: steps from other tasks' derivations whose goals look like this one (for the form of a good step; this task is different):
+Goal:
+Inputs:
+  l: list[nat]
+  v: nat
+Assumptions:
+  h_precond: smallestMissing_precond(l)
+  h1i: forall k: k < v ==> k in l
+  h1g: v in l
+Find v_next: nat
+such that (forall k: k < v_next ==> k in l) and l.foldl(max, 0) + 1 - v_next < l.foldl(max, 0) + 1 - v
+Step: {"law": "term", "expr": "v + 1"}
+Goal:
+Inputs:
+  l: list[int]
+  n: nat
+Assumptions:
+  h_precond: rotateRight_precond(l, n)
+  h1: not (len(l) == 0)
+Find result: list[int]
+such that rotateRight_postcond(l, n, result, h_precond)
+Step: {"law": "term", "expr": "range(len(l)).map(lambda (i: nat): l.get_or(to_nat_of((int_of_nat(i) - int_of_nat(n) + int_of_nat(len(l))) % int_of_nat(len(l))), l.head_or(0)))"}
+
+Task: separateParenGroups
+The input is a string of several groups of balanced parentheses, possibly separated by spaces. Separate the groups into strings (each group is balanced and not nested within another) and return the list of them; ignore the spaces.
+
+Specification (L_spec):
+def isBalanced(l: list[char]): prop =
+  (forall k: k <= len(l) ==> l[:k].count(')') <= l[:k].count('(')) and l.count('(') == l.count(')')
+
+def separateParenGroups_precond(paren_string: str): prop =
+  isBalanced(list(paren_string).filter(lambda c: c !== ' ')) and list(paren_string).all(lambda c: c === '(' || c === ')' || c === ' ')
+
+def separateParenGroups_postcond(paren_string: str, result: list[str], h_precond: separateParenGroups_precond(paren_string)) =
+  result.map(String.toList).flatten == list(paren_string).filter(lambda c: c !== ' ') and (forall g in result: len(g) > 0 and isBalanced(list(g)) and (forall k: k < len(g) ==> 0 < k ==> (not isBalanced(list(g)[:k]))))
+
+Goal:
+Inputs:
+  paren_string: str
+Assumptions:
+  h_precond: separateParenGroups_precond(paren_string)
+Find result: list[str]
+such that separateParenGroups_postcond(paren_string, result, h_precond)
+
+Earlier attempts on this goal were refused:
+Attempt: {"law": "loop", "state": [["chars", "list[char]", "list(paren_string).filter(lambda c: c !== ' ')"], ["i", "nat", "0"], ["bal", "nat", "0"], ["cur", "str", "\"\""], ["groups", "list[str]", "[]"]], "invariant": "i <= len(chars) and list(paren_string).filter(lambda c: c !== ' ')[:i] == groups.map(String.toList).flatten ++ list(cur) and (bal == 0 <==> cur == \"\") and (forall g in groups: len(g) > 0 and isBalanced(list(g))) and (bal <= len(cur))", "guard": "i < len(chars)", "variant": "len(chars) - i", "result": "groups if cur == \"\" else groups ++ [cur]"}
+- When the loop stops (the invariant holds and the guard is false), the goal's property does not follow for the result. The invariant must say more about what the state has computed so far (for example the property itself, stated for the part processed up to the loop variable), or the result is wrong.
+  To prove: forall (paren_string: str), (chars: list[char]), (i: nat), (bal: nat), (cur: str), (groups: list[str]), (h_precond: separateParenGroups_precond(paren_string)), (h1i: i <= len(chars) and list(paren_string).filter(lambda c: c !== ' ')[:i] == groups.map(String.toList).flatten ++ list(cur) and (bal == 0 <==> cur == "") and (forall g in groups: len(g) > 0 and isBalanced(list(g))) and bal <= len(cur)), (h1g: not (i < len(chars))): separateParenGroups_postcond(paren_string, groups if cur == "" else groups ++ [cur], h_precond)
+  The prover could not prove it (it may still be true; make the step simpler or more explicit).
+
+Choose the law for this goal. Answer {"law": "<term|cases|bind|loop>", "plan": "<one sentence: what the value, condition, intermediate value or loop is>"} and nothing else.
+==================================================
+
+
+[gpt-5.4-mini is thinking (background resp_0569414a9c3...)]
+
+[Usage: 2009 prompt + 157 completion tokens | Call: $0.00221 | Cumulative Total: $0.0202 / $6.00]
+
+==================================================
+=== LLM RESPONSE ===
+==================================================
+{"law":"loop","plan":"Use a loop over the non-space characters, maintaining the already completed groups, the current unfinished group, and the current balance so that at the end the completed groups plus the final group (if nonempty) are exactly the separated balanced parenthesis groups."}
+==================================================
+
+
+==================================================
+=== LLM PROMPT ===
+==================================================
+A goal asks for a value with a given type and property, in a context of inputs and assumptions. A step is one
+refinement law, written as a JSON object whose expressions are L_spec:
+
+1. term: the value is an expression. The prover must show the property for it from the assumptions.
+   {"law": "term", "expr": "<expression>"}
+2. cases: split on a condition; one new goal assumes it, the other assumes its negation. Use it when the answer
+   differs by case.
+   {"law": "cases", "cond": "<condition>"}
+3. bind: first find a value `var` of type `type` with property `prop`, then continue with it (and `prop`) available.
+   Use it to compute something once and reuse it. `prop` is a statement about `var` (true or false), not a value;
+   to name a known value write "value" instead of "prop" (it means `var == value`).
+   {"law": "bind", "var": "<new name>", "type": "<type>", "prop": "<property of var>"}
+   {"law": "bind", "var": "m", "type": "rat", "value": "sum(l) / (len(l) as rat)"}
+4. loop: state variables with their types and initial values; repeat while `guard`. `invariant` must hold at the start,
+   be kept by every iteration, and, together with `not guard`, imply the goal's property for `result`. `variant` is a
+   nat that every iteration makes smaller. The new goal is the loop body: find the next state (usually a `term` that is
+   a tuple).
+   {"law": "loop", "state": [["i", "nat", "0"], ["acc", "int", "0"]], "invariant": "<property of the state>",
+    "guard": "<condition>", "variant": "<nat expression>", "result": "<expression over the state>"}
+
+Every expression is a JSON string, including numbers and booleans ("0", "False", "[]"). New names (bind variable,
+state variables) must not already be in scope. You never write proofs: if the prover cannot
+prove a step it is refused with the reason, and you write a different one.
+
+Example. Goal: inputs n: nat; find result: nat such that 2 * result == n * (n + 1).
+{"law": "loop", "state": [["i", "nat", "0"], ["s", "nat", "0"]], "invariant": "s * 2 == i * (i + 1) and i <= n",
+ "guard": "i < n", "variant": "n - i", "result": "s"}
+The loop body's goal: find (i_next, s_next) such that s_next * 2 == i_next * (i_next + 1) and i_next <= n and
+n - i_next < n - i. Answer:
+{"law": "term", "expr": "(i + 1, s + (i + 1))"}
+
+# L_spec reference
+
+Python-like syntax over Lean's meaning. Operators group exactly as in Lean (`a - b - c` is `(a - b) - c`; `==>` binds weaker than `and`/`or`; a binder's body extends as far right as possible: parenthesise it).
+
+Any Lean library function or method not listed below is written as in Lean, with call syntax: `l.filter(p)`, `List.zip(a, b)`, `c.isDigit`.
+
+Operators spelled as in Lean: `+ - * / % < > ++ ::`.
+
+## Operators
+
+| L_spec | Lean |
+|---|---|
+| `and` | `∧` |
+| `or` | `∨` |
+| `==>` | `→` |
+| `<==>` | `↔` |
+| `==` | `=` |
+| `!=` | `≠` |
+| `<=` | `≤` |
+| `>=` | `≥` |
+| `in` | `∈` |
+| `not in` | `∉` |
+| `**` | `^` |
+| `===` | `==` |
+| `!==` | `!=` |
+| `divides` | `∣` |
+| `is_infix` | `<:+:` |
+| `xor` | `^^^` |
+| `not` | `¬` |
+
+## Names and types
+
+| L_spec | Lean |
+|---|---|
+| `True` | `true` |
+| `False` | `false` |
+| `true_prop` | `True` |
+| `false_prop` | `False` |
+| `nat` | `Nat` |
+| `int` | `Int` |
+| `bool` | `Bool` |
+| `char` | `Char` |
+| `str` | `String` |
+| `list` | `List` |
+| `array` | `Array` |
+| `option` | `Option` |
+| `rat` | `Rat` |
+| `float` | `Float` |
+| `prop` | `Prop` |
+| `range` | `List.range` |
+| `string` | `String.mk` |
+| `int_of_nat` | `Int.ofNat` |
+| `is_prime` | `Nat.Prime` |
+| `digits` | `Nat.toDigits` |
+| `isqrt` | `Nat.sqrt` |
+| `gcd` | `Nat.gcd` |
+| `to_nat_of` | `Int.toNat` |
+| `pairwise` | `List.Pairwise` |
+| `foldl` | `List.foldl` |
+| `elem` | `List.elem` |
+| `is_perm` | `List.isPerm` |
+| `string1` | `String.singleton` |
+| `replicate` | `List.replicate` |
+
+## Methods written as functions
+
+| L_spec | Lean |
+|---|---|
+| `len(x)` | `x.length` |
+| `size(x)` | `x.size` |
+| `list(x)` | `x.toList` |
+| `sum(x)` | `x.sum` |
+| `product(x)` | `x.prod` |
+| `reversed(x)` | `x.reverse` |
+| `sorted(x)` | `x.mergeSort` |
+| `to_nat(x)` | `x.toNat` |
+| `abs_nat(x)` | `x.natAbs` |
+| `dedup(x)` | `x.dedup` |
+| `array_of(x)` | `x.toArray` |
+
+## Renamed methods
+
+| L_spec | Lean |
+|---|---|
+| `x.index(...)` | `x.idxOf ...` |
+| `x.head_or(...)` | `x.headD ...` |
+| `x.get_or(...)` | `x.getD ...` |
+| `x.flat_map(...)` | `x.flatMap ...` |
+| `x.count_if(...)` | `x.countP ...` |
+| `x.join(...)` | `x.intercalate ...` |
+| `x.split(...)` | `x.splitOn ...` |
+| `x.startswith(...)` | `x.startsWith ...` |
+| `x.endswith(...)` | `x.endsWith ...` |
+| `x.strip(...)` | `x.trim ...` |
+| `x.upper(...)` | `x.toUpper ...` |
+| `x.lower(...)` | `x.toLower ...` |
+| `x.isdigit(...)` | `x.isDigit ...` |
+| `x.isalpha(...)` | `x.isAlpha ...` |
+| `x.isupper(...)` | `x.isUpper ...` |
+| `x.islower(...)` | `x.isLower ...` |
+| `x.isspace(...)` | `x.isWhitespace ...` |
+
+## Python forms also accepted
+
+| you may write | it means |
+|---|---|
+| `[f(x) for x in l if p(x)]` | `l.filter(p).map(f)` (one `for`, one variable) |
+| `sum(f(x) for x in l)`, `any(p(x) for x in l)`, `all(...)` | the same on the list `[f(x) for x in l]` |
+| `range(a, b)` | `a, a+1, ..., b-1` |
+| `l[-1]`, `l[:-1]`, `l[-2:]`, `l[a:b]`, `l[::-1]` | as in Python (`l[len(l) - 1]`, ..., `reversed(l)`) |
+| `a < b <= c` | `a < b and b <= c` |
+| `a // b` | `a / b` (integer division) |
+| `max(l)`, `min(l)` of a list | the largest / smallest element (the type's default, e.g. `0`, if `l` is empty) |
+| `if c then a else b` | `a if c else b` (Lean's spelling; `else` reaches as far right as it can) |
+| `if c then p` (no else) | `c ==> p` (a statement) |
+| `p implies q` | `p ==> q` |
+| `'text'` | `"text"` (one character, `'a'`, is a `char`; as the argument of `split`, `join`, `startswith`, `endswith` it is a string) |
+| `map(f, l)`, `filter(p, l)` | `l.map(f)`, `l.filter(p)` |
+| `s.upper()`, `sep.join(l)`, `s.split(sep)`, `s.strip()`, `s.startswith(t)` | the string methods |
+| `let x := v; body` | `let x = v; body` |
+
+## Meaning (Lean's, not Python's)
+
+- `nat` subtraction stops at zero: `2 - 5 == 0`. Write `(a as int) - b` for a signed difference.
+- `/` on `nat` and `int` is integer division (`7 / 2 == 3`, `x / 0 == 0`); on `rat` it is exact.
+- `l[i]` is the element at `i`, or the type's default (`0`, `False`, `""`) when `i >= len(l)`; `l[i]?` is `some(x)` or `none`.
+- Slices (`l[a:b]`) are lists; a slice of a `str` variable (`s[a:b]`, `s[::-1]`) is a `str`, as in Python. To slice another string expression, slice its characters and rebuild it: `String.mk(list(e)[a:b])`.
+- `//` and `%` with a negative divisor differ from Python: `7 // -2 == -3`, `7 % -2 == 1` (the remainder is never negative); `x // 0 == 0`.
+- `==` is equality as a proposition; `===` is the Boolean test (Lean's `==`). A Boolean `b` used as a condition is written `b == True`.
+- `forall`/`exists`/`lambda` bodies extend to the end of the expression: parenthesise them inside larger ones.
+- `digits(b, n)` is the list of digit *characters*, most significant first: `digits(2, 6) == ['1', '1', '0']`, `digits(10, 0) == ['0']`, so `string(digits(b, n))` is `n` written in base `b`. For digit *values* use `Nat.digits(10, n)`: numbers, least significant first (`Nat.digits(10, 305) == [5, 0, 3]`, `[]` for `0`).
+- `l.find?(p)` is the first element satisfying `p` as `some(x)`, or `none`; there is no `find`. Every value must run: to pick an element with a property, use `find?` or a loop, never `Classical.choose`.
+- `l.index(x)` is the position of the first `x`, or `len(l)` when `x` is absent; its argument is an element, not a condition.
+- `s.split(" ")` keeps empty pieces: `"a  b".split(" ") == ["a", "", "b"]`; filter out `""` for words.
+- Calls are `f(x, y)` or `x.m(y)`, never Lean's `f x y`; a type is given as `(x as int)` (bracketed), never `(x : int)`.
+
+## Examples
+
+| what | L_spec |
+|---|---|
+| logic | `a and b or (not c) ==> d <==> e` |
+| comparison | `x <= y and y != z and p == q` |
+| Boolean equality (BEq) | `c === 'a' == True` |
+| power, division, modulo | `x ** 2 / 3 % 5` |
+| divisibility | `3 divides n` |
+| membership | `x in l and y not in l` |
+| for all, bounded by a list | `forall x in l: x > 0` |
+| for all, bounded by a number | `forall i < len(l): l[i] >= 0` |
+| for all, typed | `forall (i: nat), (j: nat): i < j ==> j < n ==> a[i] <= a[j]` |
+| there exists | `exists k: k < n and l[k] == x` |
+| function | `lambda x: x * 2` |
+| function on a pair | `lambda acc, (s, e): acc + (e - s)` |
+| conditional | `x if x > 0 else -x` |
+| local definition | `let m = len(l) / 2; l[:m]` |
+| indexing (default if out of range) | `l[i]` |
+| indexing (Option) | `l[i]?` |
+| prefix, suffix | `l[:k] ++ l[k:]` |
+| length, sum, reverse | `len(l) + sum(l) + len(reversed(l))` |
+| sorting | `sorted(l, lambda a, b: bool(a <= b))` |
+| library method | `l.filter(lambda x: x % 2 === 0).map(lambda x: x + 1)` |
+| ranges, folds | `range(n).foldl(lambda acc, i: acc + i, 0)` |
+| pairs | `(p.1, p.2 + 1)` |
+| types | `tuple[list[int], option[nat]]` |
+| number conversions | `(k as int) + to_nat(n) + (x as rat)` |
+| absolute value, floor | `abs(x - y) + floor_nat(q)` |
+| decide a proposition | `bool(x in l)` |
+| Booleans | `b == True or c == False` |
+| characters and strings | `list(s).filter(lambda c: c.isdigit)` |
+| prime, gcd | `is_prime(p) and gcd(a, b) == 1` |
+
+
+Worked examples: steps from other tasks' derivations whose goals look like this one (for the form of a good step; this task is different):
+Specification:
+def smallestMissing_postcond(l: list[nat], result: nat, h_precond: smallestMissing_precond(l)): prop =
+  result not in l and (forall (candidate: nat): candidate < result ==> candidate in l)
+Goal:
+Inputs:
+  l: list[nat]
+Assumptions:
+  h_precond: smallestMissing_precond(l)
+Find result: nat
+such that smallestMissing_postcond(l, result, h_precond)
+Step: {"law": "loop", "state": [["v", "nat", "0"]], "invariant": "forall k: k < v ==> k in l", "guard": "v in l", "variant": "l.foldl(max, 0) + 1 - v", "result": "v"}
+Specification:
+def hasOnlyOneDistinctElement_postcond(a: array[int], result: bool, h_precond: hasOnlyOneDistinctElement_precond(a)) =
+  let l = list(a); (result ==> pairwise(lambda _c1, _c2: _c1 == _c2, l)) and ((not result) ==> l.any(lambda x: x != l[0]))
+Goal:
+Inputs:
+  a: array[int]
+Assumptions:
+  h_precond: hasOnlyOneDistinctElement_precond(a)
+Find result: bool
+such that hasOnlyOneDistinctElement_postcond(a, result, h_precond)
+Step: {"law": "loop", "state": [["i", "nat", "0"], ["ok", "bool", "True"]], "invariant": "i <= size(a) and (ok == True <==> (forall k: k < i ==> a[k] == a[0]))", "guard": "i < size(a)", "variant": "size(a) - i", "result": "ok"}
+
+Task: separateParenGroups
+The input is a string of several groups of balanced parentheses, possibly separated by spaces. Separate the groups into strings (each group is balanced and not nested within another) and return the list of them; ignore the spaces.
+
+Specification (L_spec):
+def isBalanced(l: list[char]): prop =
+  (forall k: k <= len(l) ==> l[:k].count(')') <= l[:k].count('(')) and l.count('(') == l.count(')')
+
+def separateParenGroups_precond(paren_string: str): prop =
+  isBalanced(list(paren_string).filter(lambda c: c !== ' ')) and list(paren_string).all(lambda c: c === '(' || c === ')' || c === ' ')
+
+def separateParenGroups_postcond(paren_string: str, result: list[str], h_precond: separateParenGroups_precond(paren_string)) =
+  result.map(String.toList).flatten == list(paren_string).filter(lambda c: c !== ' ') and (forall g in result: len(g) > 0 and isBalanced(list(g)) and (forall k: k < len(g) ==> 0 < k ==> (not isBalanced(list(g)[:k]))))
+
+Goal:
+Inputs:
+  paren_string: str
+Assumptions:
+  h_precond: separateParenGroups_precond(paren_string)
+Find result: list[str]
+such that separateParenGroups_postcond(paren_string, result, h_precond)
+
+Earlier attempts on this goal were refused:
+Attempt: {"law": "loop", "state": [["chars", "list[char]", "list(paren_string).filter(lambda c: c !== ' ')"], ["i", "nat", "0"], ["bal", "nat", "0"], ["cur", "str", "\"\""], ["groups", "list[str]", "[]"]], "invariant": "i <= len(chars) and list(paren_string).filter(lambda c: c !== ' ')[:i] == groups.map(String.toList).flatten ++ list(cur) and (bal == 0 <==> cur == \"\") and (forall g in groups: len(g) > 0 and isBalanced(list(g))) and (bal <= len(cur))", "guard": "i < len(chars)", "variant": "len(chars) - i", "result": "groups if cur == \"\" else groups ++ [cur]"}
+- When the loop stops (the invariant holds and the guard is false), the goal's property does not follow for the result. The invariant must say more about what the state has computed so far (for example the property itself, stated for the part processed up to the loop variable), or the result is wrong.
+  To prove: forall (paren_string: str), (chars: list[char]), (i: nat), (bal: nat), (cur: str), (groups: list[str]), (h_precond: separateParenGroups_precond(paren_string)), (h1i: i <= len(chars) and list(paren_string).filter(lambda c: c !== ' ')[:i] == groups.map(String.toList).flatten ++ list(cur) and (bal == 0 <==> cur == "") and (forall g in groups: len(g) > 0 and isBalanced(list(g))) and bal <= len(cur)), (h1g: not (i < len(chars))): separateParenGroups_postcond(paren_string, groups if cur == "" else groups ++ [cur], h_precond)
+  The prover could not prove it (it may still be true; make the step simpler or more explicit).
+
+The law for this goal is `loop`. Plan: Use a loop over the non-space characters, maintaining the already completed groups, the current unfinished group, and the current balance so that at the end the completed groups plus the final group (if nonempty) are exactly the separated balanced parenthesis groups.
+Write it: one JSON object {"law": "loop", "state", "invariant", "guard", "variant", "result"} with every expression in L_spec, nothing else.
+==================================================
+
+
+[gpt-5.4-mini is thinking (background resp_07bd19012d9...)]
+
+[Usage: 4565 prompt + 1984 completion tokens | Call: $0.01235 | Cumulative Total: $0.0326 / $6.00]
+
+==================================================
+=== LLM RESPONSE ===
+==================================================
+{"law":"loop","state":[["chars","list[char]","list(paren_string).filter(lambda c: c !== ' ')"],["i","nat","0"],["bal","nat","0"],["cur","str","\"\""],["groups","list[str]","[]"]],"invariant":"i <= len(chars) and chars[:i] == groups.map(String.toList).flatten ++ list(cur) and (bal == 0 <==> cur == \"\") and bal == list(cur).count('(') - list(cur).count(')') and (forall g in groups: len(g) > 0 and isBalanced(list(g)))","guard":"i < len(chars)","variant":"len(chars) - i","result":"groups if cur == \"\" else groups ++ [cur]"}
+==================================================
+
+
+==================================================
+=== LLM PROMPT ===
+==================================================
+A goal asks for a value with a given type and property, in a context of inputs and assumptions. A step is one
+refinement law, written as a JSON object whose expressions are L_spec:
+
+1. term: the value is an expression. The prover must show the property for it from the assumptions.
+   {"law": "term", "expr": "<expression>"}
+2. cases: split on a condition; one new goal assumes it, the other assumes its negation. Use it when the answer
+   differs by case.
+   {"law": "cases", "cond": "<condition>"}
+3. bind: first find a value `var` of type `type` with property `prop`, then continue with it (and `prop`) available.
+   Use it to compute something once and reuse it. `prop` is a statement about `var` (true or false), not a value;
+   to name a known value write "value" instead of "prop" (it means `var == value`).
+   {"law": "bind", "var": "<new name>", "type": "<type>", "prop": "<property of var>"}
+   {"law": "bind", "var": "m", "type": "rat", "value": "sum(l) / (len(l) as rat)"}
+4. loop: state variables with their types and initial values; repeat while `guard`. `invariant` must hold at the start,
+   be kept by every iteration, and, together with `not guard`, imply the goal's property for `result`. `variant` is a
+   nat that every iteration makes smaller. The new goal is the loop body: find the next state (usually a `term` that is
+   a tuple).
+   {"law": "loop", "state": [["i", "nat", "0"], ["acc", "int", "0"]], "invariant": "<property of the state>",
+    "guard": "<condition>", "variant": "<nat expression>", "result": "<expression over the state>"}
+
+Every expression is a JSON string, including numbers and booleans ("0", "False", "[]"). New names (bind variable,
+state variables) must not already be in scope. You never write proofs: if the prover cannot
+prove a step it is refused with the reason, and you write a different one.
+
+Example. Goal: inputs n: nat; find result: nat such that 2 * result == n * (n + 1).
+{"law": "loop", "state": [["i", "nat", "0"], ["s", "nat", "0"]], "invariant": "s * 2 == i * (i + 1) and i <= n",
+ "guard": "i < n", "variant": "n - i", "result": "s"}
+The loop body's goal: find (i_next, s_next) such that s_next * 2 == i_next * (i_next + 1) and i_next <= n and
+n - i_next < n - i. Answer:
+{"law": "term", "expr": "(i + 1, s + (i + 1))"}
+
+Library facts (one library call may make a loop unnecessary):
+- `digits(b, n)` is the list of digit *characters*, most significant first: `digits(2, 6) == ['1', '1', '0']`, `digits(10, 0) == ['0']`, so `string(digits(b, n))` is `n` written in base `b`. For digit *values* use `Nat.digits(10, n)`: numbers, least significant first (`Nat.digits(10, 305) == [5, 0, 3]`, `[]` for `0`).
+- `l.find?(p)` is the first element satisfying `p` as `some(x)`, or `none`; there is no `find`. Every value must run: to pick an element with a property, use `find?` or a loop, never `Classical.choose`.
+- `l.index(x)` is the position of the first `x`, or `len(l)` when `x` is absent; its argument is an element, not a condition.
+- `s.split(" ")` keeps empty pieces: `"a  b".split(" ") == ["a", "", "b"]`; filter out `""` for words.
+
+Worked examples: steps from other tasks' derivations whose goals look like this one (for the form of a good step; this task is different):
+Goal:
+Inputs:
+  l: list[nat]
+  v: nat
+Assumptions:
+  h_precond: smallestMissing_precond(l)
+  h1i: forall k: k < v ==> k in l
+  h1g: v in l
+Find v_next: nat
+such that (forall k: k < v_next ==> k in l) and l.foldl(max, 0) + 1 - v_next < l.foldl(max, 0) + 1 - v
+Step: {"law": "term", "expr": "v + 1"}
+Goal:
+Inputs:
+  l: list[int]
+  n: nat
+Assumptions:
+  h_precond: rotateRight_precond(l, n)
+  h1: not (len(l) == 0)
+Find result: list[int]
+such that rotateRight_postcond(l, n, result, h_precond)
+Step: {"law": "term", "expr": "range(len(l)).map(lambda (i: nat): l.get_or(to_nat_of((int_of_nat(i) - int_of_nat(n) + int_of_nat(len(l))) % int_of_nat(len(l))), l.head_or(0)))"}
+
+Task: separateParenGroups
+The input is a string of several groups of balanced parentheses, possibly separated by spaces. Separate the groups into strings (each group is balanced and not nested within another) and return the list of them; ignore the spaces.
+
+Specification (L_spec):
+def isBalanced(l: list[char]): prop =
+  (forall k: k <= len(l) ==> l[:k].count(')') <= l[:k].count('(')) and l.count('(') == l.count(')')
+
+def separateParenGroups_precond(paren_string: str): prop =
+  isBalanced(list(paren_string).filter(lambda c: c !== ' ')) and list(paren_string).all(lambda c: c === '(' || c === ')' || c === ' ')
+
+def separateParenGroups_postcond(paren_string: str, result: list[str], h_precond: separateParenGroups_precond(paren_string)) =
+  result.map(String.toList).flatten == list(paren_string).filter(lambda c: c !== ' ') and (forall g in result: len(g) > 0 and isBalanced(list(g)) and (forall k: k < len(g) ==> 0 < k ==> (not isBalanced(list(g)[:k]))))
+
+Goal:
+Inputs:
+  paren_string: str
+Assumptions:
+  h_precond: separateParenGroups_precond(paren_string)
+Find result: list[str]
+such that separateParenGroups_postcond(paren_string, result, h_precond)
+
+Earlier attempts on this goal were refused:
+Attempt: {"law": "loop", "state": [["chars", "list[char]", "list(paren_string).filter(lambda c: c !== ' ')"], ["i", "nat", "0"], ["bal", "nat", "0"], ["cur", "str", "\"\""], ["groups", "list[str]", "[]"]], "invariant": "i <= len(chars) and list(paren_string).filter(lambda c: c !== ' ')[:i] == groups.map(String.toList).flatten ++ list(cur) and (bal == 0 <==> cur == \"\") and (forall g in groups: len(g) > 0 and isBalanced(list(g))) and (bal <= len(cur))", "guard": "i < len(chars)", "variant": "len(chars) - i", "result": "groups if cur == \"\" else groups ++ [cur]"}
+- When the loop stops (the invariant holds and the guard is false), the goal's property does not follow for the result. The invariant must say more about what the state has computed so far (for example the property itself, stated for the part processed up to the loop variable), or the result is wrong.
+  To prove: forall (paren_string: str), (chars: list[char]), (i: nat), (bal: nat), (cur: str), (groups: list[str]), (h_precond: separateParenGroups_precond(paren_string)), (h1i: i <= len(chars) and list(paren_string).filter(lambda c: c !== ' ')[:i] == groups.map(String.toList).flatten ++ list(cur) and (bal == 0 <==> cur == "") and (forall g in groups: len(g) > 0 and isBalanced(list(g))) and bal <= len(cur)), (h1g: not (i < len(chars))): separateParenGroups_postcond(paren_string, groups if cur == "" else groups ++ [cur], h_precond)
+  The prover could not prove it (it may still be true; make the step simpler or more explicit).
+Attempt: {"law": "loop", "state": [["chars", "list[char]", "list(paren_string).filter(lambda c: c !== ' ')"], ["i", "nat", "0"], ["bal", "nat", "0"], ["cur", "str", "\"\""], ["groups", "list[str]", "[]"]], "invariant": "i <= len(chars) and chars[:i] == groups.map(String.toList).flatten ++ list(cur) and (bal == 0 <==> cur == \"\") and bal == list(cur).count('(') - list(cur).count(')') and (forall g in groups: len(g) > 0 and isBalanced(list(g)))", "guard": "i < len(chars)", "variant": "len(chars) - i", "result": "groups if cur == \"\" else groups ++ [cur]"}
+- When the loop stops (the invariant holds and the guard is false), the goal's property does not follow for the result. The invariant must say more about what the state has computed so far (for example the property itself, stated for the part processed up to the loop variable), or the result is wrong.
+  To prove: forall (paren_string: str), (chars: list[char]), (i: nat), (bal: nat), (cur: str), (groups: list[str]), (h_precond: separateParenGroups_precond(paren_string)), (h1i: i <= len(chars) and chars[:i] == groups.map(String.toList).flatten ++ list(cur) and (bal == 0 <==> cur == "") and bal == list(cur).count('(') - list(cur).count(')') and (forall g in groups: len(g) > 0 and isBalanced(list(g)))), (h1g: not (i < len(chars))): separateParenGroups_postcond(paren_string, groups if cur == "" else groups ++ [cur], h_precond)
+  It is false: the statement is false for paren_string := "", chars := ['('], i := 1, bal := 1, cur := "(", groups := []
+
+Choose the law for this goal. Answer {"law": "<term|cases|bind|loop>", "plan": "<one sentence: what the value, condition, intermediate value or loop is>"} and nothing else.
+==================================================
+
+
+[gpt-5.4-mini is thinking (background resp_08ab5ddcb30...)]
+
+[Usage: 2458 prompt + 214 completion tokens | Call: $0.00281 | Cumulative Total: $0.0354 / $6.00]
+
+==================================================
+=== LLM RESPONSE ===
+==================================================
+{"law":"loop","plan":"Scan the non-space characters left to right, keeping the completed groups, the current partial group, and a balance counter so that the processed prefix matches the accumulated output and each completed group is a nonempty balanced parenthesis string."}
+==================================================
+
+
+==================================================
+=== LLM PROMPT ===
+==================================================
+A goal asks for a value with a given type and property, in a context of inputs and assumptions. A step is one
+refinement law, written as a JSON object whose expressions are L_spec:
+
+1. term: the value is an expression. The prover must show the property for it from the assumptions.
+   {"law": "term", "expr": "<expression>"}
+2. cases: split on a condition; one new goal assumes it, the other assumes its negation. Use it when the answer
+   differs by case.
+   {"law": "cases", "cond": "<condition>"}
+3. bind: first find a value `var` of type `type` with property `prop`, then continue with it (and `prop`) available.
+   Use it to compute something once and reuse it. `prop` is a statement about `var` (true or false), not a value;
+   to name a known value write "value" instead of "prop" (it means `var == value`).
+   {"law": "bind", "var": "<new name>", "type": "<type>", "prop": "<property of var>"}
+   {"law": "bind", "var": "m", "type": "rat", "value": "sum(l) / (len(l) as rat)"}
+4. loop: state variables with their types and initial values; repeat while `guard`. `invariant` must hold at the start,
+   be kept by every iteration, and, together with `not guard`, imply the goal's property for `result`. `variant` is a
+   nat that every iteration makes smaller. The new goal is the loop body: find the next state (usually a `term` that is
+   a tuple).
+   {"law": "loop", "state": [["i", "nat", "0"], ["acc", "int", "0"]], "invariant": "<property of the state>",
+    "guard": "<condition>", "variant": "<nat expression>", "result": "<expression over the state>"}
+
+Every expression is a JSON string, including numbers and booleans ("0", "False", "[]"). New names (bind variable,
+state variables) must not already be in scope. You never write proofs: if the prover cannot
+prove a step it is refused with the reason, and you write a different one.
+
+Example. Goal: inputs n: nat; find result: nat such that 2 * result == n * (n + 1).
+{"law": "loop", "state": [["i", "nat", "0"], ["s", "nat", "0"]], "invariant": "s * 2 == i * (i + 1) and i <= n",
+ "guard": "i < n", "variant": "n - i", "result": "s"}
+The loop body's goal: find (i_next, s_next) such that s_next * 2 == i_next * (i_next + 1) and i_next <= n and
+n - i_next < n - i. Answer:
+{"law": "term", "expr": "(i + 1, s + (i + 1))"}
+
+# L_spec reference
+
+Python-like syntax over Lean's meaning. Operators group exactly as in Lean (`a - b - c` is `(a - b) - c`; `==>` binds weaker than `and`/`or`; a binder's body extends as far right as possible: parenthesise it).
+
+Any Lean library function or method not listed below is written as in Lean, with call syntax: `l.filter(p)`, `List.zip(a, b)`, `c.isDigit`.
+
+Operators spelled as in Lean: `+ - * / % < > ++ ::`.
+
+## Operators
+
+| L_spec | Lean |
+|---|---|
+| `and` | `∧` |
+| `or` | `∨` |
+| `==>` | `→` |
+| `<==>` | `↔` |
+| `==` | `=` |
+| `!=` | `≠` |
+| `<=` | `≤` |
+| `>=` | `≥` |
+| `in` | `∈` |
+| `not in` | `∉` |
+| `**` | `^` |
+| `===` | `==` |
+| `!==` | `!=` |
+| `divides` | `∣` |
+| `is_infix` | `<:+:` |
+| `xor` | `^^^` |
+| `not` | `¬` |
+
+## Names and types
+
+| L_spec | Lean |
+|---|---|
+| `True` | `true` |
+| `False` | `false` |
+| `true_prop` | `True` |
+| `false_prop` | `False` |
+| `nat` | `Nat` |
+| `int` | `Int` |
+| `bool` | `Bool` |
+| `char` | `Char` |
+| `str` | `String` |
+| `list` | `List` |
+| `array` | `Array` |
+| `option` | `Option` |
+| `rat` | `Rat` |
+| `float` | `Float` |
+| `prop` | `Prop` |
+| `range` | `List.range` |
+| `string` | `String.mk` |
+| `int_of_nat` | `Int.ofNat` |
+| `is_prime` | `Nat.Prime` |
+| `digits` | `Nat.toDigits` |
+| `isqrt` | `Nat.sqrt` |
+| `gcd` | `Nat.gcd` |
+| `to_nat_of` | `Int.toNat` |
+| `pairwise` | `List.Pairwise` |
+| `foldl` | `List.foldl` |
+| `elem` | `List.elem` |
+| `is_perm` | `List.isPerm` |
+| `string1` | `String.singleton` |
+| `replicate` | `List.replicate` |
+
+## Methods written as functions
+
+| L_spec | Lean |
+|---|---|
+| `len(x)` | `x.length` |
+| `size(x)` | `x.size` |
+| `list(x)` | `x.toList` |
+| `sum(x)` | `x.sum` |
+| `product(x)` | `x.prod` |
+| `reversed(x)` | `x.reverse` |
+| `sorted(x)` | `x.mergeSort` |
+| `to_nat(x)` | `x.toNat` |
+| `abs_nat(x)` | `x.natAbs` |
+| `dedup(x)` | `x.dedup` |
+| `array_of(x)` | `x.toArray` |
+
+## Renamed methods
+
+| L_spec | Lean |
+|---|---|
+| `x.index(...)` | `x.idxOf ...` |
+| `x.head_or(...)` | `x.headD ...` |
+| `x.get_or(...)` | `x.getD ...` |
+| `x.flat_map(...)` | `x.flatMap ...` |
+| `x.count_if(...)` | `x.countP ...` |
+| `x.join(...)` | `x.intercalate ...` |
+| `x.split(...)` | `x.splitOn ...` |
+| `x.startswith(...)` | `x.startsWith ...` |
+| `x.endswith(...)` | `x.endsWith ...` |
+| `x.strip(...)` | `x.trim ...` |
+| `x.upper(...)` | `x.toUpper ...` |
+| `x.lower(...)` | `x.toLower ...` |
+| `x.isdigit(...)` | `x.isDigit ...` |
+| `x.isalpha(...)` | `x.isAlpha ...` |
+| `x.isupper(...)` | `x.isUpper ...` |
+| `x.islower(...)` | `x.isLower ...` |
+| `x.isspace(...)` | `x.isWhitespace ...` |
+
+## Python forms also accepted
+
+| you may write | it means |
+|---|---|
+| `[f(x) for x in l if p(x)]` | `l.filter(p).map(f)` (one `for`, one variable) |
+| `sum(f(x) for x in l)`, `any(p(x) for x in l)`, `all(...)` | the same on the list `[f(x) for x in l]` |
+| `range(a, b)` | `a, a+1, ..., b-1` |
+| `l[-1]`, `l[:-1]`, `l[-2:]`, `l[a:b]`, `l[::-1]` | as in Python (`l[len(l) - 1]`, ..., `reversed(l)`) |
+| `a < b <= c` | `a < b and b <= c` |
+| `a // b` | `a / b` (integer division) |
+| `max(l)`, `min(l)` of a list | the largest / smallest element (the type's default, e.g. `0`, if `l` is empty) |
+| `if c then a else b` | `a if c else b` (Lean's spelling; `else` reaches as far right as it can) |
+| `if c then p` (no else) | `c ==> p` (a statement) |
+| `p implies q` | `p ==> q` |
+| `'text'` | `"text"` (one character, `'a'`, is a `char`; as the argument of `split`, `join`, `startswith`, `endswith` it is a string) |
+| `map(f, l)`, `filter(p, l)` | `l.map(f)`, `l.filter(p)` |
+| `s.upper()`, `sep.join(l)`, `s.split(sep)`, `s.strip()`, `s.startswith(t)` | the string methods |
+| `let x := v; body` | `let x = v; body` |
+
+## Meaning (Lean's, not Python's)
+
+- `nat` subtraction stops at zero: `2 - 5 == 0`. Write `(a as int) - b` for a signed difference.
+- `/` on `nat` and `int` is integer division (`7 / 2 == 3`, `x / 0 == 0`); on `rat` it is exact.
+- `l[i]` is the element at `i`, or the type's default (`0`, `False`, `""`) when `i >= len(l)`; `l[i]?` is `some(x)` or `none`.
+- Slices (`l[a:b]`) are lists; a slice of a `str` variable (`s[a:b]`, `s[::-1]`) is a `str`, as in Python. To slice another string expression, slice its characters and rebuild it: `String.mk(list(e)[a:b])`.
+- `//` and `%` with a negative divisor differ from Python: `7 // -2 == -3`, `7 % -2 == 1` (the remainder is never negative); `x // 0 == 0`.
+- `==` is equality as a proposition; `===` is the Boolean test (Lean's `==`). A Boolean `b` used as a condition is written `b == True`.
+- `forall`/`exists`/`lambda` bodies extend to the end of the expression: parenthesise them inside larger ones.
+- `digits(b, n)` is the list of digit *characters*, most significant first: `digits(2, 6) == ['1', '1', '0']`, `digits(10, 0) == ['0']`, so `string(digits(b, n))` is `n` written in base `b`. For digit *values* use `Nat.digits(10, n)`: numbers, least significant first (`Nat.digits(10, 305) == [5, 0, 3]`, `[]` for `0`).
+- `l.find?(p)` is the first element satisfying `p` as `some(x)`, or `none`; there is no `find`. Every value must run: to pick an element with a property, use `find?` or a loop, never `Classical.choose`.
+- `l.index(x)` is the position of the first `x`, or `len(l)` when `x` is absent; its argument is an element, not a condition.
+- `s.split(" ")` keeps empty pieces: `"a  b".split(" ") == ["a", "", "b"]`; filter out `""` for words.
+- Calls are `f(x, y)` or `x.m(y)`, never Lean's `f x y`; a type is given as `(x as int)` (bracketed), never `(x : int)`.
+
+## Examples
+
+| what | L_spec |
+|---|---|
+| logic | `a and b or (not c) ==> d <==> e` |
+| comparison | `x <= y and y != z and p == q` |
+| Boolean equality (BEq) | `c === 'a' == True` |
+| power, division, modulo | `x ** 2 / 3 % 5` |
+| divisibility | `3 divides n` |
+| membership | `x in l and y not in l` |
+| for all, bounded by a list | `forall x in l: x > 0` |
+| for all, bounded by a number | `forall i < len(l): l[i] >= 0` |
+| for all, typed | `forall (i: nat), (j: nat): i < j ==> j < n ==> a[i] <= a[j]` |
+| there exists | `exists k: k < n and l[k] == x` |
+| function | `lambda x: x * 2` |
+| function on a pair | `lambda acc, (s, e): acc + (e - s)` |
+| conditional | `x if x > 0 else -x` |
+| local definition | `let m = len(l) / 2; l[:m]` |
+| indexing (default if out of range) | `l[i]` |
+| indexing (Option) | `l[i]?` |
+| prefix, suffix | `l[:k] ++ l[k:]` |
+| length, sum, reverse | `len(l) + sum(l) + len(reversed(l))` |
+| sorting | `sorted(l, lambda a, b: bool(a <= b))` |
+| library method | `l.filter(lambda x: x % 2 === 0).map(lambda x: x + 1)` |
+| ranges, folds | `range(n).foldl(lambda acc, i: acc + i, 0)` |
+| pairs | `(p.1, p.2 + 1)` |
+| types | `tuple[list[int], option[nat]]` |
+| number conversions | `(k as int) + to_nat(n) + (x as rat)` |
+| absolute value, floor | `abs(x - y) + floor_nat(q)` |
+| decide a proposition | `bool(x in l)` |
+| Booleans | `b == True or c == False` |
+| characters and strings | `list(s).filter(lambda c: c.isdigit)` |
+| prime, gcd | `is_prime(p) and gcd(a, b) == 1` |
+
+
+Worked examples: steps from other tasks' derivations whose goals look like this one (for the form of a good step; this task is different):
+Specification:
+def smallestMissing_postcond(l: list[nat], result: nat, h_precond: smallestMissing_precond(l)): prop =
+  result not in l and (forall (candidate: nat): candidate < result ==> candidate in l)
+Goal:
+Inputs:
+  l: list[nat]
+Assumptions:
+  h_precond: smallestMissing_precond(l)
+Find result: nat
+such that smallestMissing_postcond(l, result, h_precond)
+Step: {"law": "loop", "state": [["v", "nat", "0"]], "invariant": "forall k: k < v ==> k in l", "guard": "v in l", "variant": "l.foldl(max, 0) + 1 - v", "result": "v"}
+Specification:
+def hasOnlyOneDistinctElement_postcond(a: array[int], result: bool, h_precond: hasOnlyOneDistinctElement_precond(a)) =
+  let l = list(a); (result ==> pairwise(lambda _c1, _c2: _c1 == _c2, l)) and ((not result) ==> l.any(lambda x: x != l[0]))
+Goal:
+Inputs:
+  a: array[int]
+Assumptions:
+  h_precond: hasOnlyOneDistinctElement_precond(a)
+Find result: bool
+such that hasOnlyOneDistinctElement_postcond(a, result, h_precond)
+Step: {"law": "loop", "state": [["i", "nat", "0"], ["ok", "bool", "True"]], "invariant": "i <= size(a) and (ok == True <==> (forall k: k < i ==> a[k] == a[0]))", "guard": "i < size(a)", "variant": "size(a) - i", "result": "ok"}
+
+Task: separateParenGroups
+The input is a string of several groups of balanced parentheses, possibly separated by spaces. Separate the groups into strings (each group is balanced and not nested within another) and return the list of them; ignore the spaces.
+
+Specification (L_spec):
+def isBalanced(l: list[char]): prop =
+  (forall k: k <= len(l) ==> l[:k].count(')') <= l[:k].count('(')) and l.count('(') == l.count(')')
+
+def separateParenGroups_precond(paren_string: str): prop =
+  isBalanced(list(paren_string).filter(lambda c: c !== ' ')) and list(paren_string).all(lambda c: c === '(' || c === ')' || c === ' ')
+
+def separateParenGroups_postcond(paren_string: str, result: list[str], h_precond: separateParenGroups_precond(paren_string)) =
+  result.map(String.toList).flatten == list(paren_string).filter(lambda c: c !== ' ') and (forall g in result: len(g) > 0 and isBalanced(list(g)) and (forall k: k < len(g) ==> 0 < k ==> (not isBalanced(list(g)[:k]))))
+
+Goal:
+Inputs:
+  paren_string: str
+Assumptions:
+  h_precond: separateParenGroups_precond(paren_string)
+Find result: list[str]
+such that separateParenGroups_postcond(paren_string, result, h_precond)
+
+Earlier attempts on this goal were refused:
+Attempt: {"law": "loop", "state": [["chars", "list[char]", "list(paren_string).filter(lambda c: c !== ' ')"], ["i", "nat", "0"], ["bal", "nat", "0"], ["cur", "str", "\"\""], ["groups", "list[str]", "[]"]], "invariant": "i <= len(chars) and list(paren_string).filter(lambda c: c !== ' ')[:i] == groups.map(String.toList).flatten ++ list(cur) and (bal == 0 <==> cur == \"\") and (forall g in groups: len(g) > 0 and isBalanced(list(g))) and (bal <= len(cur))", "guard": "i < len(chars)", "variant": "len(chars) - i", "result": "groups if cur == \"\" else groups ++ [cur]"}
+- When the loop stops (the invariant holds and the guard is false), the goal's property does not follow for the result. The invariant must say more about what the state has computed so far (for example the property itself, stated for the part processed up to the loop variable), or the result is wrong.
+  To prove: forall (paren_string: str), (chars: list[char]), (i: nat), (bal: nat), (cur: str), (groups: list[str]), (h_precond: separateParenGroups_precond(paren_string)), (h1i: i <= len(chars) and list(paren_string).filter(lambda c: c !== ' ')[:i] == groups.map(String.toList).flatten ++ list(cur) and (bal == 0 <==> cur == "") and (forall g in groups: len(g) > 0 and isBalanced(list(g))) and bal <= len(cur)), (h1g: not (i < len(chars))): separateParenGroups_postcond(paren_string, groups if cur == "" else groups ++ [cur], h_precond)
+  The prover could not prove it (it may still be true; make the step simpler or more explicit).
+Attempt: {"law": "loop", "state": [["chars", "list[char]", "list(paren_string).filter(lambda c: c !== ' ')"], ["i", "nat", "0"], ["bal", "nat", "0"], ["cur", "str", "\"\""], ["groups", "list[str]", "[]"]], "invariant": "i <= len(chars) and chars[:i] == groups.map(String.toList).flatten ++ list(cur) and (bal == 0 <==> cur == \"\") and bal == list(cur).count('(') - list(cur).count(')') and (forall g in groups: len(g) > 0 and isBalanced(list(g)))", "guard": "i < len(chars)", "variant": "len(chars) - i", "result": "groups if cur == \"\" else groups ++ [cur]"}
+- When the loop stops (the invariant holds and the guard is false), the goal's property does not follow for the result. The invariant must say more about what the state has computed so far (for example the property itself, stated for the part processed up to the loop variable), or the result is wrong.
+  To prove: forall (paren_string: str), (chars: list[char]), (i: nat), (bal: nat), (cur: str), (groups: list[str]), (h_precond: separateParenGroups_precond(paren_string)), (h1i: i <= len(chars) and chars[:i] == groups.map(String.toList).flatten ++ list(cur) and (bal == 0 <==> cur == "") and bal == list(cur).count('(') - list(cur).count(')') and (forall g in groups: len(g) > 0 and isBalanced(list(g)))), (h1g: not (i < len(chars))): separateParenGroups_postcond(paren_string, groups if cur == "" else groups ++ [cur], h_precond)
+  It is false: the statement is false for paren_string := "", chars := ['('], i := 1, bal := 1, cur := "(", groups := []
+
+The law for this goal is `loop`. Plan: Scan the non-space characters left to right, keeping the completed groups, the current partial group, and a balance counter so that the processed prefix matches the accumulated output and each completed group is a nonempty balanced parenthesis string.
+Write it: one JSON object {"law": "loop", "state", "invariant", "guard", "variant", "result"} with every expression in L_spec, nothing else.
+==================================================
+
+
+[gpt-5.4-mini is thinking (background resp_0b30978fc75...)]
+
+[Usage: 5009 prompt + 3304 completion tokens | Call: $0.01862 | Cumulative Total: $0.0540 / $6.00]
+
+==================================================
+=== LLM RESPONSE ===
+==================================================
+{"law":"loop","state":[["chars","list[char]","list(paren_string).filter(lambda c: c !== ' ')"],["i","nat","0"],["bal","nat","0"],["cur","str","\"\""],["groups","list[str]","[]"]],"invariant":"i <= len(chars) and chars[:i] == groups.map(String.toList).flatten ++ list(cur) and bal == list(cur).count('(') - list(cur).count(')') and bal >= 0 and (forall g in groups: len(g) > 0 and isBalanced(list(g)) and (forall k < len(g): not isBalanced(list(g)[:k]))) and (forall k < len(cur): not isBalanced(list(cur)[:k]))","guard":"i < len(chars)","variant":"len(chars) - i","result":"groups if cur == \"\" else groups ++ [cur]"}
+==================================================
+
+
+==================================================
+=== LLM PROMPT ===
+==================================================
+A goal asks for a value with a given type and property, in a context of inputs and assumptions. A step is one
+refinement law, written as a JSON object whose expressions are L_spec:
+
+1. term: the value is an expression. The prover must show the property for it from the assumptions.
+   {"law": "term", "expr": "<expression>"}
+2. cases: split on a condition; one new goal assumes it, the other assumes its negation. Use it when the answer
+   differs by case.
+   {"law": "cases", "cond": "<condition>"}
+3. bind: first find a value `var` of type `type` with property `prop`, then continue with it (and `prop`) available.
+   Use it to compute something once and reuse it. `prop` is a statement about `var` (true or false), not a value;
+   to name a known value write "value" instead of "prop" (it means `var == value`).
+   {"law": "bind", "var": "<new name>", "type": "<type>", "prop": "<property of var>"}
+   {"law": "bind", "var": "m", "type": "rat", "value": "sum(l) / (len(l) as rat)"}
+4. loop: state variables with their types and initial values; repeat while `guard`. `invariant` must hold at the start,
+   be kept by every iteration, and, together with `not guard`, imply the goal's property for `result`. `variant` is a
+   nat that every iteration makes smaller. The new goal is the loop body: find the next state (usually a `term` that is
+   a tuple).
+   {"law": "loop", "state": [["i", "nat", "0"], ["acc", "int", "0"]], "invariant": "<property of the state>",
+    "guard": "<condition>", "variant": "<nat expression>", "result": "<expression over the state>"}
+
+Every expression is a JSON string, including numbers and booleans ("0", "False", "[]"). New names (bind variable,
+state variables) must not already be in scope. You never write proofs: if the prover cannot
+prove a step it is refused with the reason, and you write a different one.
+
+Example. Goal: inputs n: nat; find result: nat such that 2 * result == n * (n + 1).
+{"law": "loop", "state": [["i", "nat", "0"], ["s", "nat", "0"]], "invariant": "s * 2 == i * (i + 1) and i <= n",
+ "guard": "i < n", "variant": "n - i", "result": "s"}
+The loop body's goal: find (i_next, s_next) such that s_next * 2 == i_next * (i_next + 1) and i_next <= n and
+n - i_next < n - i. Answer:
+{"law": "term", "expr": "(i + 1, s + (i + 1))"}
+
+Library facts (one library call may make a loop unnecessary):
+- `digits(b, n)` is the list of digit *characters*, most significant first: `digits(2, 6) == ['1', '1', '0']`, `digits(10, 0) == ['0']`, so `string(digits(b, n))` is `n` written in base `b`. For digit *values* use `Nat.digits(10, n)`: numbers, least significant first (`Nat.digits(10, 305) == [5, 0, 3]`, `[]` for `0`).
+- `l.find?(p)` is the first element satisfying `p` as `some(x)`, or `none`; there is no `find`. Every value must run: to pick an element with a property, use `find?` or a loop, never `Classical.choose`.
+- `l.index(x)` is the position of the first `x`, or `len(l)` when `x` is absent; its argument is an element, not a condition.
+- `s.split(" ")` keeps empty pieces: `"a  b".split(" ") == ["a", "", "b"]`; filter out `""` for words.
+
+Worked examples: steps from other tasks' derivations whose goals look like this one (for the form of a good step; this task is different):
+Goal:
+Inputs:
+  l: list[nat]
+  v: nat
+Assumptions:
+  h_precond: smallestMissing_precond(l)
+  h1i: forall k: k < v ==> k in l
+  h1g: v in l
+Find v_next: nat
+such that (forall k: k < v_next ==> k in l) and l.foldl(max, 0) + 1 - v_next < l.foldl(max, 0) + 1 - v
+Step: {"law": "term", "expr": "v + 1"}
+Goal:
+Inputs:
+  l: list[int]
+  n: nat
+Assumptions:
+  h_precond: rotateRight_precond(l, n)
+  h1: not (len(l) == 0)
+Find result: list[int]
+such that rotateRight_postcond(l, n, result, h_precond)
+Step: {"law": "term", "expr": "range(len(l)).map(lambda (i: nat): l.get_or(to_nat_of((int_of_nat(i) - int_of_nat(n) + int_of_nat(len(l))) % int_of_nat(len(l))), l.head_or(0)))"}
+
+Task: separateParenGroups
+The input is a string of several groups of balanced parentheses, possibly separated by spaces. Separate the groups into strings (each group is balanced and not nested within another) and return the list of them; ignore the spaces.
+
+Specification (L_spec):
+def isBalanced(l: list[char]): prop =
+  (forall k: k <= len(l) ==> l[:k].count(')') <= l[:k].count('(')) and l.count('(') == l.count(')')
+
+def separateParenGroups_precond(paren_string: str): prop =
+  isBalanced(list(paren_string).filter(lambda c: c !== ' ')) and list(paren_string).all(lambda c: c === '(' || c === ')' || c === ' ')
+
+def separateParenGroups_postcond(paren_string: str, result: list[str], h_precond: separateParenGroups_precond(paren_string)) =
+  result.map(String.toList).flatten == list(paren_string).filter(lambda c: c !== ' ') and (forall g in result: len(g) > 0 and isBalanced(list(g)) and (forall k: k < len(g) ==> 0 < k ==> (not isBalanced(list(g)[:k]))))
+
+Goal:
+Inputs:
+  paren_string: str
+Assumptions:
+  h_precond: separateParenGroups_precond(paren_string)
+Find result: list[str]
+such that separateParenGroups_postcond(paren_string, result, h_precond)
+
+Earlier attempts on this goal were refused:
+Attempt: {"law": "loop", "state": [["chars", "list[char]", "list(paren_string).filter(lambda c: c !== ' ')"], ["i", "nat", "0"], ["bal", "nat", "0"], ["cur", "str", "\"\""], ["groups", "list[str]", "[]"]], "invariant": "i <= len(chars) and list(paren_string).filter(lambda c: c !== ' ')[:i] == groups.map(String.toList).flatten ++ list(cur) and (bal == 0 <==> cur == \"\") and (forall g in groups: len(g) > 0 and isBalanced(list(g))) and (bal <= len(cur))", "guard": "i < len(chars)", "variant": "len(chars) - i", "result": "groups if cur == \"\" else groups ++ [cur]"}
+- When the loop stops (the invariant holds and the guard is false), the goal's property does not follow for the result. The invariant must say more about what the state has computed so far (for example the property itself, stated for the part processed up to the loop variable), or the result is wrong.
+  To prove: forall (paren_string: str), (chars: list[char]), (i: nat), (bal: nat), (cur: str), (groups: list[str]), (h_precond: separateParenGroups_precond(paren_string)), (h1i: i <= len(chars) and list(paren_string).filter(lambda c: c !== ' ')[:i] == groups.map(String.toList).flatten ++ list(cur) and (bal == 0 <==> cur == "") and (forall g in groups: len(g) > 0 and isBalanced(list(g))) and bal <= len(cur)), (h1g: not (i < len(chars))): separateParenGroups_postcond(paren_string, groups if cur == "" else groups ++ [cur], h_precond)
+  The prover could not prove it (it may still be true; make the step simpler or more explicit).
+Attempt: {"law": "loop", "state": [["chars", "list[char]", "list(paren_string).filter(lambda c: c !== ' ')"], ["i", "nat", "0"], ["bal", "nat", "0"], ["cur", "str", "\"\""], ["groups", "list[str]", "[]"]], "invariant": "i <= len(chars) and chars[:i] == groups.map(String.toList).flatten ++ list(cur) and (bal == 0 <==> cur == \"\") and bal == list(cur).count('(') - list(cur).count(')') and (forall g in groups: len(g) > 0 and isBalanced(list(g)))", "guard": "i < len(chars)", "variant": "len(chars) - i", "result": "groups if cur == \"\" else groups ++ [cur]"}
+- When the loop stops (the invariant holds and the guard is false), the goal's property does not follow for the result. The invariant must say more about what the state has computed so far (for example the property itself, stated for the part processed up to the loop variable), or the result is wrong.
+  To prove: forall (paren_string: str), (chars: list[char]), (i: nat), (bal: nat), (cur: str), (groups: list[str]), (h_precond: separateParenGroups_precond(paren_string)), (h1i: i <= len(chars) and chars[:i] == groups.map(String.toList).flatten ++ list(cur) and (bal == 0 <==> cur == "") and bal == list(cur).count('(') - list(cur).count(')') and (forall g in groups: len(g) > 0 and isBalanced(list(g)))), (h1g: not (i < len(chars))): separateParenGroups_postcond(paren_string, groups if cur == "" else groups ++ [cur], h_precond)
+  It is false: the statement is false for paren_string := "", chars := ['('], i := 1, bal := 1, cur := "(", groups := []
+Attempt: {"law": "loop", "state": [["chars", "list[char]", "list(paren_string).filter(lambda c: c !== ' ')"], ["i", "nat", "0"], ["bal", "nat", "0"], ["cur", "str", "\"\""], ["groups", "list[str]", "[]"]], "invariant": "i <= len(chars) and chars[:i] == groups.map(String.toList).flatten ++ list(cur) and bal == list(cur).count('(') - list(cur).count(')') and bal >= 0 and (forall g in groups: len(g) > 0 and isBalanced(list(g)) and (forall k < len(g): not isBalanced(list(g)[:k]))) and (forall k < len(cur): not isBalanced(list(cur)[:k]))", "guard": "i < len(chars)", "variant": "len(chars) - i", "result": "groups if cur == \"\" else groups ++ [cur]"}
+- When the loop stops (the invariant holds and the guard is false), the goal's property does not follow for the result. The invariant must say more about what the state has computed so far (for example the property itself, stated for the part processed up to the loop variable), or the result is wrong.
+  To prove: forall (paren_string: str), (chars: list[char]), (i: nat), (bal: nat), (cur: str), (groups: list[str]), (h_precond: separateParenGroups_precond(paren_string)), (h1i: i <= len(chars) and chars[:i] == groups.map(String.toList).flatten ++ list(cur) and bal == list(cur).count('(') - list(cur).count(')') and bal >= 0 and (forall g in groups: len(g) > 0 and isBalanced(list(g)) and (forall k < len(g): not isBalanced(list(g)[:k]))) and (forall k < len(cur): not isBalanced(list(cur)[:k]))), (h1g: not (i < len(chars))): separateParenGroups_postcond(paren_string, groups if cur == "" else groups ++ [cur], h_precond)
+  The prover could not prove it (it may still be true; make the step simpler or more explicit).
+
+Choose the law for this goal. Answer {"law": "<term|cases|bind|loop>", "plan": "<one sentence: what the value, condition, intermediate value or loop is>"} and nothing else.
+==================================================
+
+
+[gpt-5.4-mini is thinking (background resp_0e717f3a0b1...)]
+
+[Usage: 2946 prompt + 222 completion tokens | Call: $0.00321 | Cumulative Total: $0.0572 / $6.00]
+
+==================================================
+=== LLM RESPONSE ===
+==================================================
+{"law":"loop","plan":"Scan the non-space characters left to right, maintaining the already-completed groups and the current open group so that the loop invariant directly matches the desired concatenation and balance properties."}
+==================================================
+
+
+==================================================
+=== LLM PROMPT ===
+==================================================
+A goal asks for a value with a given type and property, in a context of inputs and assumptions. A step is one
+refinement law, written as a JSON object whose expressions are L_spec:
+
+1. term: the value is an expression. The prover must show the property for it from the assumptions.
+   {"law": "term", "expr": "<expression>"}
+2. cases: split on a condition; one new goal assumes it, the other assumes its negation. Use it when the answer
+   differs by case.
+   {"law": "cases", "cond": "<condition>"}
+3. bind: first find a value `var` of type `type` with property `prop`, then continue with it (and `prop`) available.
+   Use it to compute something once and reuse it. `prop` is a statement about `var` (true or false), not a value;
+   to name a known value write "value" instead of "prop" (it means `var == value`).
+   {"law": "bind", "var": "<new name>", "type": "<type>", "prop": "<property of var>"}
+   {"law": "bind", "var": "m", "type": "rat", "value": "sum(l) / (len(l) as rat)"}
+4. loop: state variables with their types and initial values; repeat while `guard`. `invariant` must hold at the start,
+   be kept by every iteration, and, together with `not guard`, imply the goal's property for `result`. `variant` is a
+   nat that every iteration makes smaller. The new goal is the loop body: find the next state (usually a `term` that is
+   a tuple).
+   {"law": "loop", "state": [["i", "nat", "0"], ["acc", "int", "0"]], "invariant": "<property of the state>",
+    "guard": "<condition>", "variant": "<nat expression>", "result": "<expression over the state>"}
+
+Every expression is a JSON string, including numbers and booleans ("0", "False", "[]"). New names (bind variable,
+state variables) must not already be in scope. You never write proofs: if the prover cannot
+prove a step it is refused with the reason, and you write a different one.
+
+Example. Goal: inputs n: nat; find result: nat such that 2 * result == n * (n + 1).
+{"law": "loop", "state": [["i", "nat", "0"], ["s", "nat", "0"]], "invariant": "s * 2 == i * (i + 1) and i <= n",
+ "guard": "i < n", "variant": "n - i", "result": "s"}
+The loop body's goal: find (i_next, s_next) such that s_next * 2 == i_next * (i_next + 1) and i_next <= n and
+n - i_next < n - i. Answer:
+{"law": "term", "expr": "(i + 1, s + (i + 1))"}
+
+# L_spec reference
+
+Python-like syntax over Lean's meaning. Operators group exactly as in Lean (`a - b - c` is `(a - b) - c`; `==>` binds weaker than `and`/`or`; a binder's body extends as far right as possible: parenthesise it).
+
+Any Lean library function or method not listed below is written as in Lean, with call syntax: `l.filter(p)`, `List.zip(a, b)`, `c.isDigit`.
+
+Operators spelled as in Lean: `+ - * / % < > ++ ::`.
+
+## Operators
+
+| L_spec | Lean |
+|---|---|
+| `and` | `∧` |
+| `or` | `∨` |
+| `==>` | `→` |
+| `<==>` | `↔` |
+| `==` | `=` |
+| `!=` | `≠` |
+| `<=` | `≤` |
+| `>=` | `≥` |
+| `in` | `∈` |
+| `not in` | `∉` |
+| `**` | `^` |
+| `===` | `==` |
+| `!==` | `!=` |
+| `divides` | `∣` |
+| `is_infix` | `<:+:` |
+| `xor` | `^^^` |
+| `not` | `¬` |
+
+## Names and types
+
+| L_spec | Lean |
+|---|---|
+| `True` | `true` |
+| `False` | `false` |
+| `true_prop` | `True` |
+| `false_prop` | `False` |
+| `nat` | `Nat` |
+| `int` | `Int` |
+| `bool` | `Bool` |
+| `char` | `Char` |
+| `str` | `String` |
+| `list` | `List` |
+| `array` | `Array` |
+| `option` | `Option` |
+| `rat` | `Rat` |
+| `float` | `Float` |
+| `prop` | `Prop` |
+| `range` | `List.range` |
+| `string` | `String.mk` |
+| `int_of_nat` | `Int.ofNat` |
+| `is_prime` | `Nat.Prime` |
+| `digits` | `Nat.toDigits` |
+| `isqrt` | `Nat.sqrt` |
+| `gcd` | `Nat.gcd` |
+| `to_nat_of` | `Int.toNat` |
+| `pairwise` | `List.Pairwise` |
+| `foldl` | `List.foldl` |
+| `elem` | `List.elem` |
+| `is_perm` | `List.isPerm` |
+| `string1` | `String.singleton` |
+| `replicate` | `List.replicate` |
+
+## Methods written as functions
+
+| L_spec | Lean |
+|---|---|
+| `len(x)` | `x.length` |
+| `size(x)` | `x.size` |
+| `list(x)` | `x.toList` |
+| `sum(x)` | `x.sum` |
+| `product(x)` | `x.prod` |
+| `reversed(x)` | `x.reverse` |
+| `sorted(x)` | `x.mergeSort` |
+| `to_nat(x)` | `x.toNat` |
+| `abs_nat(x)` | `x.natAbs` |
+| `dedup(x)` | `x.dedup` |
+| `array_of(x)` | `x.toArray` |
+
+## Renamed methods
+
+| L_spec | Lean |
+|---|---|
+| `x.index(...)` | `x.idxOf ...` |
+| `x.head_or(...)` | `x.headD ...` |
+| `x.get_or(...)` | `x.getD ...` |
+| `x.flat_map(...)` | `x.flatMap ...` |
+| `x.count_if(...)` | `x.countP ...` |
+| `x.join(...)` | `x.intercalate ...` |
+| `x.split(...)` | `x.splitOn ...` |
+| `x.startswith(...)` | `x.startsWith ...` |
+| `x.endswith(...)` | `x.endsWith ...` |
+| `x.strip(...)` | `x.trim ...` |
+| `x.upper(...)` | `x.toUpper ...` |
+| `x.lower(...)` | `x.toLower ...` |
+| `x.isdigit(...)` | `x.isDigit ...` |
+| `x.isalpha(...)` | `x.isAlpha ...` |
+| `x.isupper(...)` | `x.isUpper ...` |
+| `x.islower(...)` | `x.isLower ...` |
+| `x.isspace(...)` | `x.isWhitespace ...` |
+
+## Python forms also accepted
+
+| you may write | it means |
+|---|---|
+| `[f(x) for x in l if p(x)]` | `l.filter(p).map(f)` (one `for`, one variable) |
+| `sum(f(x) for x in l)`, `any(p(x) for x in l)`, `all(...)` | the same on the list `[f(x) for x in l]` |
+| `range(a, b)` | `a, a+1, ..., b-1` |
+| `l[-1]`, `l[:-1]`, `l[-2:]`, `l[a:b]`, `l[::-1]` | as in Python (`l[len(l) - 1]`, ..., `reversed(l)`) |
+| `a < b <= c` | `a < b and b <= c` |
+| `a // b` | `a / b` (integer division) |
+| `max(l)`, `min(l)` of a list | the largest / smallest element (the type's default, e.g. `0`, if `l` is empty) |
+| `if c then a else b` | `a if c else b` (Lean's spelling; `else` reaches as far right as it can) |
+| `if c then p` (no else) | `c ==> p` (a statement) |
+| `p implies q` | `p ==> q` |
+| `'text'` | `"text"` (one character, `'a'`, is a `char`; as the argument of `split`, `join`, `startswith`, `endswith` it is a string) |
+| `map(f, l)`, `filter(p, l)` | `l.map(f)`, `l.filter(p)` |
+| `s.upper()`, `sep.join(l)`, `s.split(sep)`, `s.strip()`, `s.startswith(t)` | the string methods |
+| `let x := v; body` | `let x = v; body` |
+
+## Meaning (Lean's, not Python's)
+
+- `nat` subtraction stops at zero: `2 - 5 == 0`. Write `(a as int) - b` for a signed difference.
+- `/` on `nat` and `int` is integer division (`7 / 2 == 3`, `x / 0 == 0`); on `rat` it is exact.
+- `l[i]` is the element at `i`, or the type's default (`0`, `False`, `""`) when `i >= len(l)`; `l[i]?` is `some(x)` or `none`.
+- Slices (`l[a:b]`) are lists; a slice of a `str` variable (`s[a:b]`, `s[::-1]`) is a `str`, as in Python. To slice another string expression, slice its characters and rebuild it: `String.mk(list(e)[a:b])`.
+- `//` and `%` with a negative divisor differ from Python: `7 // -2 == -3`, `7 % -2 == 1` (the remainder is never negative); `x // 0 == 0`.
+- `==` is equality as a proposition; `===` is the Boolean test (Lean's `==`). A Boolean `b` used as a condition is written `b == True`.
+- `forall`/`exists`/`lambda` bodies extend to the end of the expression: parenthesise them inside larger ones.
+- `digits(b, n)` is the list of digit *characters*, most significant first: `digits(2, 6) == ['1', '1', '0']`, `digits(10, 0) == ['0']`, so `string(digits(b, n))` is `n` written in base `b`. For digit *values* use `Nat.digits(10, n)`: numbers, least significant first (`Nat.digits(10, 305) == [5, 0, 3]`, `[]` for `0`).
+- `l.find?(p)` is the first element satisfying `p` as `some(x)`, or `none`; there is no `find`. Every value must run: to pick an element with a property, use `find?` or a loop, never `Classical.choose`.
+- `l.index(x)` is the position of the first `x`, or `len(l)` when `x` is absent; its argument is an element, not a condition.
+- `s.split(" ")` keeps empty pieces: `"a  b".split(" ") == ["a", "", "b"]`; filter out `""` for words.
+- Calls are `f(x, y)` or `x.m(y)`, never Lean's `f x y`; a type is given as `(x as int)` (bracketed), never `(x : int)`.
+
+## Examples
+
+| what | L_spec |
+|---|---|
+| logic | `a and b or (not c) ==> d <==> e` |
+| comparison | `x <= y and y != z and p == q` |
+| Boolean equality (BEq) | `c === 'a' == True` |
+| power, division, modulo | `x ** 2 / 3 % 5` |
+| divisibility | `3 divides n` |
+| membership | `x in l and y not in l` |
+| for all, bounded by a list | `forall x in l: x > 0` |
+| for all, bounded by a number | `forall i < len(l): l[i] >= 0` |
+| for all, typed | `forall (i: nat), (j: nat): i < j ==> j < n ==> a[i] <= a[j]` |
+| there exists | `exists k: k < n and l[k] == x` |
+| function | `lambda x: x * 2` |
+| function on a pair | `lambda acc, (s, e): acc + (e - s)` |
+| conditional | `x if x > 0 else -x` |
+| local definition | `let m = len(l) / 2; l[:m]` |
+| indexing (default if out of range) | `l[i]` |
+| indexing (Option) | `l[i]?` |
+| prefix, suffix | `l[:k] ++ l[k:]` |
+| length, sum, reverse | `len(l) + sum(l) + len(reversed(l))` |
+| sorting | `sorted(l, lambda a, b: bool(a <= b))` |
+| library method | `l.filter(lambda x: x % 2 === 0).map(lambda x: x + 1)` |
+| ranges, folds | `range(n).foldl(lambda acc, i: acc + i, 0)` |
+| pairs | `(p.1, p.2 + 1)` |
+| types | `tuple[list[int], option[nat]]` |
+| number conversions | `(k as int) + to_nat(n) + (x as rat)` |
+| absolute value, floor | `abs(x - y) + floor_nat(q)` |
+| decide a proposition | `bool(x in l)` |
+| Booleans | `b == True or c == False` |
+| characters and strings | `list(s).filter(lambda c: c.isdigit)` |
+| prime, gcd | `is_prime(p) and gcd(a, b) == 1` |
+
+
+Worked examples: steps from other tasks' derivations whose goals look like this one (for the form of a good step; this task is different):
+Specification:
+def smallestMissing_postcond(l: list[nat], result: nat, h_precond: smallestMissing_precond(l)): prop =
+  result not in l and (forall (candidate: nat): candidate < result ==> candidate in l)
+Goal:
+Inputs:
+  l: list[nat]
+Assumptions:
+  h_precond: smallestMissing_precond(l)
+Find result: nat
+such that smallestMissing_postcond(l, result, h_precond)
+Step: {"law": "loop", "state": [["v", "nat", "0"]], "invariant": "forall k: k < v ==> k in l", "guard": "v in l", "variant": "l.foldl(max, 0) + 1 - v", "result": "v"}
+Specification:
+def hasOnlyOneDistinctElement_postcond(a: array[int], result: bool, h_precond: hasOnlyOneDistinctElement_precond(a)) =
+  let l = list(a); (result ==> pairwise(lambda _c1, _c2: _c1 == _c2, l)) and ((not result) ==> l.any(lambda x: x != l[0]))
+Goal:
+Inputs:
+  a: array[int]
+Assumptions:
+  h_precond: hasOnlyOneDistinctElement_precond(a)
+Find result: bool
+such that hasOnlyOneDistinctElement_postcond(a, result, h_precond)
+Step: {"law": "loop", "state": [["i", "nat", "0"], ["ok", "bool", "True"]], "invariant": "i <= size(a) and (ok == True <==> (forall k: k < i ==> a[k] == a[0]))", "guard": "i < size(a)", "variant": "size(a) - i", "result": "ok"}
+
+Task: separateParenGroups
+The input is a string of several groups of balanced parentheses, possibly separated by spaces. Separate the groups into strings (each group is balanced and not nested within another) and return the list of them; ignore the spaces.
+
+Specification (L_spec):
+def isBalanced(l: list[char]): prop =
+  (forall k: k <= len(l) ==> l[:k].count(')') <= l[:k].count('(')) and l.count('(') == l.count(')')
+
+def separateParenGroups_precond(paren_string: str): prop =
+  isBalanced(list(paren_string).filter(lambda c: c !== ' ')) and list(paren_string).all(lambda c: c === '(' || c === ')' || c === ' ')
+
+def separateParenGroups_postcond(paren_string: str, result: list[str], h_precond: separateParenGroups_precond(paren_string)) =
+  result.map(String.toList).flatten == list(paren_string).filter(lambda c: c !== ' ') and (forall g in result: len(g) > 0 and isBalanced(list(g)) and (forall k: k < len(g) ==> 0 < k ==> (not isBalanced(list(g)[:k]))))
+
+Goal:
+Inputs:
+  paren_string: str
+Assumptions:
+  h_precond: separateParenGroups_precond(paren_string)
+Find result: list[str]
+such that separateParenGroups_postcond(paren_string, result, h_precond)
+
+Earlier attempts on this goal were refused:
+Attempt: {"law": "loop", "state": [["chars", "list[char]", "list(paren_string).filter(lambda c: c !== ' ')"], ["i", "nat", "0"], ["bal", "nat", "0"], ["cur", "str", "\"\""], ["groups", "list[str]", "[]"]], "invariant": "i <= len(chars) and list(paren_string).filter(lambda c: c !== ' ')[:i] == groups.map(String.toList).flatten ++ list(cur) and (bal == 0 <==> cur == \"\") and (forall g in groups: len(g) > 0 and isBalanced(list(g))) and (bal <= len(cur))", "guard": "i < len(chars)", "variant": "len(chars) - i", "result": "groups if cur == \"\" else groups ++ [cur]"}
+- When the loop stops (the invariant holds and the guard is false), the goal's property does not follow for the result. The invariant must say more about what the state has computed so far (for example the property itself, stated for the part processed up to the loop variable), or the result is wrong.
+  To prove: forall (paren_string: str), (chars: list[char]), (i: nat), (bal: nat), (cur: str), (groups: list[str]), (h_precond: separateParenGroups_precond(paren_string)), (h1i: i <= len(chars) and list(paren_string).filter(lambda c: c !== ' ')[:i] == groups.map(String.toList).flatten ++ list(cur) and (bal == 0 <==> cur == "") and (forall g in groups: len(g) > 0 and isBalanced(list(g))) and bal <= len(cur)), (h1g: not (i < len(chars))): separateParenGroups_postcond(paren_string, groups if cur == "" else groups ++ [cur], h_precond)
+  The prover could not prove it (it may still be true; make the step simpler or more explicit).
+Attempt: {"law": "loop", "state": [["chars", "list[char]", "list(paren_string).filter(lambda c: c !== ' ')"], ["i", "nat", "0"], ["bal", "nat", "0"], ["cur", "str", "\"\""], ["groups", "list[str]", "[]"]], "invariant": "i <= len(chars) and chars[:i] == groups.map(String.toList).flatten ++ list(cur) and (bal == 0 <==> cur == \"\") and bal == list(cur).count('(') - list(cur).count(')') and (forall g in groups: len(g) > 0 and isBalanced(list(g)))", "guard": "i < len(chars)", "variant": "len(chars) - i", "result": "groups if cur == \"\" else groups ++ [cur]"}
+- When the loop stops (the invariant holds and the guard is false), the goal's property does not follow for the result. The invariant must say more about what the state has computed so far (for example the property itself, stated for the part processed up to the loop variable), or the result is wrong.
+  To prove: forall (paren_string: str), (chars: list[char]), (i: nat), (bal: nat), (cur: str), (groups: list[str]), (h_precond: separateParenGroups_precond(paren_string)), (h1i: i <= len(chars) and chars[:i] == groups.map(String.toList).flatten ++ list(cur) and (bal == 0 <==> cur == "") and bal == list(cur).count('(') - list(cur).count(')') and (forall g in groups: len(g) > 0 and isBalanced(list(g)))), (h1g: not (i < len(chars))): separateParenGroups_postcond(paren_string, groups if cur == "" else groups ++ [cur], h_precond)
+  It is false: the statement is false for paren_string := "", chars := ['('], i := 1, bal := 1, cur := "(", groups := []
+Attempt: {"law": "loop", "state": [["chars", "list[char]", "list(paren_string).filter(lambda c: c !== ' ')"], ["i", "nat", "0"], ["bal", "nat", "0"], ["cur", "str", "\"\""], ["groups", "list[str]", "[]"]], "invariant": "i <= len(chars) and chars[:i] == groups.map(String.toList).flatten ++ list(cur) and bal == list(cur).count('(') - list(cur).count(')') and bal >= 0 and (forall g in groups: len(g) > 0 and isBalanced(list(g)) and (forall k < len(g): not isBalanced(list(g)[:k]))) and (forall k < len(cur): not isBalanced(list(cur)[:k]))", "guard": "i < len(chars)", "variant": "len(chars) - i", "result": "groups if cur == \"\" else groups ++ [cur]"}
+- When the loop stops (the invariant holds and the guard is false), the goal's property does not follow for the result. The invariant must say more about what the state has computed so far (for example the property itself, stated for the part processed up to the loop variable), or the result is wrong.
+  To prove: forall (paren_string: str), (chars: list[char]), (i: nat), (bal: nat), (cur: str), (groups: list[str]), (h_precond: separateParenGroups_precond(paren_string)), (h1i: i <= len(chars) and chars[:i] == groups.map(String.toList).flatten ++ list(cur) and bal == list(cur).count('(') - list(cur).count(')') and bal >= 0 and (forall g in groups: len(g) > 0 and isBalanced(list(g)) and (forall k < len(g): not isBalanced(list(g)[:k]))) and (forall k < len(cur): not isBalanced(list(cur)[:k]))), (h1g: not (i < len(chars))): separateParenGroups_postcond(paren_string, groups if cur == "" else groups ++ [cur], h_precond)
+  The prover could not prove it (it may still be true; make the step simpler or more explicit).
+
+The law for this goal is `loop`. Plan: Scan the non-space characters left to right, maintaining the already-completed groups and the current open group so that the loop invariant directly matches the desired concatenation and balance properties.
+Write it: one JSON object {"law": "loop", "state", "invariant", "guard", "variant", "result"} with every expression in L_spec, nothing else.
+==================================================
+
+
+[gpt-5.4-mini is thinking (background resp_0f27c76870c...)]
+
+[Usage: 5487 prompt + 3164 completion tokens | Call: $0.01835 | Cumulative Total: $0.0756 / $6.00]
+
+==================================================
+=== LLM RESPONSE ===
+==================================================
+{"law":"loop","state":[["chars","list[char]","list(paren_string).filter(lambda c: c !== ' ')"],["i","nat","0"],["bal","nat","0"],["cur","str","\"\""],["groups","list[str]","[]"]],"invariant":"i <= len(chars) and chars[:i] == groups.map(String.toList).flatten ++ list(cur) and (forall g in groups: len(g) > 0 and isBalanced(list(g)) and (forall k: k < len(g) ==> 0 < k ==> not isBalanced(list(g)[:k]))) and (cur == \"\" or (0 < len(cur) and bal == list(cur).count('(') - list(cur).count(')') and bal >= 0 and (forall k: k < len(cur) ==> 0 < k ==> not isBalanced(list(cur)[:k])))) and (i < len(chars) or cur == \"\" or isBalanced(list(cur)))","guard":"i < len(chars)","variant":"len(chars) - i","result":"groups if cur == \"\" else groups ++ [cur]"}
+==================================================
+

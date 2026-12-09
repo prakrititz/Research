@@ -41,10 +41,15 @@ def scoreable_tasks(ds):
     return [r["task"] for r in rows if r["compiles"] and r["tests"] and r["passed"] == r["tests"]]
 
 
-def prompt_for(ds, task_id: str) -> str:
+def prompt_for(ds, task_id: str, strip_aux: bool = False) -> str:
+    """``strip_aux``: empty Verina's ``code_aux`` region, which holds the REFERENCE solution's helper functions (the
+    default keeps them, as the 2026-11-11 runs did; L_spec's prompt never shows them, ``LeanTask._prelude``)."""
     from FormalLLM.lean.evaluate import candidate_source, task_source
+    from FormalLLM.lean.task import AUX
     task = ds.load(task_id)
     skeleton = candidate_source(task_source(task), "  sorry")
+    if strip_aux:
+        skeleton = AUX.sub(lambda m: m.group(1) + m.group(3), skeleton)
     return ("You are writing a Lean 4 function (Mathlib is imported).\n\n"
             "EXAMPLE of a good answer. For a task whose file had `sorry` as the body of\n"
             "`def countEven (a : Array Int) (h_precond : countEven_precond (a)) : Nat :=`, the complete reply is only:\n"
@@ -130,7 +135,7 @@ def generate(args):
             started = time.time()
             try:
                 with contextlib.redirect_stdout(io.StringIO()):
-                    reply, error = provider.generate(prompt_for(ds, task)), ""
+                    reply, error = provider.generate(prompt_for(ds, task, args.strip_aux)), ""
             except Exception as exc:
                 reply, error = "", str(exc)[:120]
             from FormalLLM.llm.provider import OpenAIChatProvider
@@ -181,6 +186,8 @@ def main():
     ap.add_argument("--only", nargs="*", help="these tasks instead of the reference-passing set (e.g. the L_spec tasks "
                     "outside it: a failure there may be the harness's, since the reference fails too)")
     ap.add_argument("--suffix", default="", help="suffix of the gen_/baseline_ file names (keeps such runs separate)")
+    ap.add_argument("--strip-aux", action="store_true", help="hide the reference's code_aux helpers from the prompt "
+                    "(use with --suffix; the 2026-11-11 baselines showed them)")
     ap.add_argument("--temperature", type=float, default=0.4)
     ap.add_argument("--timeout", type=int, default=300)
     args = ap.parse_args()
