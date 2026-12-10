@@ -929,9 +929,11 @@ class Derivation:
                  "(try simp only [Refine.string_toList_mk, Refine.string_length_mk] at *); ")
         tactics = []
         # a loop step over a prefix, or a value named as a list's minimum/maximum (``PREFIX_STEP``, issue #2): quick
-        # (seconds), so it goes first
+        # (seconds), so it goes first. Gated on a prefix step or a hypothesis naming the minimum/maximum: a closed form
+        # with ``max?`` only in the goal (advanced_30's brute force) is not this shape, and it cost ~25 s per failure
         both = obligation.binders + " " + obligation.statement
-        if re.search(r"\.take \(\w+ \+ 1\)", both) or ".min?.get!" in both or ".max?.get!" in both:
+        if (re.search(r"\.take \(\w+ \+ 1\)", both) or ".min?.get!" in obligation.binders
+                or ".max?.get!" in obligation.binders):
             tactics.append(start + PREFIX_STEP)
         # the same value written another way (gpt-5.4-mini, Verina 2026-11-13): ``max(l)`` is ``l.max?.get!``, the first of a
         # filter is ``(l.filter p)[0]!``, a search is a fold with ``||``; rewritten to the forms the tactics below are written
