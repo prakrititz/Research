@@ -2558,6 +2558,23 @@ theorem foldl_select_facts {α : Type} (lt : α → α → Prop) [DecidableRel l
     ∀ y ∈ b :: l, ¬ lt y (l.foldl (fun b c => if lt c b then c else b) b) := by
   have := foldl_select_inv lt hirr htrans l b [b] (by simp) (by simp [hirr]); simpa using this
 
+-- the head of a merge-sorted non-empty list is a member below every member, for a transitive total comparison (a
+-- Bool ``le``: ``decide (len < len' ∨ len = len' ∧ a ≤ b)``; gpt-5.4 on Verina advanced_71, issue #2)
+theorem mergeSort_head_facts {α : Type} [Inhabited α] (le : α → α → Bool) (l : List α) (h : l ≠ [])
+    (htrans : ∀ a b c, le a b = true → le b c = true → le a c = true) (htotal : ∀ a b, (le a b || le b a) = true) :
+    (l.mergeSort le)[0]! ∈ l ∧ ∀ x ∈ l, le (l.mergeSort le)[0]! x = true := by
+  have hp := List.mergeSort_perm l le
+  have hs := List.pairwise_mergeSort htrans htotal l
+  cases hm : l.mergeSort le with
+  | nil => exact absurd (List.Perm.eq_nil (hm ▸ hp).symm) h
+  | cons a t =>
+    rw [hm] at hp hs
+    simp only [List.getElem!_cons_zero]
+    refine ⟨hp.subset (List.mem_cons_self ..), fun x hx => ?_⟩
+    rcases List.mem_cons.mp (hp.symm.subset hx) with rfl | hx'
+    · simpa using htotal x x
+    · exact List.rel_of_pairwise_cons hs hx'
+
 end Refine
 '''
 

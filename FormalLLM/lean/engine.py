@@ -123,6 +123,29 @@ def _balanced(text: str, start: int) -> int:
     return len(text)
 
 
+def _mergesort_heads(statement: str) -> List[Tuple[str, str]]:
+    """The ``(L, F)`` of each ``(L.mergeSort (F))[0]!`` in the statement: L an identifier or a parenthesised group."""
+    found = []
+    for m in re.finditer(r"\.mergeSort \(", statement):
+        end = m.start()
+        if end > 0 and statement[end - 1] == ")":
+            depth, k = 0, end - 1
+            while k >= 0:
+                depth += {")": 1, "(": -1}.get(statement[k], 0)
+                if depth == 0:
+                    break
+                k -= 1
+            lst = statement[k:end]
+        else:
+            lst = re.search(r"[\w.']+$", statement[:end])
+            lst = lst.group(0) if lst else ""
+        close = _balanced(statement, m.end() - 1)
+        cmp = statement[m.end():close - 1]
+        if lst and statement[close:close + 5] == ")[0]!" and (lst, cmp) not in found:
+            found.append((lst, cmp))
+    return found
+
+
 def _exit_guard(binders: str) -> Optional[Tuple[str, str, str]]:
     """A loop exit's negated guard of the form ``(hNg : ¬ ((A) ∧ (¬ (B))))``: ``(name, A, B)``, else None."""
     m = re.search(r"\((h\d+g) : ¬ \(", binders)
@@ -935,6 +958,17 @@ class Derivation:
         if (re.search(r"\.take \(\w+ \+ 1\)", both) or ".min?.get!" in obligation.binders
                 or ".max?.get!" in obligation.binders):
             tactics.append(start + PREFIX_STEP)
+        # the head of a merge-sorted list (``sorted(l, key)[0]``): a member below every member
+        # (``mergeSort_head_facts``, the comparison's transitivity and totality by grind; issue #2, advanced_71)
+        for lst, cmp in _mergesort_heads(obligation.statement)[:2]:
+            tactics.append(start + "(try intros); (try dsimp only at *); "
+                           f"have hms := Refine.mergeSort_head_facts ({cmp}) {lst} "
+                           "(by first | assumption | simp_all | grind) "
+                           "(by intro a b c h1 h2; simp only [decide_eq_true_eq] at *; grind) "
+                           "(by intro a b; simp only [Bool.or_eq_true, decide_eq_true_eq]; grind); "
+                           f"generalize ({lst}.mergeSort ({cmp}))[0]! = r at hms ⊢; "
+                           "simp only [decide_eq_true_eq] at hms; obtain ⟨hms1, hms2⟩ := hms; "
+                           "(repeat' apply And.intro) <;> (try intros) <;> first | assumption | grind")
         # the same value written another way (gpt-5.4-mini, Verina 2026-11-13): ``max(l)`` is ``l.max?.get!``, the first of a
         # filter is ``(l.filter p)[0]!``, a search is a fold with ``||``; rewritten to the forms the tactics below are written
         # for (``foldl max (headD 0)``, ``find? … |>.getD``, ``any``), and the gates read the statement as rewritten

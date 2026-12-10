@@ -1,0 +1,4 @@
+verina_advanced_71                 0 CERTIFIED verified=True  calls= 6 1521.1s 
+verina_advanced_71                 0 SOLVED    file check 441.3s
+fresh-process checks done
+verina replay-run:benchmarks/results/lspec/run_verina_openai-gpt-5.4_ex2cross_fitted_g54_1201_joint.jsonl joint: 1/1 tasks solved (verified certificate); 0 errors
