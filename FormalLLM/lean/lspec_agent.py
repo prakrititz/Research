@@ -22,6 +22,7 @@ The loop is the Lean agent's (``agent.py``), with the model's side in L_spec:
 ``judge`` is the check of one step, shared with the per-step harness (``benchmarks/lspec_applier.py``)."""
 import json
 import os
+import time
 from dataclasses import dataclass, field
 from typing import Dict, List, Optional, Tuple
 
@@ -303,7 +304,7 @@ class LSpecAgent:
     def __init__(self, provider, workflow: str = "joint", max_calls: int = 30, attempts_per_goal: int = 4,
                  retractions: int = 3, max_binds: int = 3, use_repair: bool = True, max_tokens: int = 4096,
                  examples: int = 0, pool: str = "cross", samples: int = 1, lemmas: bool = False,
-                 fitted: bool = False, selector=None):
+                 fitted: bool = False, selector=None, task_timeout: Optional[float] = None):
         if workflow not in ("joint", "split"):
             raise ValueError("workflow: joint or split")
         # split: the model that chooses the law; by default the same model as the one writing it (the paper's two
@@ -316,6 +317,9 @@ class LSpecAgent:
         self.use_repair, self.max_tokens = use_repair, max_tokens
         self.examples, self.pool = examples, pool             # worked examples in the prompt (``examples.py``)
         self.samples = max(1, samples)                        # replies drawn per attempt (best of n)
+        # wall-clock seconds for the whole task (None: no limit). Across 1,241 solved runs none took over 56 min, while a
+        # failing task could spend 5 h refusing steps (Verina advanced_42, GPT-5.4, 2026-12-09; issue #1)
+        self.task_timeout = task_timeout
 
     def _ask(self, prompt: str, selector: bool = False) -> str:
         return (self.selector if selector else self.provider).generate(prompt, max_tokens=self.max_tokens)
@@ -338,10 +342,18 @@ class LSpecAgent:
         by_text: Dict[str, Tuple[int, List[str]]] = {}
         self._withdrawn: Dict[str, List[str]] = {}         # goal text -> the steps withdrawn there
         self._applied: Dict[int, str] = {}                 # goal id -> the step (L_spec) applied there
+        deadline = time.time() + self.task_timeout if self.task_timeout else None
+        per_step = d.step_budget
         while not d.complete:
             if len(result.calls) >= self.max_calls:
                 result.detail = "out of model calls"
                 break
+            if deadline is not None:
+                left = deadline - time.time()
+                if left <= 0:
+                    result.detail = "out of time"
+                    break
+                d.step_budget = min(per_step, left) if per_step else left   # a step cannot run far past the limit
             goal = d.open_goals()[0]
             key = goal_key(d, goal)
             if goal.id not in attempts and goal.id not in failures and key in by_text:

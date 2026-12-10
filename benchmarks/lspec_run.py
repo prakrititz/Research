@@ -126,6 +126,9 @@ def main():
                     help="split only: a different model for the law choice (default: --model makes both calls)")
     ap.add_argument("--repeats", type=int, default=1)
     ap.add_argument("--budget", type=int, default=30, help="model calls per task")
+    ap.add_argument("--task-timeout", type=float, default=3600,
+                    help="wall-clock seconds per task for a model run, checked between steps (0: none; gold has none). "
+                         "No solved run has taken over 56 min; a failing task could take 5 h (issue #1)")
     ap.add_argument("--attempts", type=int, default=4, help="refusals per goal before its parent step is withdrawn")
     ap.add_argument("--retractions", type=int, default=3)
     ap.add_argument("--max-binds", type=int, default=3)
@@ -189,7 +192,7 @@ def main():
                 agent = LSpecAgent(GoldModel(trees[task_id]) if gold else provider, args.workflow, args.budget,
                                    args.attempts, args.retractions, args.max_binds, not args.no_repair,
                                    examples=args.examples, pool=args.pool, samples=args.samples, lemmas=args.lemmas, fitted=args.fitted,
-                                   selector=selector)
+                                   selector=selector, task_timeout=None if gold else (args.task_timeout or None))
                 started = time.time()
                 for model in (provider, selector):          # a replayed run: this task's saved replies
                     if hasattr(model, "start"):
