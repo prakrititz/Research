@@ -24,7 +24,7 @@ sys.path.insert(0, os.path.join(ROOT, "benchmarks"))
 PROBE = os.path.join(ROOT, "benchmarks", "results", "lspec", "probe")
 
 
-def dump(task_ids, trees_file=""):
+def dump(task_ids, trees_file="", replay_run=""):
     import json
     from FormalLLM.lean.dataset import resolve
     from FormalLLM.lean.engine import Derivation
@@ -43,19 +43,29 @@ def dump(task_ids, trees_file=""):
         verdict = original(self, obligation, name)
         if not verdict.proved and obligation.body is None:
             goals = "\n\n".join(verdict.unsolved)[:6000]
-            path = os.path.join(PROBE, f"{self.task.id}__{name}.lean")
+            tag = f"r{recording.count}_" if replay_run else ""
+            recording.count += 1
+            path = os.path.join(PROBE, f"{self.task.id}__{tag}{name}.lean")
             with open(path, "w", encoding="utf8") as handle:
                 handle.write(f"/- {obligation.kind}: {obligation.description}\n{verdict.status}: {verdict.message}\n"
                              f"{verdict.counterexample or ''}\nunsolved:\n{goals}\n-/\n"
                              f"theorem probe {obligation.binders} :\n    {obligation.statement} := by\n  sorry\n")
             print("  wrote", os.path.relpath(path, ROOT), flush=True)
         return verdict
+    recording.count = 0
     Derivation._check = recording
     with LeanSession(imports=FULL_IMPORTS, startup_timeout=1200) as lean:
         for task_id in task_ids:
             dataset = next(k for k, v in trees.items() if task_id in v)
             task = resolve(task_id).load(task_id)
-            agent = LSpecAgent(GoldModel(trees[dataset][task_id]), "joint", 30, 1, 0, 3, True)
+            if replay_run:                           # a model run's saved replies, as the run used them (issue #2)
+                from lspec_applier import RunReplay
+                model = RunReplay(replay_run)
+                model.start(task_id)
+                agent = LSpecAgent(model, "joint", 30, 4, 3, 3, True, task_timeout=float(os.environ.get("PROBE_TASK_TIMEOUT", "1800")))
+            else:
+                agent = LSpecAgent(GoldModel(trees[dataset][task_id]), "joint", 30, 1, 0, 3, True)
+            lean.recycle()
             result = agent.solve(task, lean)
             print(f"{task_id}: {result.outcome} {result.detail}", flush=True)
 
@@ -141,9 +151,12 @@ def main():
     ap.add_argument("--task", default="", help="one-shot run: also load this task's definitions")
     ap.add_argument("--trees", default="", help="dump: take the trees from this results .jsonl (e.g. a model's steps "
                                                 "written as a gold tree) instead of the hand-written derivations")
+    ap.add_argument("--replay-run", default="", help="dump: replay a model run's saved replies (lspec_run results "
+                    ".jsonl) and write every obligation the prover refuses (files r<k>_...); PROBE_TASK_TIMEOUT "
+                    "seconds per task (1800), FORMALLLM_STEP_BUDGET per step")
     args = ap.parse_args()
     if args.mode == "dump":
-        dump(args.args, args.trees)
+        dump(args.args, args.trees, args.replay_run)
     elif args.mode == "serve":
         serve(args.args[0])
     else:

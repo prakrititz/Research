@@ -2472,6 +2472,92 @@ theorem getElem_zero_bang_eq_headD_int (L : List Int) : L[0]! = L.headD 0 := by
   cases L <;> rfl
 theorem head_bang_eq_headD_int (L : List Int) : L.head! = L.headD 0 := by
   cases L <;> rfl
+-- running minimum / maximum over a prefix and pairs indexed by ``zipIdx`` (issue #2: the one-pass loops models write,
+-- whose invariant restates the specification on ``l.take i``; gpt-5.4, Verina advanced_42, 2026-12-10). A value named
+-- as the minimum of a non-empty list is the member below every member (``eq_min_get_iff``), so the step from
+-- ``take i`` to ``take (i + 1)`` is membership facts the automation can use
+theorem min_get_append_one {α : Type} [LinearOrder α] [Inhabited α] (l : List α) (x : α) (h : l ≠ []) :
+    (l ++ [x]).min?.get! = min l.min?.get! x := by
+  obtain ⟨a, t, rfl⟩ := List.exists_cons_of_ne_nil h
+  simp [List.min?_cons, min_elim_eq_foldl, List.foldl_append]
+theorem min_get_le_of_mem {α : Type} [LinearOrder α] [Inhabited α] (l : List α) (x : α) (h : x ∈ l) :
+    l.min?.get! ≤ x := by
+  obtain ⟨a, t, rfl⟩ := List.exists_cons_of_ne_nil (List.ne_nil_of_mem h)
+  simp only [List.min?_cons, Option.get!_some, min_elim_eq_foldl]
+  rcases List.mem_cons.mp h with rfl | h
+  · exact foldl_min_le_start _ _
+  · exact foldl_min_le _ _ _ h
+theorem le_max_get_of_mem {α : Type} [LinearOrder α] [Inhabited α] (l : List α) (x : α) (h : x ∈ l) :
+    x ≤ l.max?.get! := by
+  obtain ⟨a, t, rfl⟩ := List.exists_cons_of_ne_nil (List.ne_nil_of_mem h)
+  simp only [List.max?_cons, Option.get!_some, max_elim_eq_foldl]
+  rcases List.mem_cons.mp h with rfl | h
+  · exact start_le_foldl_max _ _
+  · exact le_foldl_max _ _ _ h
+theorem min_get_mem {α : Type} [LinearOrder α] [Inhabited α] (l : List α) (h : l ≠ []) : l.min?.get! ∈ l := by
+  obtain ⟨a, t, rfl⟩ := List.exists_cons_of_ne_nil h
+  simp only [List.min?_cons, Option.get!_some, min_elim_eq_foldl]
+  exact List.mem_cons.mpr ((foldl_min_facts t a).1.imp id id)
+theorem max_get_mem {α : Type} [LinearOrder α] [Inhabited α] (l : List α) (h : l ≠ []) : l.max?.get! ∈ l := by
+  obtain ⟨a, t, rfl⟩ := List.exists_cons_of_ne_nil h
+  simp only [List.max?_cons, Option.get!_some, max_elim_eq_foldl]
+  exact List.mem_cons.mpr ((foldl_max_facts t a).1.imp id id)
+-- a value named as the minimum (maximum) of a non-empty list is the member below (above) every member
+theorem eq_min_get_iff {α : Type} [LinearOrder α] [Inhabited α] (l : List α) (m : α) (h : l ≠ []) :
+    m = l.min?.get! ↔ m ∈ l ∧ ∀ x ∈ l, m ≤ x := by
+  constructor
+  · rintro rfl; exact ⟨min_get_mem l h, fun x hx => min_get_le_of_mem l x hx⟩
+  · rintro ⟨hm, hle⟩; exact le_antisymm (hle _ (min_get_mem l h)) (min_get_le_of_mem l m hm)
+theorem eq_max_get_iff {α : Type} [LinearOrder α] [Inhabited α] (l : List α) (m : α) (h : l ≠ []) :
+    m = l.max?.get! ↔ m ∈ l ∧ ∀ x ∈ l, x ≤ m := by
+  constructor
+  · rintro rfl; exact ⟨max_get_mem l h, fun x hx => le_max_get_of_mem l x hx⟩
+  · rintro ⟨hm, hle⟩; exact le_antisymm (le_max_get_of_mem l m hm) (hle _ (max_get_mem l h))
+theorem mem_zipIdx_facts {α : Type} (l : List α) (x : α × Nat) (h : x ∈ l.zipIdx) : x.1 ∈ l ∧ x.2 < l.length := by
+  rw [List.mem_zipIdx_iff_getElem?] at h
+  exact ⟨List.mem_of_getElem? h, (List.getElem?_eq_some_iff.mp h).1⟩
+theorem min_get_pair {α : Type} [LinearOrder α] [Inhabited α] (a b : α) : [a, b].min?.get! = min a b := by
+  simp [List.min?_cons, min_elim_eq_foldl]
+theorem max_get_pair {α : Type} [LinearOrder α] [Inhabited α] (a b : α) : [a, b].max?.get! = max a b := by
+  simp [List.max?_cons, max_elim_eq_foldl]
+theorem exists_zipIdx_of_mem {α : Type} (l : List α) (x : α) (h : x ∈ l) : ∃ k, (x, k) ∈ l.zipIdx ∧ k < l.length := by
+  obtain ⟨k, hk, rfl⟩ := List.mem_iff_getElem.mp h
+  exact ⟨k, List.mem_zipIdx_iff_getElem?.mpr (by simp [hk]), hk⟩
+-- the element a fold keeps when it replaces the current best by a strictly better one, for any strict order (``<`` on
+-- lists, a key, a lexicographic pair): it is the start or a member, and nothing is strictly better (he_129, advanced_71)
+theorem foldl_select_inv {α : Type} (lt : α → α → Prop) [DecidableRel lt]
+    (hirr : ∀ a, ¬ lt a a) (htrans : ∀ a b c, lt a b → lt b c → lt a c) (l : List α) :
+    ∀ (b : α) (S : List α), b ∈ S → (∀ y ∈ S, ¬ lt y b) →
+    l.foldl (fun b c => if lt c b then c else b) b ∈ S ++ l ∧
+    ∀ y ∈ S ++ l, ¬ lt y (l.foldl (fun b c => if lt c b then c else b) b) := by
+  induction l with
+  | nil => intro b S hb hS; simpa using ⟨hb, hS⟩
+  | cons a t ih =>
+    intro b S hb hS
+    simp only [List.foldl_cons]
+    have key : (if lt a b then a else b) ∈ S ++ [a] ∧ ∀ y ∈ S ++ [a], ¬ lt y (if lt a b then a else b) := by
+      split
+      · refine ⟨by simp, ?_⟩
+        intro y hy hya
+        simp only [List.mem_append, List.mem_singleton] at hy
+        rcases hy with hy | rfl
+        · exact hS y hy (htrans _ _ _ hya ‹lt a b›)
+        · exact hirr _ hya
+      · refine ⟨by simp [hb], ?_⟩
+        intro y hy
+        simp only [List.mem_append, List.mem_singleton] at hy
+        rcases hy with hy | rfl
+        · exact hS y hy
+        · assumption
+    have := ih _ (S ++ [a]) key.1 key.2
+    simpa [List.append_assoc] using this
+
+theorem foldl_select_facts {α : Type} (lt : α → α → Prop) [DecidableRel lt]
+    (hirr : ∀ a, ¬ lt a a) (htrans : ∀ a b c, lt a b → lt b c → lt a c) (l : List α) (b : α) :
+    l.foldl (fun b c => if lt c b then c else b) b ∈ b :: l ∧
+    ∀ y ∈ b :: l, ¬ lt y (l.foldl (fun b c => if lt c b then c else b) b) := by
+  have := foldl_select_inv lt hirr htrans l b [b] (by simp) (by simp [hirr]); simpa using this
+
 end Refine
 '''
 

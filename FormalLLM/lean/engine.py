@@ -369,6 +369,33 @@ open Lean Elab Tactic in
 elab "wit_search_core" : tactic => Refine.witSearch 4
 macro "wit_search" : tactic => `(tactic| lib_budget 400 wit_search_core)
 """
+#: a step of a loop over a prefix (issue #2, gpt-5.4 on Verina advanced_42, 2026-12-10): the invariant restates the
+#: specification on ``l.take i``. ``take (i + 1)`` becomes ``take i ++ [l[i]!]``, a value named as the minimum/maximum of a
+#: non-empty list becomes "a member below/above every member", pairwise/all/any over the appended ``zipIdx`` split into the
+#: old part and the new element, and grind closes each conjunct (``zipIdx`` members forward to members and indices). The
+#: discharger proves "this prefix is not empty" from the counter's bounds.
+PREFIX_GRIND = "grind [→ Refine.mem_zipIdx_facts, → Refine.exists_zipIdx_of_mem]"
+PREFIX_STEP = (
+    "(try intros); (try dsimp only at *); (try casesm* _ ∧ _); "
+    "(try simp (disch := first | omega | (simp only [Ne, ← List.length_eq_zero_iff, List.length_append, List.length_take, "
+    "List.length_singleton, List.length_cons, List.length_map, List.length_range]; omega) | simp_all) only "
+    "[Refine.take_succ_bang, Refine.min_get_pair, Refine.max_get_pair, Refine.eq_min_get_iff, Refine.eq_max_get_iff] at *); "
+    "(try simp only [List.zipIdx_append, List.pairwise_append, List.all_append, List.any_append, List.length_append, "
+    "List.length_take, List.length_singleton, List.zipIdx_singleton, List.mem_singleton, List.mem_append, List.all_cons, "
+    "List.all_nil, List.any_cons, List.any_nil, Bool.and_true, Bool.or_false, List.pairwise_singleton, List.all_eq_true, "
+    "List.any_eq_true, decide_eq_true_eq, Bool.and_eq_true, Bool.or_eq_true, Nat.zero_add, forall_eq_or_imp, forall_eq, "
+    "exists_eq_or_imp, exists_eq_left] at *); "
+    "(try simp (disch := omega) only [Nat.min_eq_left, Nat.min_eq_right] at *); "
+    "all_goals (repeat' apply And.intro); "
+    f"all_goals first | ({PREFIX_GRIND}) | (intros; (try casesm* _ ∧ _); {PREFIX_GRIND}) "
+    f"| (constructor <;> intros <;> (try casesm* _ ∧ _) <;> {PREFIX_GRIND}) "
+    f"| (split_ifs at * <;> (repeat' apply And.intro) <;> first | ({PREFIX_GRIND}) "
+    f"| (constructor <;> intros <;> (try casesm* _ ∧ _) <;> {PREFIX_GRIND})) "
+    f"| (refine List.Pairwise.imp ?_ (by assumption); intro a b hab; (try simp only [Nat.max_def] at *); "
+    f"(try split_ifs at *) <;> {PREFIX_GRIND}) "
+    f"| ((try simp only [Nat.max_def] at *); split_ifs at * <;> constructor <;> intros <;> (try casesm* _ ∧ _) <;> "
+    f"{PREFIX_GRIND})")
+
 CASCADE, DIAGNOSE = make_cascade()
 #: the library steps as named tactics, defined once. Spelling the 90-lemma library out in every alternative made the cascade
 #: ~28k characters, and parsing it took Lean ~17 s per macro (twice per certificate): a full run would take hours longer
@@ -901,6 +928,11 @@ class Derivation:
         start = (f"(try unfold {post} {pre} at *); (try simp only [{post}] at *); "
                  "(try simp only [Refine.string_toList_mk, Refine.string_length_mk] at *); ")
         tactics = []
+        # a loop step over a prefix, or a value named as a list's minimum/maximum (``PREFIX_STEP``, issue #2): quick
+        # (seconds), so it goes first
+        both = obligation.binders + " " + obligation.statement
+        if re.search(r"\.take \(\w+ \+ 1\)", both) or ".min?.get!" in both or ".max?.get!" in both:
+            tactics.append(start + PREFIX_STEP)
         # the same value written another way (gpt-5.4-mini, Verina 2026-11-13): ``max(l)`` is ``l.max?.get!``, the first of a
         # filter is ``(l.filter p)[0]!``, a search is a fold with ``||``; rewritten to the forms the tactics below are written
         # for (``foldl max (headD 0)``, ``find? … |>.getD``, ``any``), and the gates read the statement as rewritten
