@@ -1006,6 +1006,29 @@ class Derivation:
         if (re.search(r"\.take \(\w+ \+ 1\)", both) or ".min?.get!" in obligation.binders
                 or ".max?.get!" in obligation.binders):
             tactics.append(start + PREFIX_STEP)
+        # issue #9 (HumanEval): rounding half away from zero (``round_half_away``, he_099); a square root rounded to
+        # hundredths through ``Nat.sqrt ⌊40000 * A⌋₊`` (``round_sqrt_hundredths``, he_071: 0 ≤ A from the task's own
+        # definitions and the hypotheses); a prime divisor of n ≠ 1 as a witness (he_059: "no prime factor above q" on
+        # the loop exit, with q = 1, contradicts it)
+        both_text = obligation.binders + " " + obligation.statement
+        if re.search(r"⌊[^⌋]*\+ \(?1 / 2\)?⌋", obligation.statement):
+            tactics.append(f"(try unfold {post} at *); (try dsimp only); exact Refine.round_half_away _")
+        if "Nat.sqrt ⌊40000 *" in obligation.statement:
+            defs = [f for f in self._task_defs() if f not in self._recursive_defs()]
+            unfold_defs = f"(try unfold {' '.join(defs)}); " if defs else ""
+            tactics.append(f"(try unfold {post} at *); (try unfold {pre} at *); (repeat' apply And.intro) <;> intro _h <;> "
+                           "first | exact absurd _h ‹_› | (refine Refine.round_sqrt_hundredths _ ?_; " + unfold_defs +
+                           "(try dsimp only); (try push_neg at *); (try casesm* _ ∧ _); (try simp only [div_eq_mul_inv]); "
+                           "(repeat' apply mul_nonneg) <;> "
+                           "first | linarith | positivity)")
+        if "Nat.Prime" in both_text or "Nat.Prime" in self.task.prelude.split(f"def {post}", 1)[-1][:600]:
+            for v, typ in _binder_types(obligation.binders):
+                if typ.strip() == "Nat" and re.search(r"∣ \(?" + re.escape(v) + r"\b", both_text):
+                    tactics.append(start + "(try intros); (try casesm* _ ∧ _); "
+                                   f"obtain ⟨_p, _hp, _hpn⟩ := Nat.exists_prime_and_dvd (show {v} ≠ 1 by omega); "
+                                   "have := _hp.two_le; have := Nat.le_of_dvd (by omega) _hpn; "
+                                   "grind [Nat.dvd_iff_mod_eq_zero]")
+                    break
         # the head of a merge-sorted list (``sorted(l, key)[0]``): a member below every member
         # (``mergeSort_head_facts``, the comparison's transitivity and totality by grind; issue #2, advanced_71)
         for lst, cmp in _mergesort_heads(obligation.statement)[:2]:

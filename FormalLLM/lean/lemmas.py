@@ -2575,6 +2575,71 @@ theorem mergeSort_head_facts {α : Type} [Inhabited α] (le : α → α → Bool
     · simpa using htotal x x
     · exact List.rel_of_pairwise_cons hs hx'
 
+-- rounding half away from zero meets "nearest, ties away from zero" (he_099, issue #9)
+theorem round_half_away (q : ℚ) :
+    |q - (((if q ≥ 0 then ⌊q + 1 / 2⌋ else -⌊-q + 1 / 2⌋ : ℤ)) : ℚ)| < 1 / 2 ∨
+    (|q - (((if q ≥ 0 then ⌊q + 1 / 2⌋ else -⌊-q + 1 / 2⌋ : ℤ)) : ℚ)| = 1 / 2 ∧
+      |q| < |(((if q ≥ 0 then ⌊q + 1 / 2⌋ else -⌊-q + 1 / 2⌋ : ℤ)) : ℚ)|) := by
+  split_ifs with h
+  · have h1 := Int.floor_le (q + 1 / 2)
+    have h2 := Int.lt_floor_add_one (q + 1 / 2)
+    rcases lt_or_eq_of_le h1 with h3 | h3
+    · left; rw [abs_lt]; constructor <;> linarith
+    · right; constructor
+      · rw [abs_eq (by norm_num)]; right; linarith
+      · rw [abs_of_nonneg h, abs_of_nonneg (by linarith)]; linarith
+  · push_neg at h
+    have h1 := Int.floor_le (-q + 1 / 2)
+    have h2 := Int.lt_floor_add_one (-q + 1 / 2)
+    push_cast
+    rcases lt_or_eq_of_le h1 with h3 | h3
+    · left; rw [abs_lt]; constructor <;> linarith
+    · right; constructor
+      · rw [abs_eq (by norm_num)]; left; linarith
+      · rw [abs_of_neg h, abs_of_nonpos (by linarith)]; linarith
+-- the square root rounded to hundredths through the integer square root of ⌊40000·A⌋ (he_071, issue #9)
+theorem round_sqrt_hundredths (A : ℚ) (hA : 0 ≤ A) :
+    ((((Nat.sqrt ⌊40000 * A⌋₊ + 1) / 2 : ℕ) : ℚ) / 100) ≥ 0 ∧
+    (((((Nat.sqrt ⌊40000 * A⌋₊ + 1) / 2 : ℕ) : ℚ) / 100) * 100).den = 1 ∧
+    (((((Nat.sqrt ⌊40000 * A⌋₊ + 1) / 2 : ℕ) : ℚ) / 100) < 1 / 200 ∨
+      (((((Nat.sqrt ⌊40000 * A⌋₊ + 1) / 2 : ℕ) : ℚ) / 100) - 1 / 200) ^ 2 ≤ A) ∧
+    A ≤ (((((Nat.sqrt ⌊40000 * A⌋₊ + 1) / 2 : ℕ) : ℚ) / 100) + 1 / 200) ^ 2 := by
+  have hN0 : (0:ℚ) ≤ 40000 * A := by positivity
+  have hfl := Nat.floor_le hN0
+  have hfl2 := Nat.lt_floor_add_one (40000 * A)
+  generalize ⌊40000 * A⌋₊ = N at hfl hfl2 ⊢
+  have hs1 := Nat.sqrt_le' N
+  have hs2 := Nat.lt_succ_sqrt' N
+  generalize Nat.sqrt N = s at hs1 hs2 ⊢
+  have hk1 : 2 * ((s + 1) / 2) ≤ s + 1 := by omega
+  have hk2 : s ≤ 2 * ((s + 1) / 2) := by omega
+  generalize (s + 1) / 2 = k at hk1 hk2 ⊢
+  refine ⟨by positivity, ?_, ?_, ?_⟩
+  · rw [div_mul_cancel₀ _ (by norm_num)]; simp
+  · rcases Nat.eq_zero_or_pos k with rfl | hk
+    · left; norm_num
+    · right
+      have h1 : (2 * k - 1) ^ 2 ≤ N := (Nat.pow_le_pow_left (by omega) 2).trans hs1
+      have h1q : ((2 * k - 1 : ℕ) : ℚ) ^ 2 ≤ (N : ℚ) := by exact_mod_cast h1
+      have h2 : ((2 * k - 1 : ℕ) : ℚ) = 2 * (k : ℚ) - 1 := by rw [Nat.cast_sub (by omega)]; push_cast; ring
+      rw [h2] at h1q
+      have e : ((k:ℚ) / 100 - 1 / 200) ^ 2 = (2 * (k:ℚ) - 1) ^ 2 / 40000 := by ring
+      rw [e, div_le_iff₀ (by norm_num)]; linarith
+  · have h1 : (s + 1) ^ 2 ≤ (2 * k + 1) ^ 2 := Nat.pow_le_pow_left (by omega) 2
+    have h3 : N + 1 ≤ (s + 1) ^ 2 := by simpa [Nat.succ_eq_add_one] using hs2
+    have h4 : ((N : ℚ) + 1) ≤ (2 * (k : ℚ) + 1) ^ 2 := by exact_mod_cast h3.trans h1
+    have e : ((k:ℚ) / 100 + 1 / 200) ^ 2 = (2 * (k:ℚ) + 1) ^ 2 / 40000 := by ring
+    rw [e, le_div_iff₀ (by norm_num)]; linarith
+-- the least divisor ≥ 2 is prime; a number with no factor below d is ≥ d; factors of n / d divide n (he_025)
+theorem prime_of_least_divisor (d n : ℕ) (h2 : 2 ≤ d) (hd : d ∣ n)
+    (hmin : ∀ k, 2 ≤ k → k < d → ¬ k ∣ n) : Nat.Prime d := by
+  rw [Nat.prime_def_lt']
+  exact ⟨h2, fun m hm hmd hdvd => hmin m hm hmd (Nat.dvd_trans hdvd hd)⟩
+theorem ge_of_no_small_factor (m d : ℕ) (hm : 2 ≤ m) (h : ∀ k, 2 ≤ k → k < d → ¬ k ∣ m) : d ≤ m := by
+  by_contra hlt; exact h m hm (by omega) (dvd_refl m)
+theorem dvd_of_dvd_div' (k n d : ℕ) (hd : d ∣ n) (h : k ∣ n / d) : k ∣ n :=
+  Nat.dvd_trans h (Nat.div_dvd_of_dvd hd)
+
 end Refine
 '''
 
