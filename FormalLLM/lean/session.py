@@ -236,6 +236,12 @@ class LeanSession:
         """Start the warm spare REPL in the background (see ``STANDBY``)."""
         if not STANDBY or self._standby is not None:
             return
+        try:                                          # a spare REPL must not starve the machine (it holds ~3.6 GB)
+            import psutil
+            if psutil.virtual_memory().available / 2 ** 30 < float(os.environ.get("FORMALLLM_LEAN_STANDBY_MIN_GB", "5")):
+                return
+        except Exception:
+            pass
         box: dict = {}
 
         def work():
