@@ -84,6 +84,10 @@ DEFAULT_IMPORTS = ("import Mathlib.Data.Real.Basic\nimport Mathlib.Tactic.Linari
 #: ``FORMALLLM_LEAN_IMPORTS`` swaps in another header, e.g. ``import LeanEnv.Hammer`` with the hammer project as
 #: ``FORMALLLM_LEAN_PROJECT`` (Mathlib + Duper + lean-auto + Zipperposition, ``refine_hammer``)
 FULL_IMPORTS = os.environ.get("FORMALLLM_LEAN_IMPORTS", "import Mathlib")
+#: a second REPL kept warm (imports, then the lemma library's module) and swapped in on a restart: a timed-out command
+#: kills the REPL, and the fresh import took ~180 s warm, ~700 s with cold disk caches, plus ~50 s for the library
+#: (issue #1: one Verina task had 6 restarts). ``FORMALLLM_LEAN_STANDBY=0`` turns it off (it holds ~3.6 GB)
+STANDBY = os.environ.get("FORMALLLM_LEAN_STANDBY", "1") != "0"
 
 
 class LeanUnavailable(RuntimeError):
@@ -133,7 +137,11 @@ class LeanSession:
         self.env: Optional[int] = None
         self.startup_seconds = 0.0
         self.restarts = 0
+        self._standby: Optional[dict] = None
+        self._module_cmd: Optional[str] = None       # the command that imports the library module (for the standby)
+        self._module_lib: Optional[str] = None
         self._start()
+        self._spawn_standby()
 
     # --- process management ---------------------------------------------------------------------------------------
 
@@ -153,19 +161,20 @@ class LeanSession:
                 time.sleep(15 * (attempt + 1))
         raise LeanUnavailable(f"the Lean REPL did not finish importing ({attempts} attempts)")
 
-    def _exchange(self, message: dict, timeout: float):
+    def _exchange(self, message: dict, timeout: float, process: Optional[subprocess.Popen] = None):
         """Send one JSON command and read one JSON reply; ``None`` if nothing came back in ``timeout`` seconds."""
         box = {}
+        process = process or self.process
 
         def work():
             try:
                 # raw UTF-8, not \uXXXX escapes: the REPL's JSON reader turns a surrogate pair (any character outside the
                 # basic plane, e.g. an emoji) into two invalid characters
-                self.process.stdin.write(json.dumps(message, ensure_ascii=False) + "\n\n")
-                self.process.stdin.flush()
+                process.stdin.write(json.dumps(message, ensure_ascii=False) + "\n\n")
+                process.stdin.flush()
                 text = ""
                 while True:
-                    line = self.process.stdout.readline()
+                    line = process.stdout.readline()
                     if not line:
                         box["error"] = "the Lean REPL ended"
                         return
@@ -182,6 +191,10 @@ class LeanSession:
 
     def close(self):
         process, self.process = self.process, None
+        self._kill(process)
+
+    @staticmethod
+    def _kill(process: Optional[subprocess.Popen]):
         if process is None:
             return
         try:                                   # the REPL runs as a grandchild (lake -> lake -> repl): remember the whole tree
@@ -204,7 +217,56 @@ class LeanSession:
     def restart(self):
         self.close()
         self.restarts += 1
+        standby, self._standby = self._standby, None
+        if standby is not None:
+            standby["thread"].join(self.startup_timeout)
+            process = standby.get("process")
+            if standby.get("env") is not None and process is not None and process.poll() is None:
+                self.process, self.env = process, standby["env"]
+                if standby.get("module_env") is not None:
+                    self.__dict__.setdefault("_libraries", {})[(hash(standby["module_lib"]), self.restarts)] = \
+                        standby["module_env"]
+                self._spawn_standby()
+                return
+            self._kill(process)
         self._start()
+        self._spawn_standby()
+
+    def _spawn_standby(self):
+        """Start the warm spare REPL in the background (see ``STANDBY``)."""
+        if not STANDBY or self._standby is not None:
+            return
+        box: dict = {}
+
+        def work():
+            try:
+                process = Toolchain().spawn_repl()
+                box["process"] = process
+                if box.get("cancel"):                 # closed while spawning (``_close_standby``)
+                    self._kill(process)
+                    return
+                reply = self._exchange({"cmd": self.imports}, self.startup_timeout, process)
+                if reply is None:
+                    return
+                command, library = self._module_cmd, self._module_lib
+                if command:
+                    loaded = self._exchange({"cmd": command, "env": None}, self.startup_timeout, process)
+                    if loaded is not None and not any(m.get("severity") == "error"
+                                                      for m in loaded.get("messages", [])):
+                        box["module_env"], box["module_lib"] = loaded.get("env"), library
+                box["env"] = reply["env"]
+            except Exception:
+                pass
+        box["thread"] = threading.Thread(target=work, daemon=True)
+        box["thread"].start()
+        self._standby = box
+
+    def _close_standby(self):
+        standby, self._standby = self._standby, None
+        if standby is not None:
+            standby["cancel"] = True
+            standby["thread"].join(1)
+            self._kill(standby.get("process"))
 
     def memory_gb(self) -> float:
         """Resident memory of the REPL and its children. It only grows: every task's environment stays in the REPL."""
@@ -230,6 +292,7 @@ class LeanSession:
 
     def __exit__(self, *exc):
         self.close()
+        self._close_standby()
 
     # --- commands -------------------------------------------------------------------------------------------------
 
@@ -276,8 +339,16 @@ class LeanSession:
             return None
         if module is None:
             return None
-        reply, env = self._run(f"{self.imports}\nimport {module}", timeout, None)
-        return None if reply.errors or reply.timed_out else env
+        command = f"{self.imports}\nimport {module}"
+        reply, env = self._run(command, timeout, None)
+        if reply.errors or reply.timed_out:
+            return None
+        if self._module_cmd != command:
+            # the standby loads the module too; one started before the module was known is replaced
+            self._module_cmd, self._module_lib = command, library
+            self._close_standby()
+            self._spawn_standby()
+        return env
 
     def _run(self, command: str, timeout: Optional[float], env: Optional[int]):
         started = time.time()

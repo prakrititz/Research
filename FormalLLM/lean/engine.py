@@ -123,6 +123,50 @@ def _balanced(text: str, start: int) -> int:
     return len(text)
 
 
+def _atom_after(text: str, k: int) -> Tuple[str, int]:
+    """The term starting at ``text[k]`` (after spaces): a parenthesised group, or a name with ``.field``/``[i]!`` parts."""
+    while k < len(text) and text[k] == " ":
+        k += 1
+    if k < len(text) and text[k] == "(":
+        end = _balanced(text, k)
+    else:
+        m = re.match(r"[\w.']+(?:\[[^\[\]]*\]!?)*", text[k:])
+        end = k + (m.end() if m else 0)
+    return text[k:end], end
+
+
+def _atom_before(text: str, end: int) -> str:
+    """The term ending just before ``text[end]``: a parenthesised group or a dotted name."""
+    if end > 0 and text[end - 1] == ")":
+        depth, k = 0, end - 1
+        while k >= 0:
+            depth += {")": 1, "(": -1}.get(text[k], 0)
+            if depth == 0:
+                return text[k:end]
+            k -= 1
+        return ""
+    m = re.search(r"[\w.']+$", text[:end])
+    return m.group(0) if m else ""
+
+
+def _fold_extrema(statement: str) -> List[Tuple[str, str, str]]:
+    """The ``(min|max, seed, list)`` of each ``List.foldl min|max SEED L`` or ``L.foldl min|max SEED`` in the statement."""
+    found = []
+    for m in re.finditer(r"List\.foldl (min|max) ", statement):
+        seed, k = _atom_after(statement, m.end())
+        lst, _ = _atom_after(statement, k)
+        if seed and lst:
+            found.append((m.group(1), seed, lst))
+    for m in re.finditer(r"\.foldl (min|max) ", statement):
+        if statement[max(0, m.start() - 4):m.start()] == "List":
+            continue
+        lst = _atom_before(statement, m.start())
+        seed, _ = _atom_after(statement, m.end())
+        if seed and lst:
+            found.append((m.group(1), seed, lst))
+    return list(dict.fromkeys(found))
+
+
 def _mergesort_heads(statement: str) -> List[Tuple[str, str]]:
     """The ``(L, F)`` of each ``(L.mergeSort (F))[0]!`` in the statement: L an identifier or a parenthesised group."""
     found = []
@@ -907,6 +951,10 @@ class Derivation:
         reply = self.lean.run(source, timeout=timeout or self.timeout, env=env)
         self.lean_seconds += time.time() - started
         self._account(self._phase, started)
+        if reply.timed_out:
+            # a wall-clock timeout kills the REPL: the restart and the library/environment reload come on top (issue #1)
+            self.timing["timeout_" + self._phase] += time.time() - started
+            self.counts["timeout_" + self._phase] += 1
         return reply
 
     def _witness_tactic(self, obligation: Obligation) -> Optional[str]:
@@ -969,6 +1017,24 @@ class Derivation:
                            f"generalize ({lst}.mergeSort ({cmp}))[0]! = r at hms ⊢; "
                            "simp only [decide_eq_true_eq] at hms; obtain ⟨hms1, hms2⟩ := hms; "
                            "(repeat' apply And.intro) <;> (try intros) <;> first | assumption | grind")
+        # the minimum/maximum folded from any seed (``foldl min nums[0]! L``): it is the seed or a member of L, and bounds
+        # the seed and every member (``foldl_min_facts``); the fold generalised, each conjunct by grind or by witnesses
+        # (the seed's own witness: he_114, the one-element subarray; issue #2)
+        for op, seed, lst in [f for f in _fold_extrema(obligation.statement)
+                              if not (f[0] == "max" and (f[1] == "0" or "headD" in f[1]))][:2]:
+            mem = "simp only [List.mem_flatMap, List.mem_map, List.mem_range, List.mem_filter, List.mem_cons] at *"
+            tactics.append(start + "(try intros); (try dsimp only at *); "
+                           f"have hff := Refine.foldl_{op}_facts {lst} {seed}; "
+                           f"generalize List.foldl {op} {seed} {lst} = r at hff ⊢; "
+                           "obtain ⟨hff1, hff2, hff3⟩ := hff; (repeat' apply And.intro) <;> (try intros) <;> "
+                           # (grind last: on a flatMap it spent the whole heartbeat budget before the witnesses, he_114)
+                           "first | (refine hff3 _ ?_; " + mem + "; wit_search) | "
+                           "(rcases hff1 with hff1 | hff1 <;> (try subst hff1) <;> (try " + mem + ") <;> "
+                           "(try casesm* ∃ _, _, _ ∧ _) <;> (try subst_vars) <;> first | "
+                           # the seed ``l[0]!`` of a non-empty list: its witness (the one-element slice) shows once l
+                           # is ``hd :: tl`` (split first: a failing ``wit_search`` spends the heartbeats of the rest)
+                           "(obtain ⟨_hd, _tl, rfl⟩ := List.exists_cons_of_ne_nil ‹_ ≠ []›; "
+                           "first | wit_search | (refine ⟨1, ?_, 0, ?_, ?_⟩ <;> simp)) | wit_search) | grind")
         # the same value written another way (gpt-5.4-mini, Verina 2026-11-13): ``max(l)`` is ``l.max?.get!``, the first of a
         # filter is ``(l.filter p)[0]!``, a search is a fold with ``||``; rewritten to the forms the tactics below are written
         # for (``foldl max (headD 0)``, ``find? … |>.getD``, ``any``), and the gates read the statement as rewritten
