@@ -1051,6 +1051,37 @@ class Derivation:
                                "(List.all_eq_true.mp ‹_› p hp) | simpa using List.all_eq_true.mp ‹_› p hp) (by assumption) "
                                "(by assumption), ?_, ?_⟩ <;> simp_all")
                 break
+        # one step of a divide-out loop (``x % p = 0`` in the hypotheses, ``x / p`` in the goal) over the task's own
+        # recursive divide-out function ``f n p``: p > 1 (a member of a list of primes), x = p * q, x / p = q, and
+        # f (p * q) p = f q p from f's defining equation (issue #8, GPT-5.4's advanced_10 inner-loop step)
+        step = next((m for m in re.finditer(r"\((\w+) : (\w+) % (.+?) = 0\)", obligation.binders)
+                     if f"{m.group(2)} / {m.group(3)}" in obligation.statement), None)
+        if step is not None:
+            hyp, x, p = step.groups()
+            heads = re.finditer(r"(?m)^def\s+([A-Za-z_][\w']*)\s*\((\w+)\s*:\s*Nat\)\s*\((\w+)\s*:\s*Nat\)\s*:\s*Nat",
+                                self.task.prelude)
+            for m in heads:
+                f = m.group(1)
+                if f not in self._recursive_defs():
+                    continue
+                tactics.append(
+                    f"(try unfold {post} at *); (try unfold {pre} at *); (try intros); (try casesm* _ ∧ _)\n  "
+                    f"have hdo1 : ∀ n p, p > 1 → n > 0 → n % p = 0 → {f} n p = {f} (n / p) p := by "
+                    f"intro n p a b c; rw [{f}]; simp [a, b, c]\n  "
+                    "(try simp only [List.all_eq_true, decide_eq_true_eq] at *)\n  "
+                    f"have _hp1 : 1 < {p} := by first | assumption | omega | exact Nat.Prime.one_lt (by first | "
+                    "assumption | exact ‹∀ _ ∈ _, Nat.Prime _› _ (Refine.getElem_bang_mem _ _ (by omega)) | simp_all)\n  "
+                    f"generalize {p} = _p at *\n  "
+                    f"obtain ⟨_q, rfl⟩ := Nat.dvd_of_mod_eq_zero {hyp}\n  "
+                    "rcases Nat.eq_zero_or_pos _q with _hq0 | _hq0\n  "
+                    "· subst_vars; simp_all\n  "
+                    "have _e := hdo1 (_p * _q) _p _hp1 (Nat.mul_pos (by omega) _hq0) (by simp)\n  "
+                    "simp only [Nat.mul_div_cancel_left _q (show 0 < _p by omega)] at *\n  "
+                    "(repeat' apply And.intro) <;> first | omega | (subst_vars; ring1) | "
+                    f"(rw [← _e]; convert ‹{f} (_p * _q) _p = _› using 2 <;> ring1) | "
+                    f"(rw [← _e]; convert (‹_ = {f} (_p * _q) _p›).symm using 2 <;> ring1) | "
+                    "(have := Nat.mul_le_mul_right _q (show 2 ≤ _p by omega); omega) | grind")
+                break
         # the head of a merge-sorted list (``sorted(l, key)[0]``): a member below every member
         # (``mergeSort_head_facts``, the comparison's transitivity and totality by grind; issue #2, advanced_71)
         for lst, cmp in _mergesort_heads(obligation.statement)[:2]:
