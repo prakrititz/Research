@@ -1029,6 +1029,28 @@ class Derivation:
                                    "have := _hp.two_le; have := Nat.le_of_dvd (by omega) _hpn; "
                                    "grind [Nat.dvd_iff_mod_eq_zero]")
                     break
+        # n as the product of its prime powers ``p ^ padicValNat p n`` when the task's own divide-out function ``f n p``
+        # (divide by p while p ∣ n), folded over distinct primes, leaves 1 (``divide_out_fold``; its two equations proved
+        # for f by unfolding it; Verina advanced_10, issue #8)
+        if "padicValNat" in obligation.statement:
+            heads = re.finditer(r"(?m)^def\s+([A-Za-z_][\w']*)\s*\((\w+)\s*:\s*Nat\)\s*\((\w+)\s*:\s*Nat\)\s*:\s*Nat",
+                                self.task.prelude)
+            for m in heads:
+                f = m.group(1)
+                if f not in self._recursive_defs():
+                    continue
+                plain = [g for g in self._task_defs() if g not in self._recursive_defs()]
+                unfold_plain = f"(try unfold {' '.join(plain)} at *); " if plain else ""
+                tactics.append(f"(try unfold {post} {pre} at *); {unfold_plain}(try casesm* _ ∧ _); "
+                               f"have hdo1 : ∀ n p, p > 1 → n > 0 → n % p = 0 → {f} n p = {f} (n / p) p := by "
+                               f"intro n p a b c; rw [{f}]; simp [a, b, c]\n  "
+                               f"have hdo2 : ∀ n p, p > 1 → n > 0 → ¬ n % p = 0 → {f} n p = n := by "
+                               f"intro n p a b c; rw [{f}]; simp [a, b, c]\n  "
+                               f"have hmain := Refine.divide_out_fold {f} hdo1 hdo2\n  "
+                               "refine ⟨hmain _ _ (by assumption) (fun p hp => by first | exact of_decide_eq_true "
+                               "(List.all_eq_true.mp ‹_› p hp) | simpa using List.all_eq_true.mp ‹_› p hp) (by assumption) "
+                               "(by assumption), ?_, ?_⟩ <;> simp_all")
+                break
         # the head of a merge-sorted list (``sorted(l, key)[0]``): a member below every member
         # (``mergeSort_head_facts``, the comparison's transitivity and totality by grind; issue #2, advanced_71)
         for lst, cmp in _mergesort_heads(obligation.statement)[:2]:

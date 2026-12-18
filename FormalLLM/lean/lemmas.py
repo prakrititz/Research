@@ -2640,6 +2640,75 @@ theorem ge_of_no_small_factor (m d : ℕ) (hm : 2 ≤ m) (h : ∀ k, 2 ≤ k →
 theorem dvd_of_dvd_div' (k n d : ℕ) (hd : d ∣ n) (h : k ∣ n / d) : k ∣ n :=
   Nat.dvd_trans h (Nat.div_dvd_of_dvd hd)
 
+-- dividing out a prime p while p ∣ n leaves n / p ^ v_p(n); folding it over distinct primes down to 1 shows n is the
+-- product of their powers (Verina advanced_10; stated for any function with the divide-out equations, issue #8)
+theorem divide_out_eq (f : ℕ → ℕ → ℕ)
+    (h1 : ∀ n p, p > 1 → n > 0 → n % p = 0 → f n p = f (n / p) p)
+    (h2 : ∀ n p, p > 1 → n > 0 → ¬ n % p = 0 → f n p = n) :
+    ∀ (p : ℕ), p.Prime → ∀ (n : ℕ), 0 < n → f n p = n / p ^ (padicValNat p n) := by
+  intro p hp n
+  induction n using Nat.strong_induction_on with
+  | _ n ih =>
+    intro hn
+    have hp1 : p > 1 := hp.one_lt
+    haveI := Fact.mk hp
+    by_cases hd : n % p = 0
+    · rw [h1 n p hp1 hn hd]
+      have hdv : p ∣ n := Nat.dvd_of_mod_eq_zero hd
+      have hlt : n / p < n := Nat.div_lt_self hn hp1
+      have hpos : 0 < n / p := Nat.div_pos (Nat.le_of_dvd hn hdv) (by omega)
+      rw [ih (n / p) hlt hpos]
+      have hv : padicValNat p n = padicValNat p (n / p) + 1 := by
+        have e : n = p * (n / p) := (Nat.mul_div_cancel' hdv).symm
+        conv_lhs => rw [e]
+        rw [padicValNat.mul (by omega) (by omega), padicValNat_self]; omega
+      rw [hv, pow_succ', Nat.div_div_eq_div_mul]
+    · rw [h2 n p hp1 hn hd]
+      have : padicValNat p n = 0 := padicValNat.eq_zero_of_not_dvd (by
+        intro h; exact hd (Nat.mod_eq_zero_of_dvd h))
+      simp [this]
+theorem foldl_mul_pow_start (l : List (ℕ × ℕ)) (a : ℕ) :
+    l.foldl (fun acc (x : ℕ × ℕ) => acc * x.1 ^ x.2) a = a * l.foldl (fun acc (x : ℕ × ℕ) => acc * x.1 ^ x.2) 1 := by
+  induction l generalizing a with
+  | nil => simp
+  | cons x t ih => simp only [List.foldl_cons]; rw [ih (a * x.1 ^ x.2), ih (1 * x.1 ^ x.2)]; ring
+theorem divide_out_fold (f : ℕ → ℕ → ℕ)
+    (h1 : ∀ n p, p > 1 → n > 0 → n % p = 0 → f n p = f (n / p) p)
+    (h2 : ∀ n p, p > 1 → n > 0 → ¬ n % p = 0 → f n p = n) :
+    ∀ (ps : List ℕ) (n : ℕ), 0 < n → (∀ p ∈ ps, p.Prime) → ps.Nodup → ps.foldl f n = 1 →
+      n = (ps.map (fun p => (p, padicValNat p n))).foldl (fun acc (x : ℕ × ℕ) => acc * x.1 ^ x.2) 1 := by
+  intro ps
+  induction ps with
+  | nil => intro n hn _ _ h; simp at h ⊢; exact h
+  | cons p qs ih =>
+    intro n hn hprime hnd h
+    have hp : p.Prime := hprime p List.mem_cons_self
+    have hqs : ∀ q ∈ qs, q.Prime := fun q hq => hprime q (List.mem_cons_of_mem p hq)
+    have hnd' := List.nodup_cons.mp hnd
+    haveI := Fact.mk hp
+    have hdiv : p ^ padicValNat p n * f n p = n := by
+      rw [divide_out_eq f h1 h2 p hp n hn]; exact Nat.mul_div_cancel' pow_padicValNat_dvd
+    have hn' : 0 < f n p := by
+      rcases Nat.eq_zero_or_pos (f n p) with h0 | h0
+      · rw [h0] at hdiv; omega
+      · exact h0
+    have hfold : qs.foldl f (f n p) = 1 := by simpa [List.foldl_cons] using h
+    have hh := ih (f n p) hn' hqs hnd'.2 hfold
+    have hval : ∀ q ∈ qs, padicValNat q (f n p) = padicValNat q n := by
+      intro q hq
+      haveI := Fact.mk (hqs q hq)
+      have hqp : q ≠ p := fun e => hnd'.1 (e ▸ hq)
+      have : padicValNat q n = padicValNat q (p ^ padicValNat p n) + padicValNat q (f n p) := by
+        conv_lhs => rw [← hdiv]
+        exact padicValNat.mul (pow_ne_zero _ hp.ne_zero) (by omega)
+      rw [this, padicValNat.pow p (padicValNat p n), padicValNat_primes hqp]; simp
+    have hmap : (qs.map (fun q => (q, padicValNat q n))) = (qs.map (fun q => (q, padicValNat q (f n p)))) :=
+      List.map_congr_left (fun q hq => by rw [hval q hq])
+    simp only [List.map_cons, List.foldl_cons]
+    rw [hmap, foldl_mul_pow_start, ← hh]
+    simp only [one_mul]
+    exact hdiv.symm
+
 end Refine
 '''
 
