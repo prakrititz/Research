@@ -961,10 +961,11 @@ class Derivation:
             # a wall-clock timeout kills the REPL: the restart and the library/environment reload come on top (issue #1)
             self.timing["timeout_" + self._phase] += time.time() - started
             self.counts["timeout_" + self._phase] += 1
-        elif getattr(self.lean, "memory_gb", lambda: 0.0)() > TASK_MAX_GB:
+        elif getattr(self.lean, "memory_gb", lambda: 0.0)() > max(TASK_MAX_GB, getattr(self.lean, "base_gb", 0.0) + 4):
             # the REPL only grows; one command (grind, decide on a large term) can take it far past the between-task
             # recycle limit (2026-12-18: 13 GB inside Verina advanced_30, 0.6 GB left free): restart it now, the task's
-            # environment is reloaded on the next command
+            # environment is reloaded on the next command. Relative to the REPL's size with the library loaded (9.6 GB
+            # on 2026-12-19): a fixed 10 GB restarted it after every command (advanced_52's replay: 42 restarts, 5.7 h)
             self.lean.restart()
             self.counts["memory_restarts"] += 1
         return reply

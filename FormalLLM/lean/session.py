@@ -137,6 +137,7 @@ class LeanSession:
         self.env: Optional[int] = None
         self.startup_seconds = 0.0
         self.restarts = 0
+        self.base_gb = 0.0                           # memory with the library loaded (``library_env``)
         self._standby: Optional[dict] = None
         self._module_cmd: Optional[str] = None       # the command that imports the library module (for the standby)
         self._module_lib: Optional[str] = None
@@ -287,7 +288,8 @@ class LeanSession:
         """Restart the REPL when it holds more than ``limit_gb`` (default ``FORMALLLM_LEAN_MAX_GB``, 6 GB; a fresh REPL with
         Mathlib holds about 3.6 GB). Call between tasks: a long run otherwise starves the machine and later tasks time out
         (found 2026-10-26: two REPLs at 5.5 and 4.1 GB after ~100 tasks each, 2.8 GB left free)."""
-        limit = limit_gb if limit_gb is not None else float(os.environ.get("FORMALLLM_LEAN_MAX_GB", "6"))
+        limit = limit_gb if limit_gb is not None else max(float(os.environ.get("FORMALLLM_LEAN_MAX_GB", "6")),
+                                                          self.base_gb + 2)    # the library alone: 9.6 GB (12-19)
         if self.process is not None and self.memory_gb() > limit:
             self.restart()
             return True
@@ -330,6 +332,8 @@ class LeanSession:
             if env is None:
                 return None
             cache[key] = env
+            # what the REPL holds with the library loaded: the engine restarts it mid-task only well above this
+            self.base_gb = self.memory_gb()
         return cache[key]
 
     def _library_from_module(self, library: str, timeout: float) -> Optional[int]:
