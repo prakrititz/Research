@@ -1131,6 +1131,42 @@ class Derivation:
                 "(repeat' apply And.intro) <;> (try split) <;> first | exact hf1 | simpa using hf2 _ (by omega) | "
                 "((obtain rfl : _m = 0 := by omega); simp_all; first | omega | (have := ‹∀ x, _ ≤ x› 0; omega)) | "
                 "simp_all | grind")
+        # a loop step that appends to a list fed to the task's own recursive "map then concatenate" function f
+        # (``decodeRLE``: ``| (c, n) :: tail => ... ++ f tail``): f (xs ++ ys) = f xs ++ f ys by induction, the prefix
+        # ``take (i + 1)`` by one element, and the "adjacent members differ" invariant at the new last position from the
+        # step's case condition (GPT-5.4, Verina advanced_67, 2026-12-18)
+        for m in re.finditer(r"(?m)^def\s+([A-Za-z_][\w']*)\s*\((\w+)\s*:\s*List (?:\([^)]*\)|\w+)\)\s*:\s*(?:String|List [^:]+?)\s*:=",
+                             self.task.prelude):
+            f = m.group(1)
+            body = self.task.prelude[m.end():].split("\ndef ", 1)[0]
+            if f not in self._recursive_defs() or not re.search(rf"\+\+ \(?{re.escape(f)} \w+", body):
+                continue
+            target = re.search(rf"{re.escape(f)} \((\w+) \+\+ \[", obligation.statement)
+            if target is None:
+                continue
+            xs = target.group(1)
+            tactics.append(
+                "have str_mk_append : ∀ (a b : List Char), String.mk (a ++ b) = String.mk a ++ String.mk b := by\n    "
+                "intro a b; apply String.ext; rw [String.toList_append]; simp only [Refine.string_toList_mk]\n  "
+                f"have f_append : ∀ xs ys, {f} (xs ++ ys) = {f} xs ++ {f} ys := by\n    "
+                "intro xs ys; induction xs with\n    "
+                f"| nil => simp [{f}]\n    "
+                f"| cons p t ih => simp only [List.cons_append, {f}, ih]; first | rw [String.append_assoc] | "
+                "simp [List.append_assoc]\n  "
+                f"(try unfold {post} at *); (try unfold {pre} at *); (try intros); (try casesm* _ ∧ _)\n  "
+                "(repeat' apply And.intro) <;> (try intros) <;> first\n    | omega\n    "
+                f"| (rw [f_append, ‹{f} _ = _›, Refine.take_succ_bang _ _ (by omega), str_mk_append]; simp [{f}])\n    "
+                "| (simp only [List.mem_append, List.mem_singleton] at *; grind)\n    "
+                "| (simp only [List.length_append, List.length_singleton] at *\n       "
+                "rename_i j hj\n       "
+                f"rcases Nat.lt_or_ge (j + 1) {xs}.length with h' | h'\n       "
+                "· rw [Refine.getElem_bang_append_lt _ _ _ (by omega), Refine.getElem_bang_append_lt _ _ _ h']; grind\n       "
+                f"· have hj' : j + 1 = {xs}.length := by omega\n         "
+                "rw [Refine.getElem_bang_append_lt _ _ _ (by omega), hj', Refine.getElem_bang_append_length]\n         "
+                "simp only [List.getElem!_cons_zero]; rcases ‹_ ∨ _› with h | h\n         "
+                "· omega\n         "
+                f"· rwa [show j = {xs}.length - 1 by omega])")
+            break
         # the head of a merge-sorted list (``sorted(l, key)[0]``): a member below every member
         # (``mergeSort_head_facts``, the comparison's transitivity and totality by grind; issue #2, advanced_71)
         for lst, cmp in _mergesort_heads(obligation.statement)[:2]:
