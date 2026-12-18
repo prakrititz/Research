@@ -1168,6 +1168,33 @@ class Derivation:
                 "· omega\n         "
                 f"· rwa [show j = {xs}.length - 1 by omega])")
             break
+        # "add s[i] to acc unless it is there" (dedup keeping the first occurrence): the prefix grows by s[i], counts stay
+        # 1, and the order by first occurrence in s is kept, as s[i] is not in s.take i (GPT-5.4, Verina basic_89)
+        new = re.search(r"¬ ?\(?(\w+)\[(\w+)\]! ∈ (\w+)\)?", obligation.binders)
+        if new and f"{new.group(3)} ++ [{new.group(1)}[{new.group(2)}]!]" in obligation.statement:
+            s_, i_, acc = new.groups()
+            tactics.append(
+                f"(try unfold {post} at *); (try unfold {pre} at *); (try intros); (try casesm* _ ∧ _)\n  "
+                "simp only [List.all_eq_true, decide_eq_true_eq] at *\n  "
+                f"have htake : {s_}.take ({i_} + 1) = {s_}.take {i_} ++ [{s_}[{i_}]!] := Refine.take_succ_bang {s_} {i_} (by omega)\n  "
+                f"have hsi : {s_}[{i_}]? = some {s_}[{i_}]! := by rw [getElem!_pos {s_} {i_} (by omega)]; "
+                "exact List.getElem?_eq_getElem (by omega)\n  "
+                f"have hxs : {s_}[{i_}]! ∉ {s_}.take {i_} := fun h => ‹¬ _ ∈ {acc}› (‹∀ x ∈ {s_}.take {i_}, x ∈ {acc}› _ h)\n  "
+                f"generalize {s_}[{i_}]! = _x at *\n  "
+                "rw [htake]\n  "
+                "(repeat' apply And.intro) <;> first\n    | omega\n    "
+                "| (intro a ha; simp only [List.mem_append, List.mem_singleton] at ha ⊢; rcases ha with ha | ha <;> simp_all <;> done)\n    "
+                "| (intro a ha; rw [List.count_append]; simp only [List.mem_append, List.mem_singleton] at ha\n       "
+                "rcases ha with ha | rfl\n       "
+                f"· have hne : a ≠ _x := fun e => ‹¬ _ ∈ {acc}› (e ▸ ha)\n         "
+                f"simp [List.count_singleton, hne, Ne.symm hne, ‹∀ x ∈ {acc}, List.count x {acc} = 1› a ha]\n       "
+                f"· rw [List.count_eq_zero_of_not_mem ‹¬ _ ∈ {acc}›]; simp)\n    "
+                "| (rw [List.pairwise_append]; refine ⟨?_, List.pairwise_singleton _ _, ?_⟩\n       "
+                f"· refine List.Pairwise.imp_of_mem ?_ ‹List.Pairwise _ {acc}›\n         "
+                "intro a b ha hb h hlt; apply h; rwa [List.idxOf_append_of_mem ha, List.idxOf_append_of_mem hb] at hlt\n       "
+                "· intro a ha b hb _; rw [List.mem_singleton] at hb; subst hb\n         "
+                f"have := Refine.idxOf_take_lt_int {s_} {i_} a (‹∀ x ∈ {acc}, x ∈ {s_}.take {i_}› a ha)\n         "
+                f"have := Refine.idxOf_ge_of_not_mem_take_int {s_} {i_} _ hsi hxs; omega)")
         # the head of a merge-sorted list (``sorted(l, key)[0]``): a member below every member
         # (``mergeSort_head_facts``, the comparison's transitivity and totality by grind; issue #2, advanced_71)
         for lst, cmp in _mergesort_heads(obligation.statement)[:2]:
