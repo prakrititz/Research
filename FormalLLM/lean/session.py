@@ -238,7 +238,7 @@ class LeanSession:
             return
         try:                                          # a spare REPL must not starve the machine (it holds ~3.6 GB)
             import psutil
-            if psutil.virtual_memory().available / 2 ** 30 < float(os.environ.get("FORMALLLM_LEAN_STANDBY_MIN_GB", "5")):
+            if psutil.virtual_memory().available / 2 ** 30 < float(os.environ.get("FORMALLLM_LEAN_STANDBY_MIN_GB", "12")):
                 return
         except Exception:
             pass
