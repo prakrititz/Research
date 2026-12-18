@@ -68,6 +68,24 @@ def with_bound(tactic: str, bound: Optional[Tuple[str, str]]) -> str:
     return f"first | (have hEq : {var} = ({expr}) := (by omega); subst hEq; {tactic}) | ({tactic})"
 
 
+def unique_let_recs(binders: str, statement: str) -> Tuple[str, str]:
+    """A theorem may not declare two ``let rec`` helpers of the same name (``t.f has already been declared``): every
+    later declaration of a name, with its uses up to the next declaration of that name, is renamed ``f_lr1``, ``f_lr2``...
+    (GPT-5.4, Verina advanced_62, 2026-12-18: a bind's value and the next step both wrote ``let rec ml``, and six steps
+    were refused as not type-checking)."""
+    sep = "\u2063\u2063"
+    text = binders + sep + statement
+    names = re.findall(r"\blet rec ([A-Za-z_][\w']*)", text)
+    for name in dict.fromkeys(n for n in names if names.count(n) > 1):
+        starts = [m.start() for m in re.finditer(r"\blet rec " + re.escape(name) + r"(?![\w'])", text)]
+        use = re.compile(r"(?<![\w.'])" + re.escape(name) + r"(?![\w'])")
+        for k in range(len(starts) - 1, 0, -1):
+            end = starts[k + 1] if k + 1 < len(starts) else len(text)
+            text = text[:starts[k]] + use.sub(f"{name}_lr{k}", text[starts[k]:end]) + text[end:]
+    binders, statement = text.split(sep, 1)
+    return binders, statement
+
+
 @dataclass(frozen=True)
 class Obligation:
     """A statement Lean must accept. With ``body`` it is checked by elaboration (``example … : statement := body``);
@@ -78,6 +96,12 @@ class Obligation:
     statement: str
     body: Optional[str] = None
     bound: Optional[Tuple[str, str]] = None              # (variable, bound) for a loop exit, see ``with_bound``
+
+    def __post_init__(self):
+        if "let rec" in self.binders or "let rec" in self.statement:
+            binders, statement = unique_let_recs(self.binders, self.statement)
+            object.__setattr__(self, "binders", binders)
+            object.__setattr__(self, "statement", statement)
 
     def source(self, name: str, tactic: str) -> str:
         if self.body is not None:
