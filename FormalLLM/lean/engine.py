@@ -1054,10 +1054,14 @@ class Derivation:
         # one step of a divide-out loop (``x % p = 0`` in the hypotheses, ``x / p`` in the goal) over the task's own
         # recursive divide-out function ``f n p``: p > 1 (a member of a list of primes), x = p * q, x / p = q, and
         # f (p * q) p = f q p from f's defining equation (issue #8, GPT-5.4's advanced_10 inner-loop step)
+        def _quotient_names(x, p):    # binders ``(h : y = x / p)`` naming the quotient
+            return [h for h in re.findall(r"\((\w+) : \w+ = " + re.escape(f"{x} / {p}") + r"\)", obligation.binders)]
         step = next((m for m in re.finditer(r"\((\w+) : (\w+) % (.+?) = 0\)", obligation.binders)
-                     if f"{m.group(2)} / {m.group(3)}" in obligation.statement), None)
+                     if f"{m.group(2)} / {m.group(3)}" in obligation.statement
+                     or _quotient_names(m.group(2), m.group(3))), None)
         if step is not None:
             hyp, x, p = step.groups()
+            substs = "".join(f"subst {h}; " for h in _quotient_names(x, p))
             heads = re.finditer(r"(?m)^def\s+([A-Za-z_][\w']*)\s*\((\w+)\s*:\s*Nat\)\s*\((\w+)\s*:\s*Nat\)\s*:\s*Nat",
                                 self.task.prelude)
             for m in heads:
@@ -1065,7 +1069,7 @@ class Derivation:
                 if f not in self._recursive_defs():
                     continue
                 tactics.append(
-                    f"(try unfold {post} at *); (try unfold {pre} at *); (try intros); (try casesm* _ ∧ _)\n  "
+                    f"{substs}(try unfold {post} at *); (try unfold {pre} at *); (try intros); (try casesm* _ ∧ _)\n  "
                     f"have hdo1 : ∀ n p, p > 1 → n > 0 → n % p = 0 → {f} n p = {f} (n / p) p := by "
                     f"intro n p a b c; rw [{f}]; simp [a, b, c]\n  "
                     "(try simp only [List.all_eq_true, decide_eq_true_eq] at *)\n  "
