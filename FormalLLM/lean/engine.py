@@ -1075,6 +1075,11 @@ class Derivation:
         if step is not None:
             hyp, x, p = step.groups()
             substs = "".join(f"subst {h}; " for h in _quotient_names(x, p))
+            # p = L[k]! with every member of L prime (the precondition): name L, as ``‹∀ _ ∈ _, Nat.Prime _›`` unifies
+            # the wrong way round; no ``simp_all`` (on advanced_10's invariant it hit maxRecDepth, which ``try`` cannot catch)
+            lk = re.fullmatch(r"(\w+)\[(\w+)\]!", p)
+            member_prime = (f" | exact ‹∀ x ∈ {lk.group(1)}, Nat.Prime x› _ "
+                            f"(Refine.getElem_bang_mem {lk.group(1)} {lk.group(2)} (by omega))") if lk else ""
             heads = re.finditer(r"(?m)^def\s+([A-Za-z_][\w']*)\s*\((\w+)\s*:\s*Nat\)\s*\((\w+)\s*:\s*Nat\)\s*:\s*Nat",
                                 self.task.prelude)
             for m in heads:
@@ -1082,12 +1087,13 @@ class Derivation:
                 if f not in self._recursive_defs():
                     continue
                 tactics.append(
-                    f"{substs}(try unfold {post} at *); (try unfold {pre} at *); (try intros); (try casesm* _ ∧ _)\n  "
+                    f"{substs}(try unfold {post} at *); (try unfold {pre} at h_precond); "
+                    "(try simp only [List.all_eq_true, decide_eq_true_eq] at h_precond); (try intros); "
+                    "(try casesm* _ ∧ _)\n  "
                     f"have hdo1 : ∀ n p, p > 1 → n > 0 → n % p = 0 → {f} n p = {f} (n / p) p := by "
                     f"intro n p a b c; rw [{f}]; simp [a, b, c]\n  "
-                    "(try simp only [List.all_eq_true, decide_eq_true_eq] at *)\n  "
                     f"have _hp1 : 1 < {p} := by first | assumption | omega | exact Nat.Prime.one_lt (by first | "
-                    "assumption | exact ‹∀ _ ∈ _, Nat.Prime _› _ (Refine.getElem_bang_mem _ _ (by omega)) | simp_all)\n  "
+                    f"assumption{member_prime})\n  "
                     f"generalize {p} = _p at *\n  "
                     f"obtain ⟨_q, rfl⟩ := Nat.dvd_of_mod_eq_zero {hyp}\n  "
                     "rcases Nat.eq_zero_or_pos _q with _hq0 | _hq0\n  "
