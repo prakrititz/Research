@@ -322,6 +322,10 @@ def make_cascade(extra_simp=(), task_defs=(), pre="True"):
 
 #: Lean's built-in hammer as a last stage of the prover (``Derivation._hammer_tactics``); FORMALLLM_HAMMER=0 turns it off
 HAMMER = os.environ.get("FORMALLLM_HAMMER", "1") != "0"
+#: Lean seconds the hammer may spend in one derivation (``FORMALLLM_HAMMER_BUDGET``). It closed 2 of the 267 verified
+#: certificates' obligations, yet took ~30 min of each failing GPT-5.4 Verina task's hour (2026-12-18: advanced_67 1815 s,
+#: advanced_78 1673 s, each with timed-out commands that also restart the REPL): past the budget it is skipped
+HAMMER_BUDGET = float(os.environ.get("FORMALLLM_HAMMER_BUDGET", "600"))
 #: the external-prover hammer (``refine_hammer``: premise selection -> Zipperposition -> Duper reconstruction), present
 #: only when the session imports ``LeanEnv.Hammer``
 ATP = "LeanEnv.Hammer" in os.environ.get("FORMALLLM_LEAN_IMPORTS", "")
@@ -2436,7 +2440,8 @@ class Derivation:
                     and self._portfolio_prove(obligation, name)):
                 return Verdict(obligation, "PROVED", seconds=verdict.seconds)
         with self.phase("hammer"):
-            if HAMMER and any(not self._out_of_time() and self._prove_as_helper(obligation, f"{name}_h{k}", t)
+            if HAMMER and any(not self._out_of_time() and self.timing["hammer"] < HAMMER_BUDGET
+                              and self._prove_as_helper(obligation, f"{name}_h{k}", t)
                               for k, t in enumerate(self._hammer_tactics(obligation))):
                 return Verdict(obligation, "PROVED", seconds=verdict.seconds)
         return verdict
