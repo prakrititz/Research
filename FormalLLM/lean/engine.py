@@ -1115,6 +1115,18 @@ class Derivation:
                         f"(have := Nat.mul_le_mul_right _q (show 2 ≤ {p} by omega); omega) | "
                         "grind [Refine.ge_of_no_small_factor, List.prod_append, Refine.getElem_bang_append_lt, "
                         "Refine.getElem_bang_append_length, Refine.getElem_bang_mem]")
+        # the first index where a property holds, found with ``find?`` on ``List.range (N + 1)`` (``.getD d``): it holds
+        # there and at no smaller index (``find_range_first``, added by the ``find_range_facts`` tactic; it exists because
+        # it holds at N, from the precondition; Verina advanced_52, GPT-5.4's ``range(len(nums) + 1).find?(...)``)
+        if "find?" in both_text and "List.range" in both_text and "getD" in both_text:
+            tactics.append(
+                "(try subst_vars); find_range_facts\n  "
+                f"obtain ⟨hf1, hf2, hf3⟩ := hfind ⟨_, Nat.lt_succ_self _, by simp_all [{pre}, List.take_of_length_le]⟩\n  "
+                "generalize ((List.range _).find? _).getD _ = _m at *\n  "
+                f"(try unfold {post} at *); (try dsimp only)\n  "
+                "(repeat' apply And.intro) <;> (try split) <;> first | exact hf1 | simpa using hf2 _ (by omega) | "
+                "((obtain rfl : _m = 0 := by omega); simp_all; first | omega | (have := ‹∀ x, _ ≤ x› 0; omega)) | "
+                "simp_all | grind")
         # the head of a merge-sorted list (``sorted(l, key)[0]``): a member below every member
         # (``mergeSort_head_facts``, the comparison's transitivity and totality by grind; issue #2, advanced_71)
         for lst, cmp in _mergesort_heads(obligation.statement)[:2]:
