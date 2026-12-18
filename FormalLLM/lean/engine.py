@@ -1056,7 +1056,7 @@ class Derivation:
         # f (p * q) p = f q p from f's defining equation (issue #8, GPT-5.4's advanced_10 inner-loop step)
         def _quotient_names(x, p):    # binders ``(h : y = x / p)`` naming the quotient
             return [h for h in re.findall(r"\((\w+) : \w+ = " + re.escape(f"{x} / {p}") + r"\)", obligation.binders)]
-        step = next((m for m in re.finditer(r"\((\w+) : (\w+) % (.+?) = 0\)", obligation.binders)
+        step = next((m for m in re.finditer(r"\((\w+) : \(*(\w+) % ([^()=]+?)\)? = 0\)", obligation.binders)
                      if f"{m.group(2)} / {m.group(3)}" in obligation.statement
                      or _quotient_names(m.group(2), m.group(3))), None)
         if step is not None:
@@ -1086,6 +1086,27 @@ class Derivation:
                     f"(rw [← _e]; convert (‹_ = {f} (_p * _q) _p›).symm using 2 <;> ring1) | "
                     "(have := Nat.mul_le_mul_right _q (show 2 ≤ _p by omega); omega) | grind")
                 break
+            else:
+                # trial division with no divide-out function (he_025: n2 % d = 0 under "no factor of n2 in [2, d)"):
+                # d is prime (its least factor above 1), n2 = d * q, factors of q divide n2, and q = 1 or q ≥ d
+                if re.fullmatch(r"\w+", p):
+                    tactics.append(
+                        f"{substs}(try unfold {post} at *); (try unfold {pre} at *); (try intros); (try dsimp only at *); "
+                        "(try casesm* _ ∧ _)\n  "
+                        f"have _hd := Nat.dvd_of_mod_eq_zero {hyp}\n  "
+                        f"have _hdn : {p} ≤ {x} := Nat.le_of_dvd (by omega) _hd\n  "
+                        f"try have _hp : Nat.Prime {p} := Refine.prime_of_least_divisor _ _ (by omega) _hd ‹_›\n  "
+                        "obtain ⟨_q, rfl⟩ := _hd\n  "
+                        "have _hq0 : 0 < _q := Nat.pos_of_ne_zero (by rintro rfl; simp at *)\n  "
+                        f"simp only [Nat.mul_div_cancel_left _q (show 0 < {p} by omega)] at *\n  "
+                        f"have _hdq : ∀ k, k ∣ _q → k ∣ {p} * _q := fun k h => Dvd.dvd.mul_left h {p}\n  "
+                        "(repeat' apply And.intro) <;> (try intros) <;> first | omega | "
+                        "(exact (Nat.lt_or_ge _q 2).elim (fun _h => Or.inl (by omega)) (fun _h => Or.inr "
+                        "(Refine.ge_of_no_small_factor _ _ _h fun k a b c => "
+                        f"‹∀ k, 2 ≤ k → k < {p} → ¬ k ∣ {p} * _q› k a b (_hdq k c)))) | "
+                        f"(have := Nat.mul_le_mul_right _q (show 2 ≤ {p} by omega); omega) | "
+                        "grind [Refine.ge_of_no_small_factor, List.prod_append, Refine.getElem_bang_append_lt, "
+                        "Refine.getElem_bang_append_length, Refine.getElem_bang_mem]")
         # the head of a merge-sorted list (``sorted(l, key)[0]``): a member below every member
         # (``mergeSort_head_facts``, the comparison's transitivity and totality by grind; issue #2, advanced_71)
         for lst, cmp in _mergesort_heads(obligation.statement)[:2]:
