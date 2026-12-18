@@ -327,6 +327,8 @@ HAMMER = os.environ.get("FORMALLLM_HAMMER", "1") != "0"
 ATP = "LeanEnv.Hammer" in os.environ.get("FORMALLLM_LEAN_IMPORTS", "")
 #: the per-goal portfolio tries many slow alternatives (``try?``, Zipperposition) on each goal: it gets more time
 PORTFOLIO_TIMEOUT = 600.0
+#: restart the REPL after any command that leaves it above this many GB (``FORMALLLM_LEAN_TASK_MAX_GB``)
+TASK_MAX_GB = float(os.environ.get("FORMALLLM_LEAN_TASK_MAX_GB", "10"))
 #: what ``refine_portfolio`` logs for each goal it closes
 PORTFOLIO_CLOSER = re.compile(r"refine_portfolio: (.+)$", re.S)
 
@@ -955,6 +957,12 @@ class Derivation:
             # a wall-clock timeout kills the REPL: the restart and the library/environment reload come on top (issue #1)
             self.timing["timeout_" + self._phase] += time.time() - started
             self.counts["timeout_" + self._phase] += 1
+        elif getattr(self.lean, "memory_gb", lambda: 0.0)() > TASK_MAX_GB:
+            # the REPL only grows; one command (grind, decide on a large term) can take it far past the between-task
+            # recycle limit (2026-12-18: 13 GB inside Verina advanced_30, 0.6 GB left free): restart it now, the task's
+            # environment is reloaded on the next command
+            self.lean.restart()
+            self.counts["memory_restarts"] += 1
         return reply
 
     def _witness_tactic(self, obligation: Obligation) -> Optional[str]:
