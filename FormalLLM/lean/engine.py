@@ -1154,10 +1154,13 @@ class Derivation:
             body = self.task.prelude[m.end():].split("\ndef ", 1)[0]
             if f not in self._recursive_defs() or not re.search(rf"\+\+ \(?{re.escape(f)} \w+", body):
                 continue
-            target = re.search(rf"{re.escape(f)} \((\w+) \+\+ \[", obligation.statement)
-            if target is None:
+            # the appended list xs: ``f (xs ++ [...])`` directly, or ``xs ++ [...]`` fed to the loop invariant's lambda
+            # (``(fun i acc => ... f acc ...) (i + 1, acc ++ [...]).1 (...).2``) with ``f xs`` in the hypotheses
+            xs = next((x for x in re.findall(r"(?<![\w.!\]])(\w+) \+\+ \[", obligation.statement)
+                       if f"{f} ({x} ++ [" in obligation.statement or re.search(rf"\b{re.escape(f)} {x}\b", obligation.binders)),
+                      None)
+            if xs is None:
                 continue
-            xs = target.group(1)
             tactics.append(
                 "have str_mk_append : ∀ (a b : List Char), String.mk (a ++ b) = String.mk a ++ String.mk b := by\n    "
                 "intro a b; apply String.ext; rw [String.toList_append]; simp only [Refine.string_toList_mk]\n  "
@@ -1166,7 +1169,9 @@ class Derivation:
                 f"| nil => simp [{f}]\n    "
                 f"| cons p t ih => simp only [List.cons_append, {f}, ih]; first | rw [String.append_assoc] | "
                 "simp [List.append_assoc]\n  "
-                f"(try unfold {post} at *); (try unfold {pre} at *); (try intros); (try casesm* _ ∧ _)\n  "
+                f"(try unfold {post} at *); (try unfold {pre} at *)\n  "
+                "(try beta_reduce); (try simp -simprocs only [] )\n  "
+                "(try intros); (try casesm* _ ∧ _)\n  "
                 "(repeat' apply And.intro) <;> (try intros) <;> first\n    | omega\n    "
                 f"| (rw [f_append, ‹{f} _ = _›, Refine.take_succ_bang _ _ (by omega), str_mk_append]; simp [{f}])\n    "
                 "| (simp only [List.mem_append, List.mem_singleton] at *; grind)\n    "
