@@ -510,6 +510,46 @@ def _tactic_block(proof: str) -> str:
     return "by\n" + (" " * indent + first + "\n" if first else "") + "\n".join(rest)
 
 
+#: proof of the longest-increasing-run postcondition for the window-maximum program (see ``_shape_tactics``)
+WINDOW_MAX = """have hn : 0 < NUMS.length := List.length_pos_iff.mpr HNE
+  have HNEmem : 1 ∈ ((List.range NUMS.length).flatMap (fun start => ((List.range' (start + 1) ((NUMS.length + 1) - (start + 1))).filter (fun stop => (List.range ((stop - start) - 1)).all (fun i => NUMS[start + i]! < NUMS[(start + i) + 1]!))).map (fun stop => stop - start))) :=
+    (Refine.mem_windows NUMS 1).mpr ⟨0, 1, by omega, by omega, fun i hi => by omega, rfl⟩
+  obtain ⟨hmem, hmax⟩ := Refine.max_get_spec _ (List.ne_nil_of_mem HNEmem)
+  generalize Option.get! (List.max? _ : Option ℕ) = M at hmem hmax ⊢
+  rw [Refine.mem_windows] at hmem
+  have win : ∀ s e, s < e → e ≤ NUMS.length → (∀ i, i < e - s - 1 → NUMS[s + i]! < NUMS[s + i + 1]!) → e - s ≤ M :=
+    fun s e a b c => hmax _ ((Refine.mem_windows NUMS _).mpr ⟨s, e, a, b, c, rfl⟩)
+  obtain ⟨s, e, hse, hen, hinc, rfl⟩ := hmem
+  unfold POST
+  refine ⟨fun h => absurd h HNE, fun _ => ?_, ?_⟩
+  · simp only [List.any_eq_true, List.mem_range, List.all_eq_true, decide_eq_true_eq]
+    refine ⟨s, by omega, by omega, fun i hi => ?_, ?_, ?_⟩
+    · have := hinc i (by omega); simpa [Nat.add_assoc] using this
+    · by_contra hc
+      push_neg at hc
+      have := win (s - 1) e (by omega) hen (fun i hi => by
+        rcases Nat.eq_zero_or_pos i with rfl | hi0
+        · have := hc.2; rw [show s - 1 + 0 = s - 1 by omega, show s - 1 + 0 + 1 = s by omega]; omega
+        · have := hinc (i - 1) (by omega)
+          rw [show s - 1 + i = s + (i - 1) by omega]; exact this)
+      omega
+    · by_contra hc
+      push_neg at hc
+      have := win s (e + 1) (by omega) (by omega) (fun i hi => by
+        rcases Nat.lt_or_ge i (e - s - 1) with hlt | hge
+        · exact hinc i hlt
+        · have := hc.2; rw [show s + i = e - 1 by omega, show e - 1 + 1 = e by omega]
+          rw [show s + (e - s) - 1 = e - 1 by omega, show s + (e - s) = e by omega] at this; exact this)
+      omega
+  · simp only [List.all_eq_true, List.any_eq_true, List.mem_range, decide_eq_true_eq]
+    intro st hst
+    by_contra hc
+    push_neg at hc
+    have := win st (st + (e - s) + 1) (by omega) (by omega) (fun i hi => by
+      have := hc i (by omega); omega)
+    omega"""
+
+
 @dataclass(frozen=True)
 class HelperLemma:
     """A fact a step brings along because the cascade cannot find it (the paper's authors supplied such lemmas to Coq by
@@ -1286,6 +1326,17 @@ class Derivation:
                 "intro k a b c\n      "
                 "have := h4 i k a c (Or.inr ⟨rfl, b⟩)\n      "
                 "simpa using this")
+        # the longest increasing run as the maximum over the brute-force enumeration of increasing windows [s, e)
+        # (``.max?.get!``): the maximum is a window's length (``Refine.max_get_spec``, ``Refine.mem_windows``), which
+        # cannot be extended either way and no longer increasing window exists, since its length would be in the list too
+        # (GPT-5.4, Verina advanced_30, 2026-12-19)
+        win = re.search(r"\(List\.range' \((\w+) \+ 1\) \(\((\w+)\.length \+ 1\) - \(\1 \+ 1\)\)\)\.filter \(fun (\w+) => "
+                        r"\(List\.range \(\(\3 - \1\) - 1\)\)\.all \(fun (\w+) => \2\[\1 \+ \4\]! < \2\[\(\1 \+ \4\) \+ 1\]!\)\)\)"
+                        r"\.map \(fun \3 => \3 - \1\)\)\)\.max\?\.get!", obligation.statement)
+        nonempty = win and re.search(rf"\((\w+) : ¬ \({re.escape(win.group(2))} = \[\]\)\)", obligation.binders)
+        if win and nonempty:
+            arr_w, h_ne = win.group(2), nonempty.group(1)
+            tactics.append(WINDOW_MAX.replace("NUMS", arr_w).replace("HNE", h_ne).replace("POST", post))
         # "not found" in a 2-D array with rows of equal size: no index pair (i, j) with j < a[0]!.size holds the key, so
         # every row avoids it (``Refine.all_all_ne_of_no_index``, the row sizes from the precondition; Verina basic_90)
         nf = re.search(r"\((\w+) : ¬ \(∃ (\w+), \(\2 < (\w+)\.size\) ∧ \(∃ (\w+), \(\4 < \3\[0\]!\.size\) ∧ "
