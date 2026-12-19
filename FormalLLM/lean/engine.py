@@ -1045,7 +1045,13 @@ class Derivation:
         # n as the product of its prime powers ``p ^ padicValNat p n`` when the task's own divide-out function ``f n p``
         # (divide by p while p ∣ n), folded over distinct primes, leaves 1 (``divide_out_fold``; its two equations proved
         # for f by unfolding it; Verina advanced_10, issue #8)
-        if "padicValNat" in obligation.statement:
+        if "padicValNat" in obligation.statement or ".factorization" in obligation.statement:
+            # ``n.factorization p`` is ``padicValNat p n`` for a prime p (``map_factorization_eq_padic``; GPT-5.4's
+            # ``primes.map(lambda p: (p, n.factorization p))``, 2026-12-19)
+            prime_of = ("(fun p hp => by first | exact of_decide_eq_true (List.all_eq_true.mp ‹_› p hp) | "
+                        "simpa using List.all_eq_true.mp ‹_› p hp)")
+            to_padic = (f"(try rw [Refine.map_factorization_eq_padic _ {prime_of} _]); "
+                        if ".factorization" in obligation.statement else "")
             heads = re.finditer(r"(?m)^def\s+([A-Za-z_][\w']*)\s*\((\w+)\s*:\s*Nat\)\s*\((\w+)\s*:\s*Nat\)\s*:\s*Nat",
                                 self.task.prelude)
             for m in heads:
@@ -1054,7 +1060,7 @@ class Derivation:
                     continue
                 plain = [g for g in self._task_defs() if g not in self._recursive_defs()]
                 unfold_plain = f"(try unfold {' '.join(plain)} at *); " if plain else ""
-                tactics.append(f"(try unfold {post} {pre} at *); {unfold_plain}(try casesm* _ ∧ _); "
+                tactics.append(f"(try unfold {post} {pre} at *); {unfold_plain}(try casesm* _ ∧ _); {to_padic}"
                                f"have hdo1 : ∀ n p, p > 1 → n > 0 → n % p = 0 → {f} n p = {f} (n / p) p := by "
                                f"intro n p a b c; rw [{f}]; simp [a, b, c]\n  "
                                f"have hdo2 : ∀ n p, p > 1 → n > 0 → ¬ n % p = 0 → {f} n p = n := by "
