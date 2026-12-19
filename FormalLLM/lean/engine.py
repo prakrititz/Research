@@ -1253,6 +1253,39 @@ class Derivation:
                 "simp only [ne_eq, decide_eq_true_eq]\n    "
                 "have := _k2 (k - _I - 1) (by omega)\n    "
                 "rwa [show _I + 1 + (k - _I - 1) = k by omega] at this")
+        # a ``find?`` over the standard enumeration of index pairs i < j < n in lexicographic order, ``(i, i + 1 + d)``,
+        # against a postcondition asking for the lexicographically first pair (``zipIdx`` / ``drop`` / ``take``) or, when
+        # nothing is found, ``List.Pairwise`` of the negation: ``Refine.find_pairs_first`` / ``Refine.mem_pairs_lt``
+        # (GPT-5.4, Verina advanced_79, 2026-12-19)
+        lexl = re.search(r"\((\w+) : List Int\) \((\w+) : Int\) \(h_precond", obligation.binders)
+        enum = re.search(r"\(List\.range \(\(\S+ - (\w+)\) - 1\)\)\.map \(fun (\w+) => \(\1, \(\1 \+ 1\) \+ \2\)\)",
+                         obligation.statement)
+        if lexl and enum and ".find?" in obligation.statement and "zipIdx.all" in self.task.prelude:
+            arr, tgt = lexl.groups()
+            tactics.append(
+                f"unfold {post}\n  "
+                "generalize _hf : List.find? _ _ = _o\n  "
+                "cases _o with\n  "
+                "| none =>\n    "
+                "rw [List.find?_eq_none] at _hf\n    "
+                "rw [List.pairwise_iff_getElem]\n    "
+                "intro i j hi hj hij\n    "
+                "have := _hf (i, j) ((Refine.mem_pairs_lt _ _ _).mpr ⟨hij, hj⟩)\n    "
+                "simp only [decide_eq_true_eq, beq_iff_eq] at this\n    "
+                f"rwa [getElem!_pos {arr} i hi, getElem!_pos {arr} j hj] at this\n  "
+                "| some _q =>\n    "
+                "obtain ⟨i, j⟩ := _q\n    "
+                "obtain ⟨h1, h2, h3, h4⟩ := Refine.find_pairs_first _ _ _ _ _hf\n    "
+                "dsimp only\n    "
+                "refine ⟨h1, h2, by simpa using h3, ?_, ?_⟩\n    "
+                f"· apply Refine.zipIdx_take_all_drop {arr} i (fun a b => decide (a + b ≠ {tgt}))\n      "
+                "intro i' j' a b c\n      "
+                "have := h4 i' j' b c (Or.inl a)\n      "
+                "simpa using this\n    "
+                "· apply Refine.drop_take_all\n      "
+                "intro k a b c\n      "
+                "have := h4 i k a c (Or.inr ⟨rfl, b⟩)\n      "
+                "simpa using this")
         # "not found" in a 2-D array with rows of equal size: no index pair (i, j) with j < a[0]!.size holds the key, so
         # every row avoids it (``Refine.all_all_ne_of_no_index``, the row sizes from the precondition; Verina basic_90)
         nf = re.search(r"\((\w+) : ¬ \(∃ (\w+), \(\2 < (\w+)\.size\) ∧ \(∃ (\w+), \(\4 < \3\[0\]!\.size\) ∧ "
