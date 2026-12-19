@@ -2784,6 +2784,26 @@ theorem mem_drop_bang {α : Type} [Inhabited α] (l : List α) (m : Nat) (y : α
   · rintro ⟨k, h1, h2, rfl⟩
     exact ⟨k - m, by simp; omega, by rw [getElem!_pos l k h2]; simp [List.getElem_drop]; congr 1; omega⟩
 
+/-- a 2-D array with rows of equal size (`Pairwise (size = size)`), no entry of which equals `key` at an index pair
+`(i, j)` with `j < a[0]!.size`: then no row contains `key` (Verina basic_90, "not found" case of a 2-D search) -/
+theorem all_all_ne_of_no_index {α : Type} [Inhabited α] [DecidableEq α] (a : Array (Array α)) (key : α)
+    (hsz : List.Pairwise (fun x y => x.size = y.size) a.toList) (h0 : 0 < a.size)
+    (h : ¬ ∃ i, i < a.size ∧ ∃ j, j < a[0]!.size ∧ (a[i]!)[j]! = key) :
+    a.all (fun x => x.all (fun e => e ≠ key)) = true := by
+  rw [Array.all_eq_true]; intro i hi
+  rw [Array.all_eq_true]; intro j hj
+  simp only [ne_eq, decide_eq_true_eq]
+  intro he
+  apply h
+  refine ⟨i, hi, j, ?_, ?_⟩
+  · rw [getElem!_pos a 0 h0]
+    rcases Nat.eq_zero_or_pos i with rfl | hpos
+    · exact hj
+    · have := List.pairwise_iff_getElem.mp hsz 0 i (by simpa using h0) (by simpa using hi) hpos
+      simp only [Array.getElem_toList] at this
+      omega
+  · rw [getElem!_pos a i hi, getElem!_pos a[i] j hj]; exact he
+
 end Refine
 '''
 
@@ -2797,7 +2817,7 @@ SIMP_SET = ", ".join([f"Refine.{name}" for name in (
     "take_string_length", "forall_mem_toList_iff_idx", "exists_mem_toList_iff_idx", "forall_mem_array_iff_idx",
     "exists_mem_array_iff_idx", "getElem_bang_map_range", "mem_dedup_mergeSort", "mergeSort_isPerm", "isPerm_mergeSort", "mem_mergeSort'", "length_filter_range_succ", "filter_mergeSort_key_int", "filter_mergeSort_key_nat", "gather_scatter2", "gather_scatter3", "map_toList_mk", "map_comp_toList_mk", "foldl_int_add", "arr_foldl_push_filter", "arr_all_foldl_push_filter", "idxOf_filter_ne_append", "filter_ne_append_filter_eq_perm", "reverse_isPerm", "asString_toList'", "asString_length'", "append_mk_toList", "append_mk_length", "append_mk_eq")] + ["String.length_toList", "List.range_succ", "-List.take_append_getElem", "-List.getElem!_eq_getElem?_getD"])
 
-NAMES = ("sq_window_decide", "mem_drop_bang", "find_range_first", "map_factorization_eq_padic", "forall_mem_iff_idx", "exists_mem_iff_idx", "getElem_bang_mem", "getElem_bang_mem_take", "head_mem_take_one", "string_length_mk", "string_toList_mk", "filter_take_succ_bang", "sorted_filter_range", "mem_iff_idx", "take_succ_bang", "sum_take_succ_bang", "head_bang_eq",
+NAMES = ("sq_window_decide", "all_all_ne_of_no_index", "mem_drop_bang", "find_range_first", "map_factorization_eq_padic", "forall_mem_iff_idx", "exists_mem_iff_idx", "getElem_bang_mem", "getElem_bang_mem_take", "head_mem_take_one", "string_length_mk", "string_toList_mk", "filter_take_succ_bang", "sorted_filter_range", "mem_iff_idx", "take_succ_bang", "sum_take_succ_bang", "head_bang_eq",
          "getElem_bang_append_lt", "getElem_bang_append_length", "exists_le_succ", "forall_le_succ", "take_string_length",
          "toList_getElem_bang", "forall_mem_toList_iff_idx", "exists_mem_toList_iff_idx", "forall_mem_array_iff_idx",
          "exists_mem_array_iff_idx", "forall_mem_drop_iff", "exists_mem_drop_iff", "forall_mem_take_iff", "arr_all_take_iff", "arr_all_drop_iff", "sorted_arr_le", "foldl_max_facts", "maxlist_nat", "maxlist_int", "allsub_nil_mem", "allsub_nil_mem_arr", "allsub_rev_nil_mem", "longest_facts", "longest_spec", "maxlist_int_any", "maxlen_spec", "filter_pair_le", "count_pair_le", "find_some_of_any", "find_majority", "ts_inner_init", "ts_outer_init", "ts_inner_step", "ts_inner_exit", "ts_outer_step", "ts_lex_all", "ts_pairwise_none", "getElem_bang_map_range", "getElem_bang_append", "pairwise_le_nodup_lt", "dedup_mergeSort_strict", "mem_dedup_mergeSort", "foldl_max_mem_of_mem", "le_foldl_max", "start_le_foldl_max", "getElem_bang_zero_mem_take", "getElem_bang_zero_mem_take'", "getElem_bang_zero_mem_take_of_lt", "getElem_bang_cons", "getElem_bang_nil", "mergeSort_isPerm", "isPerm_mergeSort", "mergeSort_le_int", "mergeSort_ge_int", "mergeSort_le_nat", "mergeSort_key_le", "mergeSort_key_le_nat", "mergeSort_length'", "mem_mergeSort'", "mod_gcd_left", "mod_gcd_right", "mod_eq_zero_of_dvd'", "dvd_of_mod_eq_zero'", "le_of_dvd_pos", "mergeSort_ge_nat", "foldl_min_facts", "foldl_min_mem_of_mem", "foldl_min_le", "foldl_min_le_start", "le_gcd_of_mod_left", "le_gcd_of_mod_right", "mergeSort_perm'", "perm_mergeSort'", "filter_mergeSort_perm", "length_filter_range_succ", "count_take_succ", "countP_take_succ", "take_succ_getElem?", "pairwise_mergeSort_le_int", "pairwise_mergeSort_le_nat", "pairwise_mergeSort_ge_int", "pairwise_mergeSort_ge_nat", "pairwise_mergeSort_key_le", "filter_mergeSort_key", "filter_mergeSort_key_int", "filter_mergeSort_key_nat", "digitChar_toNat", "mem_toDigits_lt", "toDigits_all_digit", "toDigits_idx_digit", "foldl_toDigits", "foldl_toDigits'", "toDigits_head_ne_zero", "toDigits_getElem_zero_ne_zero", "prime_of_min_divisor", "not_dvd_div_of_not_dvd", "div_one_or_ge_of_min_divisor", "sorted_append_ge", "map_toList_mk", "map_comp_toList_mk", "count_flatten_eq", "rest_nil_of_counts", "flatten_eq_of_balanced", "closed_group_balanced", "closed_group_prefix", "closed_group_minimal", "open_group_extend", "open_group_extend_at", "filter_range_mod2", "filter_range_mod3", "gather_scatter2", "gather_scatter3", "mergeSort_le_int'", "mergeSort_le_nat'", "ite_ge_eq_max", "ite_gt_eq_max", "ite_le_eq_max", "ite_lt_eq_max", "ite_le_eq_min", "ite_lt_eq_min", "ite_ge_eq_min", "ite_gt_eq_min", "foldr_max_facts", "foldr_min_facts", "foldl_max_head_mem", "foldl_min_head_mem", "foldr_max_head_mem", "foldr_min_head_mem", "le_foldr_max", "foldr_min_le", "foldl_int_add", "pairwise_eq_of_all_eq_head", "pairwise_eq_of_all_eq_head_arr", "not_exists_sq_of_bounds", "sq_search_exit", "exists_sq_iff_of_bounds", "sorted_take_succ_all_lt", "sorted_drop_all_ge", "foldl_push_filter", "arr_foldl_push_filter", "idxOf_filter_le", "idxOf_append_not_mem", "idxOf_filter_ne_append", "filter_ne_append_filter_eq_perm", "eq_one_of_mul_pow_eq_pow", "pow_iff_of_factor", "mod_left_of_common_divisors", "mod_right_of_common_divisors", "le_of_common_divisors", "arr_all_foldl_push_filter",

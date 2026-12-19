@@ -1202,6 +1202,17 @@ class Derivation:
                    f"simp only [{mems}, Prod.ext_iff] at _hm\n    "
                    "have _hp := True.intro\n    "
                    "simp only [List.headD_cons]\n    " + hit))
+        # "not found" in a 2-D array with rows of equal size: no index pair (i, j) with j < a[0]!.size holds the key, so
+        # every row avoids it (``Refine.all_all_ne_of_no_index``, the row sizes from the precondition; Verina basic_90)
+        nf = re.search(r"\((\w+) : ¬ \(∃ (\w+), \(\2 < (\w+)\.size\) ∧ \(∃ (\w+), \(\4 < \3\[0\]!\.size\) ∧ "
+                       r"\(\(\3\[\2\]!\)\[\4\]! = (\w+)\)\)\)\)", obligation.binders)
+        if nf and re.search(rf"\({re.escape(nf.group(3))} : Array \(Array ", obligation.binders):
+            h_, _, arr2, _, key_ = nf.groups()
+            tactics.append(
+                f"(try unfold {pre} at h_precond); (try casesm* _ ∧ _)\n  "
+                f"have _hall := Refine.all_all_ne_of_no_index {arr2} {key_} (by assumption) (by omega) {h_}\n  "
+                f"(try unfold {post} at *)\n  "
+                "simp_all")
         # a loop step that appends to a list fed to the task's own recursive "map then concatenate" function f
         # (``decodeRLE``: ``| (c, n) :: tail => ... ++ f tail``): f (xs ++ ys) = f xs ++ f ys by induction, the prefix
         # ``take (i + 1)`` by one element, and the "adjacent members differ" invariant at the new last position from the
