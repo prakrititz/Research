@@ -510,6 +510,22 @@ def _tactic_block(proof: str) -> str:
     return "by\n" + (" " * indent + first + "\n" if first else "") + "\n".join(rest)
 
 
+#: "first repeated element found at i" loop step (see ``_shape_tactics``)
+FIRST_REPEAT_STEP = """obtain ⟨hres, hlt⟩ := HG
+  subst hres
+  obtain ⟨hle, hnd⟩ := HI
+  simp only at hnd
+  have hi : II < SS.toList.length := by simpa [String.length] using hlt
+  dsimp only
+  refine ⟨⟨by simp only [String.length] at *; omega, ?_⟩, by simp only [String.length] at *; omega⟩
+  rw [Refine.second_occ_findIdx SS.toList II hi hnd HM _ (fun x j => rfl)]
+  refine ⟨?_, hnd⟩
+  have hsub := (List.take_sublist (II + 1) SS.toList).count_le SS.toList[II]!
+  rw [Refine.take_succ_bang SS.toList II hi, List.count_append, List.count_singleton_self] at hsub
+  have hpos := List.count_pos_iff.mpr HM
+  omega"""
+
+
 #: proof of the longest-increasing-run postcondition for the window-maximum program (see ``_shape_tactics``)
 WINDOW_MAX = """have hn : 0 < NUMS.length := List.length_pos_iff.mpr HNE
   have HNEmem : 1 ∈ ((List.range NUMS.length).flatMap (fun start => ((List.range' (start + 1) ((NUMS.length + 1) - (start + 1))).filter (fun stop => (List.range ((stop - start) - 1)).all (fun i => NUMS[start + i]! < NUMS[(start + i) + 1]!))).map (fun stop => stop - start))) :=
@@ -1343,6 +1359,17 @@ class Derivation:
             if re.search(rf"\b{re.escape(opt)}\b", obligation.statement):
                 tactics.append(f"cases {opt} <;> simp_all [List.take_of_length_le, Bool.decide_and, String.length]")
                 break
+        # "the first repeated element is found at i": s[i] occurs in s.take i, which has no repeats (the invariant while
+        # the result is still none), so the result some s[i] meets the "second occurrence" spec written with
+        # ``zipIdx.findIdx`` (``Refine.second_occ_findIdx``) and occurs at least twice (GPT-5.4, Verina basic_27)
+        rep = re.search(r"\((\w+) : \((\w+)\.toList\[(\w+)\]! ∈ \(\2\.toList\.take \3\)\)\)", obligation.binders)
+        if rep and "zipIdx.findIdx" in obligation.statement:
+            h_m, s_, i_ = rep.groups()
+            grd = re.search(rf"\((\w+) : \(\((\w+) = none\) ∧ \({i_} < {s_}\.length\)\)\)", obligation.binders)
+            inv = grd and re.search(rf"\((\w+) : \(\({i_} ≤ {s_}\.length\) ∧ \(match {grd.group(2)} with", obligation.binders)
+            if grd and inv and f"some {s_}.toList[{i_}]!" in obligation.statement:
+                tactics.append(re.sub(r"\bII\b", i_, FIRST_REPEAT_STEP.replace("SS.", f"{s_}.").replace("HG", grd.group(1))
+                                      .replace("HI", inv.group(1)).replace("HM", h_m)))
         # "not found" in a 2-D array with rows of equal size: no index pair (i, j) with j < a[0]!.size holds the key, so
         # every row avoids it (``Refine.all_all_ne_of_no_index``, the row sizes from the precondition; Verina basic_90)
         nf = re.search(r"\((\w+) : ¬ \(∃ (\w+), \(\2 < (\w+)\.size\) ∧ \(∃ (\w+), \(\4 < \3\[0\]!\.size\) ∧ "
