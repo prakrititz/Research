@@ -1,0 +1,29 @@
+== verina_basic_27__exit.lean: ERRORS
+[line 7] Application type mismatch: The argument
+  rfl
+has type
+  ?m.95 = ?m.95
+but is expected to have type
+  True
+in the application
+  h1g rfl
+[line 17] Tactic `apply` failed: could not unify the conclusion of `@funext`
+  ?f = ?g
+with the goal
+  (decide (x✝.1 = c) && decide (x✝.2 ≠ List.idxOf c s.toList)) = decide (x✝.1 = c ∧ x✝.2 ≠ List.idxOf c s.toList)
+
+Note: The full type of `@funext` is
+  ∀ {α : Sort ?u.65} {β : α → Sort ?u.64} {f g : (x : α) → β x}, (∀ (x : α), f x = g x) → f = g
+
+s : String
+i : ℕ
+h_precond : findFirstRepeatedChar_precond s
+c : Char
+h1g : ¬(some c = none ∧ i < s.length)
+left✝ : i ≤ s.length
+h3 : List.count c s.toList ≥ 2
+h4 :
+  List.Pairwise (fun _c1 _c2 => _c1 ≠ _c2)
+    (List.take (List.findIdx (fun x => decide (x.1 = c ∧ x.2 ≠ List.idxOf c s.toList)) s.toList.zipIdx) s.toList)
+x✝ : Char × ℕ
+⊢ (decide (x✝.1 = c) && decide (x✝.2 ≠ List.idxOf c s.toList)) = decide (x✝.1 = c ∧ x✝.2 ≠ List.idxOf c s.toList)

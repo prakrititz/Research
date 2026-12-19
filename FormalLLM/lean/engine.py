@@ -1337,6 +1337,12 @@ class Derivation:
         if win and nonempty:
             arr_w, h_ne = win.group(2), nonempty.group(1)
             tactics.append(WINDOW_MAX.replace("NUMS", arr_w).replace("HNE", h_ne).replace("POST", post))
+        # an Option-valued state variable (``none`` = "not found yet"): split on it, then simp with the Bool/Prop forms of
+        # a conjunction and "take of the whole list" (loop exit of a first-repeated-element search; Verina basic_27)
+        for opt in re.findall(r"\((\w+) : Option [^()]+\)", obligation.binders):
+            if re.search(rf"\b{re.escape(opt)}\b", obligation.statement):
+                tactics.append(f"cases {opt} <;> simp_all [List.take_of_length_le, Bool.decide_and, String.length]")
+                break
         # "not found" in a 2-D array with rows of equal size: no index pair (i, j) with j < a[0]!.size holds the key, so
         # every row avoids it (``Refine.all_all_ne_of_no_index``, the row sizes from the precondition; Verina basic_90)
         nf = re.search(r"\((\w+) : ¬ \(∃ (\w+), \(\2 < (\w+)\.size\) ∧ \(∃ (\w+), \(\4 < \3\[0\]!\.size\) ∧ "
