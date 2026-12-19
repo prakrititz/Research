@@ -542,6 +542,35 @@ FIRST_REPEAT_NONE = """obtain ⟨hres, hlt⟩ := HG
   exact HM (h ▸ ha)"""
 
 
+#: "the first duplicate is found at II": LL.take II has no repeats (from the invariant) and LL[II]! occurs in it, so LL[II]!
+#: occurs twice, its second occurrence (SOCC, idxOf plus the next idxOf) is II, and no repeated value has an earlier
+#: second occurrence (``Refine.first_dup_all``); the step closes the "some LL[II]!" branch with that, the "none" branch
+#: with LL.take (II + 1) staying duplicate-free (see ``_shape_tactics``)
+FIRST_DUP_STEP = """(try beta_reduce)
+  (try casesm* _ ∧ _)
+  (try subst_vars)
+  have _hlt : II < LL.length := by omega
+  have _hnd : List.Pairwise (fun a b => a ≠ b) (LL.take II) := by
+    first | assumption | (simp only [forall_const, true_implies, eq_self_iff_true] at *; assumption) | simp_all
+  by_cases _hm : LL[II]! ∈ LL.take II
+  · have _fd := Refine.first_dup_all LL II _hlt _hnd _hm (SOCC LL) (fun v => rfl)
+    obtain ⟨_fc, _fe, _fg⟩ := Refine.first_dup_facts LL II _hlt _hnd _hm (SOCC LL) (fun v => rfl)
+    first
+    | exact ⟨_fd.1, by omega, _fd.2⟩
+    | exact ⟨_fd.1, _fd.2⟩
+    | (simp only [_hm, ite_true, if_pos]
+       refine ⟨⟨by omega, by first | rfl | exact (Refine.take_succ_bang LL II _hlt).symm | simp [Refine.take_succ_bang LL II _hlt], by simp, fun x hx => ?_⟩, by omega⟩
+       cases hx
+       exact ⟨_fd.1, by omega, _fd.2⟩)
+  · first
+    | exact absurd (by assumption) _hm
+    | (simp only [_hm, ite_false, if_neg, if_false]
+       refine ⟨⟨by omega, by first | rfl | exact (Refine.take_succ_bang LL II _hlt).symm | simp [Refine.take_succ_bang LL II _hlt], fun _ => ?_, fun x hx => by cases hx⟩, by omega⟩
+       (try rw [Refine.take_succ_bang LL II _hlt])
+       exact List.nodup_append.mpr ⟨_hnd, List.nodup_singleton _, fun a ha b hb => by
+         simp only [List.mem_singleton] at hb; subst hb; intro h; exact _hm (h ▸ ha)⟩)"""
+
+
 #: proof of the longest-increasing-run postcondition for the window-maximum program (see ``_shape_tactics``)
 WINDOW_MAX = """have hn : 0 < NUMS.length := List.length_pos_iff.mpr HNE
   have HNEmem : 1 ∈ ((List.range NUMS.length).flatMap (fun start => ((List.range' (start + 1) ((NUMS.length + 1) - (start + 1))).filter (fun stop => (List.range ((stop - start) - 1)).all (fun i => NUMS[start + i]! < NUMS[(start + i) + 1]!))).map (fun stop => stop - start))) :=
@@ -1387,6 +1416,17 @@ class Derivation:
             if grd and inv and (neg or f"some {s_}.toList[{i_}]!" in obligation.statement):
                 tactics.append(re.sub(r"\bII\b", i_, body.replace("SS.", f"{s_}.").replace("HG", grd.group(1))
                                       .replace("HI", inv.group(1)).replace("HM", h_m)))
+        # first duplicate by "second occurrence" (a task function SOCC l v = l.idxOf v + 1 + (l.drop (idxOf + 1)).idxOf v):
+        # for each list LL passed to it and each Nat index II with LL[II]! in the obligation (GPT-5.4, Verina advanced_12)
+        socc = re.search(r"def (\w+) \((\w+) : List (\w+)\) \((\w+) : \3\) : Nat :=\s*let (\w+) := \2\.idxOf \4\s*"
+                         r"\5 \+ 1 \+ \(\2\.drop \(\5 \+ 1\)\)\.idxOf \4", self.task.prelude or "")
+        if socc:
+            fn = socc.group(1)
+            text = obligation.binders + " " + obligation.statement
+            for ll in dict.fromkeys(re.findall(rf"\b{re.escape(fn)} (\w+) ", obligation.statement)):
+                for ii in dict.fromkeys(re.findall(rf"\b{re.escape(ll)}\[(\w+)\]!", text)):
+                    if re.search(rf"\({re.escape(ii)} : Nat\)", obligation.binders):
+                        tactics.append(re.sub(r"\bII\b", ii, re.sub(r"\bLL\b", ll, FIRST_DUP_STEP)).replace("SOCC", fn))
         # "not found" in a 2-D array with rows of equal size: no index pair (i, j) with j < a[0]!.size holds the key, so
         # every row avoids it (``Refine.all_all_ne_of_no_index``, the row sizes from the precondition; Verina basic_90)
         nf = re.search(r"\((\w+) : ¬ \(∃ (\w+), \(\2 < (\w+)\.size\) ∧ \(∃ (\w+), \(\4 < \3\[0\]!\.size\) ∧ "
