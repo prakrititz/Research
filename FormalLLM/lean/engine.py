@@ -1144,6 +1144,64 @@ class Derivation:
                 "(repeat' apply And.intro) <;> (try split) <;> first | exact hf1 | simpa using hf2 _ (by omega) | "
                 "((obtain rfl : _m = 0 := by omega); simp_all; first | omega | (have := ‹∀ x, _ ≤ x› 0; omega)) | "
                 "simp_all | grind")
+        # a brute-force search over index pairs (``flatMap`` over ``List.range``) for two positions whose entries sum to a
+        # target, taking the first hit (``find?`` ... ``getD`` or ``headD``): the precondition gives one such pair i < j
+        # (from a count of pairwise sums, an ``any``, or directly); in the "nothing found" case that pair is in the
+        # searched list (contradiction), otherwise the hit is a member of the list, so its indices are in range and its
+        # entries sum to the target (GPT-5.4, Verina advanced_78 / advanced_80, 2026-12-19)
+        pair_sum = re.search(r"\(?(\w+)\[[^\[\]]+\]! \+ \1\[[^\[\]]+\]!\)? (?:==|=) (\w+)", obligation.statement)
+        if (pair_sum and "flatMap" in obligation.statement and "List.range" in obligation.statement
+                and ("find?" in obligation.statement or "headD" in obligation.statement) and "h_precond" in obligation.binders):
+            arr, tgt = pair_sum.groups()
+            size = f"{arr}.size" if re.search(rf"\({re.escape(arr)} : Array\b", obligation.binders) else f"{arr}.length"
+            mems = ("List.mem_flatMap, List.mem_map, List.mem_range, List.mem_filter, List.mem_range', "
+                    "Refine.mem_drop_bang, decide_eq_true_eq, beq_iff_eq")
+            witness = (f"first | exact {{h}} (_i, _j) (by simp only [{mems}]; grind) "
+                       f"| exact {{h}} (_j, _i) (by simp only [{mems}]; grind)")
+            hit = ("(try casesm* _ ∧ _)\n    (repeat' apply And.intro) <;> first | omega | linarith | (simp; omega) "
+                   "| (simp -discharger; linarith) | simpa using _hp | (simp_all; omega) "
+                   "| (simp_all; simp only [← getElem!_pos] at *; linarith) | (simp_all; linarith) | simp_all "
+                   "| grind [add_comm, getElem!_pos]")
+            tactics.append(
+                f"have _pair : ∃ i j, i < j ∧ j < {size} ∧ {arr}[i]! + {arr}[j]! = {tgt} := by\n    "
+                f"(try unfold {pre} at h_precond); (try dsimp only at h_precond)\n    "
+                "first\n    "
+                "| (obtain ⟨_, _hc⟩ := h_precond; have _hpos := Nat.lt_of_lt_of_eq Nat.zero_lt_one _hc.symm\n       "
+                "rw [List.count_pos_iff] at _hpos\n       "
+                f"simp only [{mems}] at _hpos; first | grind | grind [add_comm] | aesop)\n    "
+                f"| (obtain ⟨_, _ha, _⟩ := h_precond; simp only [List.any_eq_true, {mems}] at _ha\n       "
+                "first | (obtain ⟨_x, _hx, _y, _hy, _hs⟩ := _ha; first | exact ⟨_y, _x, by omega, by omega, by linarith⟩ "
+                "| exact ⟨_x, _y, by omega, by omega, by linarith⟩) | grind [add_comm] | aesop)\n    "
+                "| (simp_all [List.any_eq_true]; first | grind [add_comm] | aesop)\n  "
+                "obtain ⟨_i, _j, _hij, _hj, _hs⟩ := _pair\n  "
+                f"(try unfold {post} at *); (try dsimp only at ⊢)\n  "
+                + ("generalize _hq : List.find? _ _ = _o at *\n  "
+                   "cases _o with\n  "
+                   "| none =>\n    "
+                   "exfalso\n    "
+                   "rw [List.find?_eq_none] at _hq\n    "
+                   "first\n    "
+                   f"| exact absurd (by first | simpa using _hs | (simp only [beq_iff_eq, decide_eq_true_eq]; grind)) (_hq (_i, _j) (by simp only [{mems}]; grind))\n    "
+                   f"| exact absurd (by first | simpa using _hs | (simp only [beq_iff_eq, decide_eq_true_eq]; grind)) (_hq (_j, _i) (by simp only [{mems}]; grind))\n  "
+                   "| some _q =>\n    "
+                   "have _hm := List.mem_of_find?_eq_some _hq\n    "
+                   "have _hp := List.find?_some _hq\n    "
+                   "simp only [Option.getD_some] at *\n    "
+                   f"simp only [{mems}, Prod.ext_iff] at _hm\n    "
+                   "simp only [beq_iff_eq, decide_eq_true_eq] at _hp\n    " + hit
+                   if "find?" in obligation.statement else
+                   "generalize _hL : List.flatMap _ _ = _L\n  "
+                   "cases _L with\n  "
+                   "| nil =>\n    "
+                   "exfalso\n    "
+                   "rw [List.eq_nil_iff_forall_not_mem] at _hL\n    "
+                   + witness.format(h="_hL") + "\n  "
+                   "| cons _q _t =>\n    "
+                   "have _hm := List.mem_cons_self (a := _q) (l := _t)\n    "
+                   "rw [← _hL] at _hm\n    "
+                   f"simp only [{mems}, Prod.ext_iff] at _hm\n    "
+                   "have _hp := True.intro\n    "
+                   "simp only [List.headD_cons]\n    " + hit))
         # a loop step that appends to a list fed to the task's own recursive "map then concatenate" function f
         # (``decodeRLE``: ``| (c, n) :: tail => ... ++ f tail``): f (xs ++ ys) = f xs ++ f ys by induction, the prefix
         # ``take (i + 1)`` by one element, and the "adjacent members differ" invariant at the new last position from the
