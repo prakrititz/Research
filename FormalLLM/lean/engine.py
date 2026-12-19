@@ -1202,6 +1202,57 @@ class Derivation:
                    f"simp only [{mems}, Prod.ext_iff] at _hm\n    "
                    "have _hp := True.intro\n    "
                    "simp only [List.headD_cons]\n    " + hit))
+        # the lexicographically first pair (i, j), i < j, with A[i] + A[j] = T, found by two nested searches over
+        # ``List.range`` (the first i with a partner, then its first partner), when the precondition says some pair exists
+        # (``¬ List.Pairwise (· + · ≠ T)``) and the postcondition states minimality in ``zipIdx`` / ``drop`` / ``take``
+        # form: ``find_range_facts`` for both searches, then ``Refine.zipIdx_take_all_drop`` and ``Refine.drop_take_all``
+        # (GPT-5.4, Verina basic_102, 2026-12-19)
+        lex = re.search(r"\((\w+) : Array Int\) \((\w+) : Int\) \(h_precond", obligation.binders)
+        if (lex and "zipIdx.all" in self.task.prelude and "¬ List.Pairwise" in self.task.prelude
+                and obligation.statement.count(".find?") >= 2 and "List.range" in obligation.statement
+                and "getD" in obligation.statement):
+            arr, tgt = lex.groups()
+            tactics.append(
+                f"have _hpair : ∃ i j, i < j ∧ j < {arr}.size ∧ {arr}[i]! + {arr}[j]! = {tgt} := by\n    "
+                f"unfold {pre} at h_precond\n    "
+                "obtain ⟨_, _hp⟩ := h_precond\n    "
+                "rw [List.pairwise_iff_getElem] at _hp\n    "
+                "push_neg at _hp\n    "
+                "obtain ⟨_i, _j, _hi, _hj, _hij, _hs⟩ := _hp\n    "
+                "simp only [Array.length_toList] at _hi _hj\n    "
+                "refine ⟨_i, _j, _hij, _hj, ?_⟩\n    "
+                f"rw [getElem!_pos {arr} _i _hi, getElem!_pos {arr} _j _hj]; simpa using _hs\n  "
+                "obtain ⟨_i0, _j0, _h01, _h0n, _h0s⟩ := _hpair\n  "
+                f"unfold {post}\n  "
+                "dsimp only\n  "
+                "find_range_facts\n  "
+                "obtain ⟨_o1, _o2, _o3⟩ := hfind0 ⟨_i0, by omega, by\n    "
+                "simp only [decide_eq_true_eq]\n    "
+                "first\n    "
+                "| exact ⟨_j0 - _i0 - 1, by omega, by rw [show _i0 + 1 + (_j0 - _i0 - 1) = _j0 by omega]; exact _h0s⟩\n    "
+                "| exact ⟨_j0, by omega, _h0s⟩⟩\n  "
+                f"generalize ((List.range {arr}.size).find? _).getD _ = _I at *\n  "
+                "simp only [decide_eq_true_eq, decide_eq_false_iff_not, not_exists, not_and] at _o1 _o2\n  "
+                "obtain ⟨_k1, _k2, _k3⟩ := hfind1 (by simpa using _o1)\n  "
+                "generalize ((List.range _).find? _).getD _ = _K at *\n  "
+                "simp only [decide_eq_true_eq, decide_eq_false_iff_not] at _k1 _k2\n  "
+                f"have _hbang : ∀ x, x < {arr}.size → {arr}.toList[x]! = {arr}[x]! := by\n    "
+                f"intro x hx; rw [getElem!_pos {arr}.toList x (by simpa using hx), getElem!_pos {arr} x hx]; simp\n  "
+                "refine ⟨by omega, by omega, _k1, ?_, ?_⟩\n  "
+                f"· apply Refine.zipIdx_take_all_drop {arr}.toList _I (fun a b => decide (a + b ≠ {tgt}))\n    "
+                "intro i' j a b c\n    "
+                "simp only [Array.length_toList] at c\n    "
+                "rw [_hbang i' (by omega), _hbang j c]\n    "
+                "simp only [ne_eq, decide_eq_true_eq]\n    "
+                "have := _o2 i' a (j - i' - 1) (by omega)\n    "
+                "rwa [show i' + 1 + (j - i' - 1) = j by omega] at this\n  "
+                "· apply Refine.drop_take_all\n    "
+                "intro k a b c\n    "
+                "simp only [Array.length_toList] at c\n    "
+                "rw [_hbang k c]\n    "
+                "simp only [ne_eq, decide_eq_true_eq]\n    "
+                "have := _k2 (k - _I - 1) (by omega)\n    "
+                "rwa [show _I + 1 + (k - _I - 1) = k by omega] at this")
         # "not found" in a 2-D array with rows of equal size: no index pair (i, j) with j < a[0]!.size holds the key, so
         # every row avoids it (``Refine.all_all_ne_of_no_index``, the row sizes from the precondition; Verina basic_90)
         nf = re.search(r"\((\w+) : ¬ \(∃ (\w+), \(\2 < (\w+)\.size\) ∧ \(∃ (\w+), \(\4 < \3\[0\]!\.size\) ∧ "
