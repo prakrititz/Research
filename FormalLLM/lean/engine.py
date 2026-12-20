@@ -636,6 +636,41 @@ MAP_UPDATE_SORT = """(try unfold PRE at HPRE)
       · exact absurd hx' ((N1 k).mp h1 v)"""
 
 
+#: closing step shared by the first-repeated-character tactics below: given hlt : II < SS.toList.length, hnd (no repeats in
+#: SS.toList.take II) and hm (SS.toList[II]! occurs in it), ``some SS.toList[II]!`` meets the "count ≥ 2, no repeat before
+#: the second occurrence" spec (``Refine.second_occ_findIdx``)
+FIRST_REPEAT_SOME = """unfold POST
+  dsimp only
+  rw [Refine.second_occ_findIdx SS.toList II hlt hnd hm _ (fun x j => by simp [Bool.decide_and])]
+  refine ⟨?_, hnd⟩
+  have hsub := (List.take_sublist (II + 1) SS.toList).count_le SS.toList[II]!
+  rw [Refine.take_succ_bang SS.toList II hlt, List.count_append, List.count_singleton_self] at hsub
+  have hpos := List.count_pos_iff.mpr hm
+  omega"""
+
+
+#: exit of "scan while s[i] is new" (result: none at the end, else some s[i]; GPT-5.4, Verina basic_27)
+FIRST_REPEAT_EXIT = """obtain ⟨hle, hnd⟩ := HI
+  by_cases hi : II = SS.length
+  · rw [if_pos hi]
+    unfold POST
+    dsimp only
+    rw [hi] at hnd
+    simpa [List.take_of_length_le, String.length] using hnd
+  · rw [if_neg hi]
+    have hlt : II < SS.toList.length := by simp only [String.length] at *; omega
+    have hm : SS.toList[II]! ∈ SS.toList.take II := by
+      by_contra h; exact HG ⟨by simp only [String.length] at *; omega, h⟩
+    SOME"""
+
+
+#: "the first index that is not a first occurrence" (``zipIdx.findIdx (j ≠ idxOf x)``) of a string with a repeat
+#: (``Refine.first_nonfirst_facts``; GPT-5.4, Verina basic_27)
+FIRST_NONFIRST = """obtain ⟨hlt, hnd, hm⟩ := Refine.first_nonfirst_facts SS.toList HN _ (fun x j => by simp) II HH
+  (try rw [← HH])
+  SOME"""
+
+
 #: proof of the longest-increasing-run postcondition for the window-maximum program (see ``_shape_tactics``)
 WINDOW_MAX = """have hn : 0 < NUMS.length := List.length_pos_iff.mpr HNE
   have HNEmem : 1 ∈ ((List.range NUMS.length).flatMap (fun start => ((List.range' (start + 1) ((NUMS.length + 1) - (start + 1))).filter (fun stop => (List.range ((stop - start) - 1)).all (fun i => NUMS[start + i]! < NUMS[(start + i) + 1]!))).map (fun stop => stop - start))) :=
@@ -1515,6 +1550,28 @@ class Derivation:
             body = re.sub(r"\bMA\b", a_, re.sub(r"\bMB\b", b_, re.sub(r"\bUU\b", u_, MAP_UPDATE_SORT)))
             tactics.append(body.replace("HU", h_).replace("HPRE", "h_precond").replace("POST", post).replace("PRE", pre)
                            .replace("KK", mt.group(1)).replace("VV", mt.group(2)))
+        # first repeated character, two more designs: the exit of "scan while s[i] is new" and a direct
+        # ``zipIdx.findIdx`` for the first non-first occurrence (Verina basic_27)
+        some_close = lambda s_, i_: re.sub(r"\bII\b", i_, FIRST_REPEAT_SOME.replace("SS.", f"{s_}.").replace("POST", post))
+        inv = re.search(r"\((\w+) : \(\((\w+) ≤ (\w+)\.length\) ∧ \(List\.Pairwise \(fun (\w+) (\w+) => \4 ≠ \5\) "
+                        r"\(\3\.toList\.take \2\)\)\)\)", obligation.binders)
+        if inv:
+            h_i, i_, s_ = inv.group(1), inv.group(2), inv.group(3)
+            grd = re.search(rf"\((\w+) : ¬ \(\({i_} < {s_}\.length\) ∧ \({s_}\.toList\[{i_}\]! ∉ \({s_}\.toList\.take {i_}\)\)\)\)",
+                            obligation.binders)
+            if grd and f"if {i_} = {s_}.length then none else some {s_}.toList[{i_}]!" in obligation.statement:
+                body = FIRST_REPEAT_EXIT.replace("SOME", some_close(s_, i_).replace("\n  ", "\n    "))
+                tactics.append(re.sub(r"\bII\b", i_, body.replace("SS.", f"{s_}.").replace("POST", post)
+                                      .replace("HI", h_i).replace("HG", grd.group(1))))
+        nfi = re.search(r"\((\w+) : \((\w+) = \((\w+)\.toList\.zipIdx\.findIdx \(fun \((\w+), (\w+)\) => \5 ≠ "
+                        r"\(\3\.toList\.idxOf \4\)\)\)\)\)", obligation.binders)
+        if nfi and f"some {nfi.group(3)}.toList[" in obligation.statement:
+            h_h, i_, s_ = nfi.group(1), nfi.group(2), nfi.group(3)
+            hn = re.search(rf"\((\w+) : ¬ \(List\.Pairwise \(fun (\w+) (\w+) => \2 ≠ \3\) {s_}\.toList\)\)", obligation.binders)
+            if hn:
+                body = FIRST_NONFIRST.replace("SOME", some_close(s_, i_))
+                tactics.append(re.sub(r"\bII\b", i_, body.replace("SS.", f"{s_}.").replace("HN", hn.group(1))
+                                      .replace("HH", h_h)))
         # "not found" in a 2-D array with rows of equal size: no index pair (i, j) with j < a[0]!.size holds the key, so
         # every row avoids it (``Refine.all_all_ne_of_no_index``, the row sizes from the precondition; Verina basic_90)
         nf = re.search(r"\((\w+) : ¬ \(∃ (\w+), \(\2 < (\w+)\.size\) ∧ \(∃ (\w+), \(\4 < \3\[0\]!\.size\) ∧ "
