@@ -736,6 +736,13 @@ GROUPS_EXIT = """have _hF := HPRE
   rw [_hi] at _hfl
   exact Refine.groups_exit 'OO' 'CC' _ CUR GRP _hF ⟨le_refl _, _hfl, _hg, _hc⟩"""
 
+#: a step of the same scan: the current group closes when its counts meet, else it grows (``Refine.groups_step_close``,
+#: ``groups_step_open``; he_001)
+GROUPS_STEP = """(try dsimp only)
+  first
+  | exact ⟨Refine.groups_step_close 'OO' 'CC' _ II CUR GRP HPRE HG HH HC, by omega⟩
+  | exact ⟨Refine.groups_step_open 'OO' 'CC' _ II CUR GRP HPRE HG HH HC, by omega⟩"""
+
 #: proof of the longest-increasing-run postcondition for the window-maximum program (see ``_shape_tactics``)
 WINDOW_MAX = """have hn : 0 < NUMS.length := List.length_pos_iff.mpr HNE
   have HNEmem : 1 ∈ ((List.range NUMS.length).flatMap (fun start => ((List.range' (start + 1) ((NUMS.length + 1) - (start + 1))).filter (fun stop => (List.range ((stop - start) - 1)).all (fun i => NUMS[start + i]! < NUMS[(start + i) + 1]!))).map (fun stop => stop - start))) :=
@@ -1662,6 +1669,15 @@ class Derivation:
         ge = re.search(r"\((\w+) : \(\((\w+) ≤ (\(.+?\))\.length\) ∧ \(\(\((\w+)\.flatten \+\+ (\w+)\) = \(\3\.take \2\)\)",
                        obligation.binders)
         cc = re.search(r"\.count '(.)'\) < \(\(\w+\.take \w+\)\.count '(.)'\)", obligation.binders)
+        if ge and cc and f"{post} " not in obligation.statement:
+            h_, i_, f_, g_, c_ = ge.groups()
+            hg = re.search(rf"\((\w+) : \({i_} < {re.escape(f_)}\.length\)\)", obligation.binders)
+            hc = re.search(rf"\((\w+) : (?:¬ )?\(\(\({c_} \+\+ \[{re.escape(f_)}\[{i_}\]!\]\)\.count '(.)'\) = ",
+                           obligation.binders)
+            if hg and hc:
+                tactics.append(GROUPS_STEP.replace("HPRE", "h_precond.1").replace("HH", h_).replace("HG", hg.group(1))
+                               .replace("HC", hc.group(1)).replace("II", i_).replace("CUR", c_).replace("GRP", g_)
+                               .replace("'OO'", f"'{cc.group(2)}'").replace("'CC'", f"'{cc.group(1)}'"))
         if ge and cc and f"{post} " in obligation.statement and f"({ge.group(4)}.map String.mk)" in obligation.statement:
             h_, i_, f_, g_, c_ = ge.groups()
             tactics.append(GROUPS_EXIT.replace("HPRE", "h_precond.1").replace("HH", h_).replace("II", i_)
