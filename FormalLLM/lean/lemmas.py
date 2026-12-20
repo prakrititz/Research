@@ -3116,6 +3116,86 @@ theorem circuit_none (gs cs : List Int) (hn : gs.length = cs.length) (h0 : 0 < g
   simp only [decide_eq_true_eq, not_le]
   omega
 
+/-- association list with unique keys (Verina basic_104): looking up `k` gives `some v` exactly when `(k, v)` is an entry -/
+theorem alist_find_some {K V : Type} [DecidableEq K] (l : List (K × V)) (hnd : (l.map Prod.fst).Nodup) (k : K) (v : V) :
+    (l.find? (fun p => p.1 == k)).map (·.2) = some v ↔ (k, v) ∈ l := by
+  induction l with
+  | nil => simp
+  | cons a t ih =>
+    obtain ⟨a1, a2⟩ := a
+    rw [List.map_cons, List.nodup_cons] at hnd
+    obtain ⟨ha, ht⟩ := hnd
+    by_cases h : a1 = k
+    · subst h
+      have hk : ∀ w, (a1, w) ∉ t := fun w hw => ha (List.mem_map.mpr ⟨_, hw, rfl⟩)
+      simp only [List.find?_cons, beq_self_eq_true, Option.map_some, Option.some.injEq, List.mem_cons, Prod.mk.injEq,
+        true_and]
+      constructor
+      · intro e; exact Or.inl e.symm
+      · rintro (e | e)
+        · exact e.symm
+        · exact absurd e (hk v)
+    · have hb : (a1 == k) = false := by simpa using h
+      simp only [List.find?_cons, hb, List.mem_cons, Prod.mk.injEq]
+      rw [ih ht]
+      constructor
+      · exact Or.inr
+      · rintro (⟨e, -⟩ | e)
+        · exact absurd e.symm h
+        · exact e
+
+/-- looking up `k` gives `none` exactly when no entry has key `k` -/
+theorem alist_find_none {K V : Type} [DecidableEq K] (l : List (K × V)) (k : K) :
+    (l.find? (fun p => p.1 == k)).map (·.2) = none ↔ ∀ v, (k, v) ∉ l := by
+  rw [Option.map_eq_none_iff, List.find?_eq_none]
+  constructor
+  · intro h v hv; exact absurd (by simp) (h _ hv)
+  · intro h x hx; obtain ⟨x1, x2⟩ := x; simp only [beq_iff_eq]; rintro rfl; exact h x2 hx
+
+/-- folding "replace or add" (`ins m k v` = the entries without key `k`, then `(k, v)`) over a list with unique keys:
+keys stay unique, and an entry is in the result iff it is in the list, or it was in `m` and its key is not in the list -/
+theorem fold_insert_spec {K V M : Type} [DecidableEq K] (E : M → List (K × V)) (ins : M → K → V → M)
+    (hins : ∀ m k v, E (ins m k v) = (E m).filter (fun p => ¬(p.1 == k)) ++ [(k, v)])
+    (L : List (K × V)) (hL : (L.map Prod.fst).Nodup) (m : M) (hm : ((E m).map Prod.fst).Nodup) :
+    ((E (L.foldl (fun acc p => ins acc p.1 p.2) m)).map Prod.fst).Nodup ∧
+    ∀ k v, (k, v) ∈ E (L.foldl (fun acc p => ins acc p.1 p.2) m) ↔ (k, v) ∈ L ∨ ((k, v) ∈ E m ∧ ∀ w, (k, w) ∉ L) := by
+  induction L generalizing m with
+  | nil => simp [hm]
+  | cons p L ih =>
+    obtain ⟨p1, p2⟩ := p
+    rw [List.map_cons, List.nodup_cons] at hL
+    obtain ⟨hp, hL⟩ := hL
+    have hpL : ∀ w, (p1, w) ∉ L := fun w hw => hp (List.mem_map.mpr ⟨_, hw, rfl⟩)
+    have hm' : ((E (ins m p1 p2)).map Prod.fst).Nodup := by
+      rw [hins, List.map_append, List.nodup_append]
+      refine ⟨(hm.sublist ((List.filter_sublist).map _)), by simp, ?_⟩
+      intro a ha b hb
+      simp only [List.mem_map, List.mem_filter] at ha
+      simp only [List.map_cons, List.map_nil, List.mem_singleton] at hb
+      obtain ⟨x, ⟨-, hx⟩, rfl⟩ := ha
+      subst hb
+      simpa using hx
+    obtain ⟨ih1, ih2⟩ := ih hL (ins m p1 p2) hm'
+    simp only [List.foldl_cons]
+    refine ⟨ih1, fun k v => ?_⟩
+    rw [ih2, hins, List.mem_append, List.mem_filter, List.mem_singleton]
+    simp only [Prod.mk.injEq, decide_eq_true_eq, beq_iff_eq]
+    constructor
+    · rintro (h | ⟨(⟨h1, h2⟩ | ⟨rfl, rfl⟩), h3⟩)
+      · exact Or.inl (List.mem_cons_of_mem _ h)
+      · refine Or.inr ⟨h1, fun w hw => ?_⟩
+        rcases List.mem_cons.mp hw with e | hw
+        · exact h2 (Prod.mk.inj e).1
+        · exact h3 w hw
+      · exact Or.inl List.mem_cons_self
+    · rintro (h | ⟨h1, h2⟩)
+      · rcases List.mem_cons.mp h with e | h
+        · obtain ⟨rfl, rfl⟩ := Prod.mk.inj e
+          exact Or.inr ⟨Or.inr ⟨rfl, rfl⟩, hpL⟩
+        · exact Or.inl h
+      · exact Or.inr ⟨Or.inl ⟨h1, fun e => h2 p2 (by rw [e]; exact List.mem_cons_self)⟩,
+          fun w hw => h2 w (List.mem_cons_of_mem _ hw)⟩
+
 end Refine
 '''
 
@@ -3129,7 +3209,7 @@ SIMP_SET = ", ".join([f"Refine.{name}" for name in (
     "take_string_length", "forall_mem_toList_iff_idx", "exists_mem_toList_iff_idx", "forall_mem_array_iff_idx",
     "exists_mem_array_iff_idx", "getElem_bang_map_range", "mem_dedup_mergeSort", "mergeSort_isPerm", "isPerm_mergeSort", "mem_mergeSort'", "length_filter_range_succ", "filter_mergeSort_key_int", "filter_mergeSort_key_nat", "gather_scatter2", "gather_scatter3", "map_toList_mk", "map_comp_toList_mk", "foldl_int_add", "arr_foldl_push_filter", "arr_all_foldl_push_filter", "idxOf_filter_ne_append", "filter_ne_append_filter_eq_perm", "reverse_isPerm", "asString_toList'", "asString_length'", "append_mk_toList", "append_mk_length", "append_mk_eq")] + ["String.length_toList", "List.range_succ", "-List.take_append_getElem", "-List.getElem!_eq_getElem?_getD"])
 
-NAMES = ("sum_range_bang", "sum_range_rotate", "circuit_total", "circuit_none", "second_occ_spec", "first_dup_facts", "first_dup_all", "sq_window_decide", "second_occ_findIdx", "max_get_spec", "mem_windows", "mem_pairs_lt", "pairs_lt_sorted", "find_pairs_first", "zipIdx_take_all_drop", "drop_take_all", "all_all_ne_of_no_index", "mem_drop_bang", "find_range_first", "map_factorization_eq_padic", "forall_mem_iff_idx", "exists_mem_iff_idx", "getElem_bang_mem", "getElem_bang_mem_take", "head_mem_take_one", "string_length_mk", "string_toList_mk", "filter_take_succ_bang", "sorted_filter_range", "mem_iff_idx", "take_succ_bang", "sum_take_succ_bang", "head_bang_eq",
+NAMES = ("alist_find_some", "alist_find_none", "fold_insert_spec", "sum_range_bang", "sum_range_rotate", "circuit_total", "circuit_none", "second_occ_spec", "first_dup_facts", "first_dup_all", "sq_window_decide", "second_occ_findIdx", "max_get_spec", "mem_windows", "mem_pairs_lt", "pairs_lt_sorted", "find_pairs_first", "zipIdx_take_all_drop", "drop_take_all", "all_all_ne_of_no_index", "mem_drop_bang", "find_range_first", "map_factorization_eq_padic", "forall_mem_iff_idx", "exists_mem_iff_idx", "getElem_bang_mem", "getElem_bang_mem_take", "head_mem_take_one", "string_length_mk", "string_toList_mk", "filter_take_succ_bang", "sorted_filter_range", "mem_iff_idx", "take_succ_bang", "sum_take_succ_bang", "head_bang_eq",
          "getElem_bang_append_lt", "getElem_bang_append_length", "exists_le_succ", "forall_le_succ", "take_string_length",
          "toList_getElem_bang", "forall_mem_toList_iff_idx", "exists_mem_toList_iff_idx", "forall_mem_array_iff_idx",
          "exists_mem_array_iff_idx", "forall_mem_drop_iff", "exists_mem_drop_iff", "forall_mem_take_iff", "arr_all_take_iff", "arr_all_drop_iff", "sorted_arr_le", "foldl_max_facts", "maxlist_nat", "maxlist_int", "allsub_nil_mem", "allsub_nil_mem_arr", "allsub_rev_nil_mem", "longest_facts", "longest_spec", "maxlist_int_any", "maxlen_spec", "filter_pair_le", "count_pair_le", "find_some_of_any", "find_majority", "ts_inner_init", "ts_outer_init", "ts_inner_step", "ts_inner_exit", "ts_outer_step", "ts_lex_all", "ts_pairwise_none", "getElem_bang_map_range", "getElem_bang_append", "pairwise_le_nodup_lt", "dedup_mergeSort_strict", "mem_dedup_mergeSort", "foldl_max_mem_of_mem", "le_foldl_max", "start_le_foldl_max", "getElem_bang_zero_mem_take", "getElem_bang_zero_mem_take'", "getElem_bang_zero_mem_take_of_lt", "getElem_bang_cons", "getElem_bang_nil", "mergeSort_isPerm", "isPerm_mergeSort", "mergeSort_le_int", "mergeSort_ge_int", "mergeSort_le_nat", "mergeSort_key_le", "mergeSort_key_le_nat", "mergeSort_length'", "mem_mergeSort'", "mod_gcd_left", "mod_gcd_right", "mod_eq_zero_of_dvd'", "dvd_of_mod_eq_zero'", "le_of_dvd_pos", "mergeSort_ge_nat", "foldl_min_facts", "foldl_min_mem_of_mem", "foldl_min_le", "foldl_min_le_start", "le_gcd_of_mod_left", "le_gcd_of_mod_right", "mergeSort_perm'", "perm_mergeSort'", "filter_mergeSort_perm", "length_filter_range_succ", "count_take_succ", "countP_take_succ", "take_succ_getElem?", "pairwise_mergeSort_le_int", "pairwise_mergeSort_le_nat", "pairwise_mergeSort_ge_int", "pairwise_mergeSort_ge_nat", "pairwise_mergeSort_key_le", "filter_mergeSort_key", "filter_mergeSort_key_int", "filter_mergeSort_key_nat", "digitChar_toNat", "mem_toDigits_lt", "toDigits_all_digit", "toDigits_idx_digit", "foldl_toDigits", "foldl_toDigits'", "toDigits_head_ne_zero", "toDigits_getElem_zero_ne_zero", "prime_of_min_divisor", "not_dvd_div_of_not_dvd", "div_one_or_ge_of_min_divisor", "sorted_append_ge", "map_toList_mk", "map_comp_toList_mk", "count_flatten_eq", "rest_nil_of_counts", "flatten_eq_of_balanced", "closed_group_balanced", "closed_group_prefix", "closed_group_minimal", "open_group_extend", "open_group_extend_at", "filter_range_mod2", "filter_range_mod3", "gather_scatter2", "gather_scatter3", "mergeSort_le_int'", "mergeSort_le_nat'", "ite_ge_eq_max", "ite_gt_eq_max", "ite_le_eq_max", "ite_lt_eq_max", "ite_le_eq_min", "ite_lt_eq_min", "ite_ge_eq_min", "ite_gt_eq_min", "foldr_max_facts", "foldr_min_facts", "foldl_max_head_mem", "foldl_min_head_mem", "foldr_max_head_mem", "foldr_min_head_mem", "le_foldr_max", "foldr_min_le", "foldl_int_add", "pairwise_eq_of_all_eq_head", "pairwise_eq_of_all_eq_head_arr", "not_exists_sq_of_bounds", "sq_search_exit", "exists_sq_iff_of_bounds", "sorted_take_succ_all_lt", "sorted_drop_all_ge", "foldl_push_filter", "arr_foldl_push_filter", "idxOf_filter_le", "idxOf_append_not_mem", "idxOf_filter_ne_append", "filter_ne_append_filter_eq_perm", "eq_one_of_mul_pow_eq_pow", "pow_iff_of_factor", "mod_left_of_common_divisors", "mod_right_of_common_divisors", "le_of_common_divisors", "arr_all_foldl_push_filter",
