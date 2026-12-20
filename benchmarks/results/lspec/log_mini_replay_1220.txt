@@ -34,3 +34,25 @@ verina_basic_90                    0 EXHAUSTED verified=False calls= 4 1897.7s o
 verina_basic_54                    0 SOLVED    file check 48.0s
 fresh-process checks done
 verina replay-run:benchmarks/results/lspec/run_verina_openai-gpt-5.4-mini_ex2cross_v2new1130_joint.jsonl joint: 4/10 tasks solved (verified certificate); 0 errors
+verina_advanced_10                 0 EXHAUSTED verified=False calls=19  992.7s goal 3 failed 4 times
+verina_advanced_12                 0 EXHAUSTED verified=False calls=30 1287.0s out of model calls
+verina_advanced_30                 0 EXHAUSTED verified=False calls= 7 2015.5s out of time
+verina_advanced_42                 0 EXHAUSTED verified=False calls=24  320.5s goal 6 failed 4 times
+verina_advanced_5                  0 EXHAUSTED verified=False calls= 4  933.6s goal 1 failed 4 times
+verina_advanced_51                 0 EXHAUSTED verified=False calls=24 1543.1s goal 9 failed 4 times
+verina_advanced_52                 0 EXHAUSTED verified=False calls= 4  866.9s goal 1 failed 4 times
+verina_advanced_58                 0 EXHAUSTED verified=False calls= 4  655.7s goal 1 failed 4 times
+verina_advanced_62                 0 EXHAUSTED verified=False calls= 9  707.6s goal 1 failed 4 times
+verina_advanced_71                 0 EXHAUSTED verified=False calls= 6 1868.5s out of time
+verina_advanced_75                 0 EXHAUSTED verified=False calls= 4  356.1s goal 1 failed 4 times
+verina_advanced_78                 0 EXHAUSTED verified=False calls=22 1809.3s out of time
+verina_advanced_79                 0 CERTIFIED verified=True  calls= 1   68.9s 
+verina_advanced_8                  0 EXHAUSTED verified=False calls= 4  474.6s goal 1 failed 4 times
+verina_advanced_80                 0 EXHAUSTED verified=False calls=24  163.6s goal 7 failed 4 times
+verina_basic_102                   0 EXHAUSTED verified=False calls=30 1724.9s out of model calls
+verina_basic_104                   0 EXHAUSTED verified=False calls= 4  239.4s goal 1 failed 4 times
+verina_basic_27                    0 EXHAUSTED verified=False calls=30  855.7s out of model calls
+verina_advanced_79                 0 SOLVED    file check 248.4s
+fresh-process checks done
+verina replay-run:benchmarks/results/lspec/run_verina_openai-gpt-5.4-mini_ex2cross_fitted_v2fit1129_joint.jsonl joint: 1/18 tasks solved (verified certificate); 0 errors
+DONE
