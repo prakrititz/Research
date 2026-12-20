@@ -729,6 +729,13 @@ MODE_PAIRS = """(try unfold POST)
   generalize XX = _ws
   exact Refine.mode_pairs_spec _ws _ (Refine.count_le_foldl_max _ws).1 (Refine.count_le_foldl_max _ws).2"""
 
+#: exit of the scan that splits a balanced bracket sequence into minimal groups (``Refine.groups_exit``; he_001)
+GROUPS_EXIT = """have _hF := HPRE
+  obtain ⟨_hle, _hfl, _hg, _hc⟩ := HH
+  have _hi : II = (FF).length := by omega
+  rw [_hi] at _hfl
+  exact Refine.groups_exit 'OO' 'CC' _ CUR GRP _hF ⟨le_refl _, _hfl, _hg, _hc⟩"""
+
 #: proof of the longest-increasing-run postcondition for the window-maximum program (see ``_shape_tactics``)
 WINDOW_MAX = """have hn : 0 < NUMS.length := List.length_pos_iff.mpr HNE
   have HNEmem : 1 ∈ ((List.range NUMS.length).flatMap (fun start => ((List.range' (start + 1) ((NUMS.length + 1) - (start + 1))).filter (fun stop => (List.range ((stop - start) - 1)).all (fun i => NUMS[start + i]! < NUMS[(start + i) + 1]!))).map (fun stop => stop - start))) :=
@@ -1650,6 +1657,16 @@ class Derivation:
         mp = re.search(r"\.dedup\.filter \(fun (\w+) => \((.+?)\.count \1\) == ", obligation.statement)
         if mp and f".map (fun {mp.group(1)} => ({mp.group(1)}, {mp.group(2)}.count {mp.group(1)}))" in obligation.statement:
             tactics.append(MODE_PAIRS.replace("XX", mp.group(2)).replace("POST", post))
+        # exit of the scan splitting balanced brackets into minimal groups (he_001): invariant
+        # ``groups.flatten ++ cur = F.take i`` with "every nonempty prefix of cur has more opens", result ``groups.map String.mk``
+        ge = re.search(r"\((\w+) : \(\((\w+) ≤ (\(.+?\))\.length\) ∧ \(\(\((\w+)\.flatten \+\+ (\w+)\) = \(\3\.take \2\)\)",
+                       obligation.binders)
+        cc = re.search(r"\.count '(.)'\) < \(\(\w+\.take \w+\)\.count '(.)'\)", obligation.binders)
+        if ge and cc and f"{post} " in obligation.statement and f"({ge.group(4)}.map String.mk)" in obligation.statement:
+            h_, i_, f_, g_, c_ = ge.groups()
+            tactics.append(GROUPS_EXIT.replace("HPRE", "h_precond.1").replace("HH", h_).replace("II", i_)
+                           .replace("FF", f_).replace("CUR", c_).replace("GRP", g_)
+                           .replace("'OO'", f"'{cc.group(2)}'").replace("'CC'", f"'{cc.group(1)}'"))
         # "not found" in a 2-D array with rows of equal size: no index pair (i, j) with j < a[0]!.size holds the key, so
         # every row avoids it (``Refine.all_all_ne_of_no_index``, the row sizes from the precondition; Verina basic_90)
         nf = re.search(r"\((\w+) : ¬ \(∃ (\w+), \(\2 < (\w+)\.size\) ∧ \(∃ (\w+), \(\4 < \3\[0\]!\.size\) ∧ "
