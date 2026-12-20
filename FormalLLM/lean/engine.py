@@ -651,17 +651,18 @@ FIRST_REPEAT_SOME = """unfold POST
 
 #: exit of "scan while s[i] is new" (result: none at the end, else some s[i]; GPT-5.4, Verina basic_27)
 FIRST_REPEAT_EXIT = """obtain ⟨hle, hnd⟩ := HI
-  by_cases hi : II = SS.length
-  · rw [if_pos hi]
+  by_cases hlt : II < SS.toList.length
+  · have hm : SS.toList[II]! ∈ SS.toList.take II := by
+      by_contra h; exact HG ⟨by (try simp only [String.length] at *); omega, h⟩
+    have hi : ¬ II = SS.length := by (try simp only [String.length] at *); omega
+    first | rw [if_neg hi] | rw [if_pos hlt]
+    SOME
+  · have hi : II = SS.length := by (try simp only [String.length] at *); omega
+    first | rw [if_pos hi] | rw [if_neg hlt]
+    rw [List.take_of_length_le (by (try simp only [String.length] at *); omega)] at hnd
     unfold POST
     dsimp only
-    rw [hi] at hnd
-    simpa [List.take_of_length_le, String.length] using hnd
-  · rw [if_neg hi]
-    have hlt : II < SS.toList.length := by simp only [String.length] at *; omega
-    have hm : SS.toList[II]! ∈ SS.toList.take II := by
-      by_contra h; exact HG ⟨by simp only [String.length] at *; omega, h⟩
-    SOME"""
+    exact hnd"""
 
 
 #: "the first index that is not a first occurrence" (``zipIdx.findIdx (j ≠ idxOf x)``) of a string with a repeat
@@ -1553,13 +1554,14 @@ class Derivation:
         # first repeated character, two more designs: the exit of "scan while s[i] is new" and a direct
         # ``zipIdx.findIdx`` for the first non-first occurrence (Verina basic_27)
         some_close = lambda s_, i_: re.sub(r"\bII\b", i_, FIRST_REPEAT_SOME.replace("SS.", f"{s_}.").replace("POST", post))
-        inv = re.search(r"\((\w+) : \(\((\w+) ≤ (\w+)\.length\) ∧ \(List\.Pairwise \(fun (\w+) (\w+) => \4 ≠ \5\) "
+        inv = re.search(r"\((\w+) : \(\((\w+) ≤ (\w+)(?:\.toList)?\.length\) ∧ \(List\.Pairwise \(fun (\w+) (\w+) => \4 ≠ \5\) "
                         r"\(\3\.toList\.take \2\)\)\)\)", obligation.binders)
         if inv:
             h_i, i_, s_ = inv.group(1), inv.group(2), inv.group(3)
-            grd = re.search(rf"\((\w+) : ¬ \(\({i_} < {s_}\.length\) ∧ \({s_}\.toList\[{i_}\]! ∉ \({s_}\.toList\.take {i_}\)\)\)\)",
-                            obligation.binders)
-            if grd and f"if {i_} = {s_}.length then none else some {s_}.toList[{i_}]!" in obligation.statement:
+            grd = re.search(rf"\((\w+) : ¬ \(\({i_} < {s_}(?:\.toList)?\.length\) ∧ ([^\n]*?)\)\)(?= \(|$)", obligation.binders)
+            st = obligation.statement
+            if grd and f"{s_}.toList[{i_}]!" in grd.group(2) and f"{s_}.toList.take {i_}" in grd.group(2) \
+                    and f"some {s_}.toList[{i_}]!" in st and "none" in st and "if " in st:
                 body = FIRST_REPEAT_EXIT.replace("SOME", some_close(s_, i_).replace("\n  ", "\n    "))
                 tactics.append(re.sub(r"\bII\b", i_, body.replace("SS.", f"{s_}.").replace("POST", post)
                                       .replace("HI", h_i).replace("HG", grd.group(1))))
