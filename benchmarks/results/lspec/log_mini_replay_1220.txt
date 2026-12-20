@@ -1,0 +1,16 @@
+he_001_separate_paren_groups       0 EXHAUSTED verified=False calls= 4  406.7s goal 1 failed 4 times
+he_009_rolling_max                 0 CERTIFIED verified=True  calls= 2   27.0s 
+he_020_find_closest_elements       0 CERTIFIED verified=True  calls= 1   79.9s 
+he_025_factorize                   0 EXHAUSTED verified=False calls= 4  283.3s goal 1 failed 4 times
+he_059_largest_prime_factor        0 EXHAUSTED verified=False calls=13 1800.3s out of time
+he_071_triangle_area               0 EXHAUSTED verified=False calls= 9   34.8s goal 1 failed 4 times
+he_087_get_row                     0 CERTIFIED verified=True  calls= 1   40.5s 
+he_099_closest_integer             0 EXHAUSTED verified=False calls=23 1816.3s out of time
+he_111_histogram                   0 EXHAUSTED verified=False calls= 3 1895.9s out of time
+he_114_min_sub_array_sum           0 EXHAUSTED verified=False calls= 4  264.7s goal 1 failed 4 times
+he_129_min_path                    0 EXHAUSTED verified=False calls= 9  354.3s goal 1 failed 4 times
+he_009_rolling_max                 0 SOLVED    file check 47.6s
+he_020_find_closest_elements       0 SOLVED    file check 76.9s
+he_087_get_row                     0 SOLVED    file check 48.5s
+fresh-process checks done
+humaneval replay-run:benchmarks/results/lspec/run_humaneval_openai-gpt-5.4-mini_ex2cross_joint.jsonl joint: 3/11 tasks solved (verified certificate); 0 errors
