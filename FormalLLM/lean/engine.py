@@ -781,6 +781,12 @@ MIN_GET = """have _hne : (LL) ≠ [] := by
      obtain ⟨w, hw, he⟩ := List.mem_map.mp _hm
      exact ⟨w, hw, he⟩)"""
 
+#: one step of Kadane's minimum-subarray loop (``Refine.kadane_min_step``): the four slice-sum facts of the invariant at
+#: i + 1 for curr' = min l[i] (curr + l[i]) and best' = min best curr' (he_114, GPT-5.4's design)
+KADANE_MIN = """obtain ⟨_k1, _k2, _k3, _k4⟩ := Refine.kadane_min_step LL II CC BB (by omega) (by PROJ) (by PROJ) (by PROJ) (by PROJ)
+  (try unfold POST); (try dsimp only)
+  (repeat' apply And.intro) <;> first | exact _k1 | exact _k2 | exact _k3 | exact _k4 | omega | assumption"""
+
 #: proof of the longest-increasing-run postcondition for the window-maximum program (see ``_shape_tactics``)
 WINDOW_MAX = """have hn : 0 < NUMS.length := List.length_pos_iff.mpr HNE
   have HNEmem : 1 ∈ ((List.range NUMS.length).flatMap (fun start => ((List.range' (start + 1) ((NUMS.length + 1) - (start + 1))).filter (fun stop => (List.range ((stop - start) - 1)).all (fun i => NUMS[start + i]! < NUMS[(start + i) + 1]!))).map (fun stop => stop - start))) :=
@@ -1768,6 +1774,13 @@ class Derivation:
             if wk and "def walksOf" in (self.task.prelude or "") and "def stepsFrom" in (self.task.prelude or ""):
                 nonempty = WALKS_NONEMPTY.replace("GG", wk.group(1)).replace("KK", wk.group(2)).replace("PRE", pre)
             tactics.append(MIN_GET.replace("NONEMPTY", nonempty).replace("LL", ll).replace("POST", post))
+        kd = re.search(r"\(\((\w+) \+ 1, min (\w+)\[\1\]! \((\w+) \+ \2\[\1\]!\), "
+                       r"min (\w+) \(min \2\[\1\]! \(\3 \+ \2\[\1\]!\)\)\)\)", obligation.statement)
+        if kd and f"(({kd.group(2)}.drop " in obligation.binders:
+            hs_ = re.findall(r"\((\w+) : \(\([^\n]*? ∧ ", obligation.binders)
+            proj = "first | assumption" + "".join(f" | exact {h}{'.2' * d}{e}" for h in hs_ for d in range(9) for e in (".1", ""))
+            tactics.append(KADANE_MIN.replace("PROJ", proj).replace("LL", kd.group(2)).replace("II", kd.group(1)).replace("CC", kd.group(3))
+                           .replace("BB", kd.group(4)).replace("POST", post))
         # "not found" in a 2-D array with rows of equal size: no index pair (i, j) with j < a[0]!.size holds the key, so
         # every row avoids it (``Refine.all_all_ne_of_no_index``, the row sizes from the precondition; Verina basic_90)
         nf = re.search(r"\((\w+) : ¬ \(∃ (\w+), \(\2 < (\w+)\.size\) ∧ \(∃ (\w+), \(\4 < \3\[0\]!\.size\) ∧ "
