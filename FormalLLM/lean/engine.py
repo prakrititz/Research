@@ -743,6 +743,44 @@ GROUPS_STEP = """(try dsimp only)
   | exact ⟨Refine.groups_step_close 'OO' 'CC' _ II CUR GRP HPRE HG HH HC, by omega⟩
   | exact ⟨Refine.groups_step_open 'OO' 'CC' _ II CUR GRP HPRE HG HH HC, by omega⟩"""
 
+#: the maximum of a filtered range (``Refine.max_get_spec``): a member, so it meets the filter, and above every member;
+#: the list is nonempty by a prime divisor of NN (he_059) or by simp. GPT-5.4's he_059 design
+MAX_FILTER = """have _hne : (LL) ≠ [] := by
+    first
+    | WITNESS
+    | simp_all
+  obtain ⟨_hm, _hle⟩ := Refine.max_get_spec (LL) _hne
+  simp only [List.mem_filter, List.mem_range, decide_eq_true_eq] at _hm _hle
+  (try unfold POST)
+  (repeat' apply And.intro) <;>
+    first
+    | exact _hm.2.1
+    | exact _hm.2.2
+    | exact _hm.2
+    | (intro _q _h1 _h2 _h3; exact _hle _q ⟨_h1, _h2, _h3⟩)
+    | (intros; apply _hle; simp_all)"""
+MAX_FILTER_PRIME_WITNESS = ("(obtain ⟨_p, _hp, _hpd⟩ := Nat.exists_prime_and_dvd (show NN ≠ 1 by (try unfold PRE at h_precond); omega)\n"
+    "       have _hpn := Nat.le_of_dvd (by (try unfold PRE at h_precond); omega) _hpd\n"
+    "       exact List.ne_nil_of_mem (a := _p) (by simp only [List.mem_filter, List.mem_range, decide_eq_true_eq]; "
+    "exact ⟨by omega, _hp, _hpd⟩))")
+
+#: the nearest integer, ties away from zero (``Refine.round_nearest_of``): floor facts for every ``⌊X⌋₊``, then the
+#: four bounds by linarith (he_099, GPT-5.4's "fractional part below 1/2" cases)
+ROUND_NEAREST = """(try unfold POST); (try dsimp only)
+  PREP
+  refine Refine.round_nearest_of _ _ ?_ ?_ ?_ ?_ <;> (try simp only [Int.ofNat_eq_coe, Int.cast_natCast, Int.cast_add, Int.cast_one, Int.cast_neg, Int.cast_sub, Nat.cast_add, Nat.cast_one]) <;> intros <;> linarith"""
+
+#: the least element of a nonempty list as ``min?.get!`` (he_129, GPT-5.4's ``min(...)``), nothing below it
+MIN_GET = """have _hne : (LL) ≠ [] := by
+    NONEMPTY
+  have _hm := Refine.min_get_mem (LL) _hne
+  (try unfold POST)
+  first
+  | exact ⟨_hm, fun x hx => Refine.min_get_le_of_mem _ _ hx⟩
+  | (refine ⟨?_, fun w hw => not_lt.mpr (Refine.min_get_le_of_mem _ _ (List.mem_map_of_mem hw))⟩
+     obtain ⟨w, hw, he⟩ := List.mem_map.mp _hm
+     exact ⟨w, hw, he⟩)"""
+
 #: proof of the longest-increasing-run postcondition for the window-maximum program (see ``_shape_tactics``)
 WINDOW_MAX = """have hn : 0 < NUMS.length := List.length_pos_iff.mpr HNE
   have HNEmem : 1 ∈ ((List.range NUMS.length).flatMap (fun start => ((List.range' (start + 1) ((NUMS.length + 1) - (start + 1))).filter (fun stop => (List.range ((stop - start) - 1)).all (fun i => NUMS[start + i]! < NUMS[(start + i) + 1]!))).map (fun stop => stop - start))) :=
@@ -1683,6 +1721,53 @@ class Derivation:
             tactics.append(GROUPS_EXIT.replace("HPRE", "h_precond.1").replace("HH", h_).replace("II", i_)
                            .replace("FF", f_).replace("CUR", c_).replace("GRP", g_)
                            .replace("'OO'", f"'{cc.group(2)}'").replace("'CC'", f"'{cc.group(1)}'"))
+        # GPT-5.4's HumanEval designs (2026-12-21): the max of a filtered range (he_059), the nearest integer by the
+        # fractional part (he_099), the histogram with ``max(...)`` (he_111), the least walk value as ``min(...)`` (he_129)
+        st = obligation.statement
+        for k_ in [m.start() for m in re.finditer(r"\)\.max\?\.get!", st)]:
+            depth, j_ = 0, k_
+            while j_ >= 0:
+                depth += {")": 1, "(": -1}.get(st[j_], 0)
+                if depth == 0:
+                    break
+                j_ -= 1
+            ll = st[j_ + 1:k_]
+            if ll.startswith("(List.range (") and ".filter (fun " in ll:
+                dv = re.search(r"∣ (\w+)\)", ll)
+                wit = (MAX_FILTER_PRIME_WITNESS.replace("NN", dv.group(1)).replace("PRE", pre)
+                       if dv and "Nat.Prime" in ll else "simp_all")
+                tactics.append(MAX_FILTER.replace("WITNESS", wit).replace("LL", ll).replace("POST", post))
+                break
+        post_def = (self.task.prelude or "").split(f"def {post}", 1)[-1][:800]
+        if "< 1 / 2 ∨" in post_def and "(result : ℚ)|" in post_def and "⌊" in obligation.binders + st:
+            prep = []
+            for h_, v_ in re.findall(r"\((\w+) : \(?(\w+) = ", obligation.binders):
+                if re.search(rf"\({v_} : ", obligation.binders):
+                    prep.append(f"(try rw [← {h_}])")
+            for h_ in re.findall(r"\((\w+) : ¬ \(", obligation.binders):
+                prep.append(f"(try simp only [not_lt, not_le] at {h_})")
+            for x_ in sorted(set(re.findall(r"⌊([^⌊⌋]+)⌋₊", obligation.binders + " " + st))):
+                prep.append(f"(try have := Nat.floor_le (show (0 : ℚ) ≤ {x_} by linarith))")
+                prep.append(f"(try have := Nat.lt_floor_add_one ({x_}))")
+                prep.append(f"(try have := Nat.cast_nonneg (α := ℚ) ⌊{x_}⌋₊)")
+            tactics.append(ROUND_NEAREST.replace("PREP", "\n  ".join(prep) or "skip").replace("POST", post))
+        if ".dedup.filter (fun " in st and ".max?.get!" in st and re.search(r"\.map \(fun (\w+) => \(\1, ", st):
+            tactics.append(f"(try unfold {post}); (try dsimp only)\n  exact Refine.mode_pairs_gen _ _ _ (fun w => by simp) "
+                           "(Refine.count_le_max_get _).1 (Refine.count_le_max_get _).2")
+        k_ = st.find(").min?.get!")
+        if k_ > 0:
+            depth, j_ = 0, k_
+            while j_ >= 0:
+                depth += {")": 1, "(": -1}.get(st[j_], 0)
+                if depth == 0:
+                    break
+                j_ -= 1
+            ll = st[j_ + 1:k_]
+            nonempty = "first | assumption | simp_all | decide"
+            wk = re.search(r"walksOf (\w+)\.length (\w+)", ll)
+            if wk and "def walksOf" in (self.task.prelude or "") and "def stepsFrom" in (self.task.prelude or ""):
+                nonempty = WALKS_NONEMPTY.replace("GG", wk.group(1)).replace("KK", wk.group(2)).replace("PRE", pre)
+            tactics.append(MIN_GET.replace("NONEMPTY", nonempty).replace("LL", ll).replace("POST", post))
         # "not found" in a 2-D array with rows of equal size: no index pair (i, j) with j < a[0]!.size holds the key, so
         # every row avoids it (``Refine.all_all_ne_of_no_index``, the row sizes from the precondition; Verina basic_90)
         nf = re.search(r"\((\w+) : ¬ \(∃ (\w+), \(\2 < (\w+)\.size\) ∧ \(∃ (\w+), \(\4 < \3\[0\]!\.size\) ∧ "

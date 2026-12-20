@@ -1,0 +1,12 @@
+== he_111_histogram__maxget.lean: ERRORS
+[line 40] unsolved goals
+test : String
+h_precond : histogram_precond test
+w : String
+⊢ List.count w (List.filter (fun w => w != "") test.splitOn) =
+      List.foldl max 0
+        (List.map (fun w => List.count w (List.filter (fun w => w != "") test.splitOn))
+          (List.filter (fun w => w != "") test.splitOn)) ↔
+    List.count w (List.filter (fun w => w != "") test.splitOn) =
+      (List.map (fun w => List.count w (List.filter (fun w => w != "") test.splitOn))
+            (List.filter (fun w => w != "") test.splitOn)).max?.get!
