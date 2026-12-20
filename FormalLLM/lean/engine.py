@@ -1427,6 +1427,19 @@ class Derivation:
                 for ii in dict.fromkeys(re.findall(rf"\b{re.escape(ll)}\[(\w+)\]!", text)):
                     if re.search(rf"\({re.escape(ii)} : Nat\)", obligation.binders):
                         tactics.append(re.sub(r"\bII\b", ii, re.sub(r"\bLL\b", ll, FIRST_DUP_STEP)).replace("SOCC", fn))
+        # gas station (rotated prefix sums (start + j) % n): total gas below total cost, so no start completes the circuit and
+        # the answer -1 meets the spec (``Refine.circuit_none``: one full round from any start leaves sum - sum; Verina advanced_8)
+        cs = re.search(r"\((\w+) : \(\(?(\w+)\.sum\)? < \(?(\w+)\.sum\)?\)\)", obligation.binders)
+        if cs and re.search(rf"{re.escape(post)} {cs.group(2)} {cs.group(3)} \(-1\)", obligation.statement) \
+                and "% " + cs.group(2) + ".length" in (self.task.prelude or ""):
+            h_, a_, b_ = cs.groups()
+            tactics.append(
+                f"(try unfold {pre} at h_precond)\n  "
+                f"have _hn : {a_}.length = {b_}.length := by first | exact h_precond.2 | omega | simp_all\n  "
+                f"have _h0 : 0 < {a_}.length := by first | exact h_precond.1 | omega | simp_all\n  "
+                f"have _hc := Refine.circuit_none {a_} {b_} _hn _h0 {h_}\n  "
+                f"unfold {post}\n  "
+                "refine ⟨by norm_num, fun _ => _hc, fun h => by norm_num at h⟩")
         # "not found" in a 2-D array with rows of equal size: no index pair (i, j) with j < a[0]!.size holds the key, so
         # every row avoids it (``Refine.all_all_ne_of_no_index``, the row sizes from the precondition; Verina basic_90)
         nf = re.search(r"\((\w+) : ¬ \(∃ (\w+), \(\2 < (\w+)\.size\) ∧ \(∃ (\w+), \(\4 < \3\[0\]!\.size\) ∧ "

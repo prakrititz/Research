@@ -3059,6 +3059,63 @@ theorem first_dup_all {α : Type} [DecidableEq α] [Inhabited α] (l : List α) 
   · exact Or.inl h
   · exact Or.inr (by rw [h2]; exact h3 y (by omega))
 
+/-- `∑ k < m, l[k]!` is the sum of the first `m` entries -/
+theorem sum_range_bang (l : List Int) (m : Nat) (hm : m ≤ l.length) :
+    ∑ k ∈ Finset.range m, l[k]! = (l.take m).sum := by
+  induction m with
+  | zero => simp
+  | succ m ih => rw [Finset.sum_range_succ, ih (by omega), sum_take_succ_bang l m (by omega)]
+
+/-- a sum over `0..n` read from a rotated start `(s + j) % n` is the plain sum -/
+theorem sum_range_rotate (n s : Nat) (hs : s < n) (d : Nat → Int) :
+    ∑ j ∈ Finset.range n, d ((s + j) % n) = ∑ j ∈ Finset.range n, d j := by
+  have h1 := Finset.sum_range_add (fun j => d ((s + j) % n)) (n - s) s
+  have h2 := Finset.sum_range_add d s (n - s)
+  rw [show n - s + s = n by omega] at h1
+  rw [show s + (n - s) = n by omega] at h2
+  rw [h1, h2]
+  have hA : ∑ j ∈ Finset.range (n - s), d ((s + j) % n) = ∑ j ∈ Finset.range (n - s), d (s + j) := by
+    apply Finset.sum_congr rfl
+    intro j hj
+    rw [Finset.mem_range] at hj
+    rw [Nat.mod_eq_of_lt (by omega)]
+  have hB : ∑ j ∈ Finset.range s, d ((s + (n - s + j)) % n) = ∑ j ∈ Finset.range s, d j := by
+    apply Finset.sum_congr rfl
+    intro j hj
+    rw [Finset.mem_range] at hj
+    rw [show s + (n - s + j) = n + j by omega, Nat.add_mod_left, Nat.mod_eq_of_lt (by omega)]
+  rw [hA, hB]
+  ring
+
+/-- gas station (Verina advanced_8): the tank after a full round from any start is `gs.sum - cs.sum` -/
+theorem circuit_total (gs cs : List Int) (hn : gs.length = cs.length) (s : Nat) (hs : s < gs.length) :
+    (List.range gs.length).foldl (fun t j => (t + gs[(s + j) % gs.length]!) - cs[(s + j) % gs.length]!) 0 = gs.sum - cs.sum := by
+  have hfold : ∀ m, (List.range m).foldl (fun t j => (t + gs[(s + j) % gs.length]!) - cs[(s + j) % gs.length]!) 0
+      = ∑ j ∈ Finset.range m, (gs[(s + j) % gs.length]! - cs[(s + j) % gs.length]!) := by
+    intro m
+    induction m with
+    | zero => simp
+    | succ m ih =>
+      rw [List.range_succ, List.foldl_append, ih, Finset.sum_range_succ]
+      simp only [List.foldl_cons, List.foldl_nil]
+      ring
+  rw [hfold, sum_range_rotate gs.length s hs (fun k => gs[k]! - cs[k]!), Finset.sum_sub_distrib,
+    sum_range_bang gs _ le_rfl, hn, sum_range_bang cs _ le_rfl, List.take_length, ← hn, List.take_length]
+
+/-- gas station: if the total gas is below the total cost, no start completes the circuit -/
+theorem circuit_none (gs cs : List Int) (hn : gs.length = cs.length) (h0 : 0 < gs.length) (hsum : gs.sum < cs.sum) :
+    (List.range gs.length).all (fun start => ¬ ((List.range gs.length).all (fun i =>
+      let acc := (List.range (i + 1)).foldl (fun t j => let jdx := (start + j) % gs.length; (t + gs[jdx]!) - cs[jdx]!) 0
+      acc ≥ 0))) = true := by
+  rw [List.all_eq_true]
+  intro st hst
+  rw [List.mem_range] at hst
+  simp only [decide_eq_true_eq, List.all_eq_true, List.mem_range, not_forall]
+  refine ⟨gs.length - 1, by omega, ?_⟩
+  rw [show gs.length - 1 + 1 = gs.length by omega, circuit_total gs cs hn st hst]
+  simp only [decide_eq_true_eq, not_le]
+  omega
+
 end Refine
 '''
 
@@ -3072,7 +3129,7 @@ SIMP_SET = ", ".join([f"Refine.{name}" for name in (
     "take_string_length", "forall_mem_toList_iff_idx", "exists_mem_toList_iff_idx", "forall_mem_array_iff_idx",
     "exists_mem_array_iff_idx", "getElem_bang_map_range", "mem_dedup_mergeSort", "mergeSort_isPerm", "isPerm_mergeSort", "mem_mergeSort'", "length_filter_range_succ", "filter_mergeSort_key_int", "filter_mergeSort_key_nat", "gather_scatter2", "gather_scatter3", "map_toList_mk", "map_comp_toList_mk", "foldl_int_add", "arr_foldl_push_filter", "arr_all_foldl_push_filter", "idxOf_filter_ne_append", "filter_ne_append_filter_eq_perm", "reverse_isPerm", "asString_toList'", "asString_length'", "append_mk_toList", "append_mk_length", "append_mk_eq")] + ["String.length_toList", "List.range_succ", "-List.take_append_getElem", "-List.getElem!_eq_getElem?_getD"])
 
-NAMES = ("second_occ_spec", "first_dup_facts", "first_dup_all", "sq_window_decide", "second_occ_findIdx", "max_get_spec", "mem_windows", "mem_pairs_lt", "pairs_lt_sorted", "find_pairs_first", "zipIdx_take_all_drop", "drop_take_all", "all_all_ne_of_no_index", "mem_drop_bang", "find_range_first", "map_factorization_eq_padic", "forall_mem_iff_idx", "exists_mem_iff_idx", "getElem_bang_mem", "getElem_bang_mem_take", "head_mem_take_one", "string_length_mk", "string_toList_mk", "filter_take_succ_bang", "sorted_filter_range", "mem_iff_idx", "take_succ_bang", "sum_take_succ_bang", "head_bang_eq",
+NAMES = ("sum_range_bang", "sum_range_rotate", "circuit_total", "circuit_none", "second_occ_spec", "first_dup_facts", "first_dup_all", "sq_window_decide", "second_occ_findIdx", "max_get_spec", "mem_windows", "mem_pairs_lt", "pairs_lt_sorted", "find_pairs_first", "zipIdx_take_all_drop", "drop_take_all", "all_all_ne_of_no_index", "mem_drop_bang", "find_range_first", "map_factorization_eq_padic", "forall_mem_iff_idx", "exists_mem_iff_idx", "getElem_bang_mem", "getElem_bang_mem_take", "head_mem_take_one", "string_length_mk", "string_toList_mk", "filter_take_succ_bang", "sorted_filter_range", "mem_iff_idx", "take_succ_bang", "sum_take_succ_bang", "head_bang_eq",
          "getElem_bang_append_lt", "getElem_bang_append_length", "exists_le_succ", "forall_le_succ", "take_string_length",
          "toList_getElem_bang", "forall_mem_toList_iff_idx", "exists_mem_toList_iff_idx", "forall_mem_array_iff_idx",
          "exists_mem_array_iff_idx", "forall_mem_drop_iff", "exists_mem_drop_iff", "forall_mem_take_iff", "arr_all_take_iff", "arr_all_drop_iff", "sorted_arr_le", "foldl_max_facts", "maxlist_nat", "maxlist_int", "allsub_nil_mem", "allsub_nil_mem_arr", "allsub_rev_nil_mem", "longest_facts", "longest_spec", "maxlist_int_any", "maxlen_spec", "filter_pair_le", "count_pair_le", "find_some_of_any", "find_majority", "ts_inner_init", "ts_outer_init", "ts_inner_step", "ts_inner_exit", "ts_outer_step", "ts_lex_all", "ts_pairwise_none", "getElem_bang_map_range", "getElem_bang_append", "pairwise_le_nodup_lt", "dedup_mergeSort_strict", "mem_dedup_mergeSort", "foldl_max_mem_of_mem", "le_foldl_max", "start_le_foldl_max", "getElem_bang_zero_mem_take", "getElem_bang_zero_mem_take'", "getElem_bang_zero_mem_take_of_lt", "getElem_bang_cons", "getElem_bang_nil", "mergeSort_isPerm", "isPerm_mergeSort", "mergeSort_le_int", "mergeSort_ge_int", "mergeSort_le_nat", "mergeSort_key_le", "mergeSort_key_le_nat", "mergeSort_length'", "mem_mergeSort'", "mod_gcd_left", "mod_gcd_right", "mod_eq_zero_of_dvd'", "dvd_of_mod_eq_zero'", "le_of_dvd_pos", "mergeSort_ge_nat", "foldl_min_facts", "foldl_min_mem_of_mem", "foldl_min_le", "foldl_min_le_start", "le_gcd_of_mod_left", "le_gcd_of_mod_right", "mergeSort_perm'", "perm_mergeSort'", "filter_mergeSort_perm", "length_filter_range_succ", "count_take_succ", "countP_take_succ", "take_succ_getElem?", "pairwise_mergeSort_le_int", "pairwise_mergeSort_le_nat", "pairwise_mergeSort_ge_int", "pairwise_mergeSort_ge_nat", "pairwise_mergeSort_key_le", "filter_mergeSort_key", "filter_mergeSort_key_int", "filter_mergeSort_key_nat", "digitChar_toNat", "mem_toDigits_lt", "toDigits_all_digit", "toDigits_idx_digit", "foldl_toDigits", "foldl_toDigits'", "toDigits_head_ne_zero", "toDigits_getElem_zero_ne_zero", "prime_of_min_divisor", "not_dvd_div_of_not_dvd", "div_one_or_ge_of_min_divisor", "sorted_append_ge", "map_toList_mk", "map_comp_toList_mk", "count_flatten_eq", "rest_nil_of_counts", "flatten_eq_of_balanced", "closed_group_balanced", "closed_group_prefix", "closed_group_minimal", "open_group_extend", "open_group_extend_at", "filter_range_mod2", "filter_range_mod3", "gather_scatter2", "gather_scatter3", "mergeSort_le_int'", "mergeSort_le_nat'", "ite_ge_eq_max", "ite_gt_eq_max", "ite_le_eq_max", "ite_lt_eq_max", "ite_le_eq_min", "ite_lt_eq_min", "ite_ge_eq_min", "ite_gt_eq_min", "foldr_max_facts", "foldr_min_facts", "foldl_max_head_mem", "foldl_min_head_mem", "foldr_max_head_mem", "foldr_min_head_mem", "le_foldr_max", "foldr_min_le", "foldl_int_add", "pairwise_eq_of_all_eq_head", "pairwise_eq_of_all_eq_head_arr", "not_exists_sq_of_bounds", "sq_search_exit", "exists_sq_iff_of_bounds", "sorted_take_succ_all_lt", "sorted_drop_all_ge", "foldl_push_filter", "arr_foldl_push_filter", "idxOf_filter_le", "idxOf_append_not_mem", "idxOf_filter_ne_append", "filter_ne_append_filter_eq_perm", "eq_one_of_mul_pow_eq_pow", "pow_iff_of_factor", "mod_left_of_common_divisors", "mod_right_of_common_divisors", "le_of_common_divisors", "arr_all_foldl_push_filter",
