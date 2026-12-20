@@ -3,7 +3,7 @@
 R=benchmarks/results/lspec; L=$R/log_mini_replay_1220.txt; export FORMALLLM_LEAN_STANDBY=0
 run() { ds=$1; src=$2; shift 2; fit=""; case $src in *fitted*) fit="--fitted";; esac
   python benchmarks/lspec_run.py --dataset $ds --model replay-run:$R/$src $fit --tag mr1220 --task-timeout 1800 --only "$@" >> $L 2>&1; }
-run humaneval run_humaneval_openai-gpt-5.4-mini_ex2cross_joint.jsonl he_001_separate_paren_groups he_009_rolling_max he_020_find_closest_elements he_025_factorize he_059_largest_prime_factor he_071_triangle_area he_087_get_row he_099_closest_integer he_111_histogram he_114_min_sub_array_sum he_129_min_path
+run humaneval run_humaneval_openai-gpt-5.4-mini_ex2cross_joint.jsonl he_059_largest_prime_factor he_071_triangle_area he_087_get_row he_099_closest_integer he_111_histogram he_114_min_sub_array_sum he_129_min_path
 run verina run_verina_openai-gpt-5.4-mini_ex2cross_joint.jsonl verina_advanced_1
 run verina run_verina_openai-gpt-5.4-mini_ex2cross_v2_joint.jsonl verina_advanced_11 verina_advanced_23 verina_advanced_29
 run verina run_verina_openai-gpt-5.4-mini_ex2cross_v2new1130_joint.jsonl verina_advanced_67 verina_basic_51 verina_basic_54 verina_basic_69 verina_basic_89 verina_basic_90

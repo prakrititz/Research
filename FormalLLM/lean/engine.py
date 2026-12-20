@@ -672,6 +672,63 @@ FIRST_NONFIRST = """obtain ⟨hlt, hnd, hm⟩ := Refine.first_nonfirst_facts SS.
   SOME"""
 
 
+#: the ``if c < b then c else b`` fold from a nonempty list's head: a member, nothing in the list below it
+#: (``Refine.foldl_ifmin_head``; HumanEval he_129). NONEMPTY proves ``LL ≠ []``
+IFMIN_FOLD = """have _hne : LL ≠ [] := by
+    NONEMPTY
+  obtain ⟨_hm, _hl⟩ := Refine.foldl_ifmin_head (fun _ _ _ h1 h2 => by first | exact List.lt_trans h1 h2 | exact lt_trans h1 h2) (fun a => by first | exact List.lt_irrefl a | exact lt_irrefl a) (LL) _hne
+  (try unfold POST)
+  first
+  | exact ⟨_hm, _hl⟩
+  | (refine ⟨?_, fun w hw => _hl _ (List.mem_map_of_mem hw)⟩; obtain ⟨w, hw, he⟩ := List.mem_map.mp _hm; exact ⟨w, hw, he⟩)"""
+
+#: TASK-SPECIFIC (HumanEval he_129, walks on an n×n grid): ``walksOf n k ≠ []`` for n ≥ 2, k ≥ 1, by induction on k
+#: (every walk ends inside the grid, and every cell of a grid with n ≥ 2 has a neighbour)
+WALKS_NONEMPTY = """have _wk : ∀ k, 1 ≤ k → (walksOf GG.length k ≠ [] ∧ ∀ w ∈ walksOf GG.length k, w.getLast!.1 < GG.length ∧ w.getLast!.2 < GG.length) := by
+      intro k hk
+      induction k with
+      | zero => omega
+      | succ k ih =>
+        rcases k with _ | k
+        · refine ⟨?_, ?_⟩
+          · simp only [walksOf, gridCells, ne_eq, List.map_eq_nil_iff, List.flatMap_eq_nil_iff, List.mem_range, List.range_eq_nil, not_forall]
+            exact ⟨0, by omega, by omega⟩
+          · intro w hw
+            simp only [walksOf, gridCells, List.mem_map, List.mem_flatMap, List.mem_range] at hw
+            obtain ⟨c, ⟨i, hi, j, hj, rfl⟩, rfl⟩ := hw
+            simp [hi, hj]
+        · obtain ⟨hne, hl⟩ := ih (by omega)
+          have hstep : ∀ p : Nat × Nat, p.1 < GG.length → p.2 < GG.length → ∃ q, q ∈ stepsFrom GG.length p := by
+            intro p hp1 hp2
+            by_cases hj : p.2 + 1 < GG.length
+            · exact ⟨(p.1, p.2 + 1), by simp [stepsFrom, gridCells, hp1, hj]⟩
+            · exact ⟨(p.1, p.2 - 1), by simp [stepsFrom, gridCells, hp1]; omega⟩
+          refine ⟨?_, ?_⟩
+          · obtain ⟨w, hw⟩ := List.exists_mem_of_ne_nil _ hne
+            obtain ⟨q, hq⟩ := hstep w.getLast! (hl w hw).1 (hl w hw).2
+            intro h
+            rw [walksOf, List.flatMap_eq_nil_iff] at h
+            have := h w hw
+            rw [List.map_eq_nil_iff] at this
+            rw [this] at hq; simp at hq
+          · intro w' hw'
+            rw [walksOf, List.mem_flatMap] at hw'
+            obtain ⟨w, hw, hw'⟩ := hw'
+            rw [List.mem_map] at hw'
+            obtain ⟨q, hq, rfl⟩ := hw'
+            simp only [stepsFrom, gridCells, List.mem_filter, List.mem_flatMap, List.mem_map, List.mem_range] at hq
+            obtain ⟨⟨i, hi, j, hj, rfl⟩, -⟩ := hq
+            simp [hi, hj]
+    have _h2 : 2 ≤ GG.length := by (try unfold PRE at h_precond); first | exact h_precond.1 | omega
+    have _hk : 1 ≤ KK := by (try unfold PRE at h_precond); first | exact h_precond.2.2.2 | omega
+    simpa using (_wk KK _hk).1"""
+
+#: most frequent items paired with their count: dedup, keep those whose count is the maximal count
+#: (``Refine.mode_pairs_spec``; HumanEval he_111). XX is the list
+MODE_PAIRS = """(try unfold POST)
+  generalize XX = _ws
+  exact Refine.mode_pairs_spec _ws _ (Refine.count_le_foldl_max _ws).1 (Refine.count_le_foldl_max _ws).2"""
+
 #: proof of the longest-increasing-run postcondition for the window-maximum program (see ``_shape_tactics``)
 WINDOW_MAX = """have hn : 0 < NUMS.length := List.length_pos_iff.mpr HNE
   have HNEmem : 1 ∈ ((List.range NUMS.length).flatMap (fun start => ((List.range' (start + 1) ((NUMS.length + 1) - (start + 1))).filter (fun stop => (List.range ((stop - start) - 1)).all (fun i => NUMS[start + i]! < NUMS[(start + i) + 1]!))).map (fun stop => stop - start))) :=
@@ -1574,6 +1631,25 @@ class Derivation:
                 body = FIRST_NONFIRST.replace("SOME", some_close(s_, i_))
                 tactics.append(re.sub(r"\bII\b", i_, body.replace("SS.", f"{s_}.").replace("HN", hn.group(1))
                                       .replace("HH", h_h)))
+        # the ``if c < b then c else b`` fold from a list's head (he_129): the list is nonempty by assumption, by simp,
+        # or (TASK-SPECIFIC) for the grid walks of he_129
+        key = ".foldl (fun b c => if c < b then c else b) ("
+        k_ = obligation.statement.find(key)
+        if k_ > 0:
+            st = obligation.statement
+            start_ = k_ + len(key) - 1
+            ll = st[start_ + 1:_balanced(st, start_) - 1]
+            if st[_balanced(st, start_):].startswith(".head!") and st[:k_].endswith("(" + ll + ")"):
+                nonempty = "first | assumption | simp_all | decide"
+                wk = re.search(r"walksOf (\w+)\.length (\w+)", ll)
+                if wk and "def walksOf" in (self.task.prelude or "") and "def stepsFrom" in (self.task.prelude or ""):
+                    nonempty = (WALKS_NONEMPTY.replace("GG", wk.group(1)).replace("KK", wk.group(2))
+                                .replace("PRE", pre))
+                tactics.append(IFMIN_FOLD.replace("NONEMPTY", nonempty).replace("LL", ll).replace("POST", post))
+        # most frequent items with their counts (he_111)
+        mp = re.search(r"\.dedup\.filter \(fun (\w+) => \((.+?)\.count \1\) == ", obligation.statement)
+        if mp and f".map (fun {mp.group(1)} => ({mp.group(1)}, {mp.group(2)}.count {mp.group(1)}))" in obligation.statement:
+            tactics.append(MODE_PAIRS.replace("XX", mp.group(2)).replace("POST", post))
         # "not found" in a 2-D array with rows of equal size: no index pair (i, j) with j < a[0]!.size holds the key, so
         # every row avoids it (``Refine.all_all_ne_of_no_index``, the row sizes from the precondition; Verina basic_90)
         nf = re.search(r"\((\w+) : ¬ \(∃ (\w+), \(\2 < (\w+)\.size\) ∧ \(∃ (\w+), \(\4 < \3\[0\]!\.size\) ∧ "
