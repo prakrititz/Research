@@ -1356,6 +1356,31 @@ class Derivation:
                            "(try dsimp only); (try push_neg at *); (try casesm* _ ∧ _); (try simp only [div_eq_mul_inv]); "
                            "(repeat' apply mul_nonneg) <;> "
                            "first | linarith | positivity)")
+        # the same rounding written with an ``if`` (GPT-5.4, he_071, 2026-12-21): ``m = Nat.sqrt ⌊A * 10000⌋₊``, then
+        # ``m / 100`` or ``(m + 1) / 100`` (``round_sqrt_hundredths_if``); as the property of a bound value or inside the
+        # postcondition
+        if "Nat.sqrt" in obligation.statement and "⌊" in obligation.statement and "if " in obligation.statement:
+            defs = [f for f in self._task_defs() if f not in self._recursive_defs()]
+            unfold_defs = f"(try unfold {' '.join(defs)}); " if defs else ""
+            nonneg = (unfold_defs + f"(try dsimp only); (try unfold {pre} at *); (try push_neg at *); (try casesm* _ ∧ _); "
+                      "(try simp only [div_eq_mul_inv]); (repeat' apply mul_nonneg) <;> first | linarith | positivity")
+            tactics.append("(try dsimp only)\n  refine Refine.round_sqrt_hundredths_if _ ?_ _ rfl\n  " + nonneg)
+            tactics.append(f"(try unfold {post} at *); (try unfold {pre} at *); (repeat' apply And.intro) <;> intro _h <;> "
+                           "first | exact absurd _h ‹_› | ((try dsimp only); refine Refine.round_sqrt_hundredths_if _ ?_ _ rfl; "
+                           + nonneg + ")")
+        # one trial-division step when ``d ∣ rem`` (``trial_div_step``, he_025, GPT-5.4): ``(d, rem / d, fs ++ [d])`` keeps
+        # "product times remainder is n, factors prime, sorted, at most d, no k in [2, d) divides rem"
+        td = re.search(r"\(\((\w+), \((\w+) / \1, (\w+) \+\+ \[\1\]\)\)\)", obligation.statement)
+        if td:
+            d_, r_, f_ = td.groups()
+            nn = re.search(rf"\({re.escape(f_)}\.prod \* {re.escape(r_)}\) = (\w+)\)", obligation.binders)
+            if nn:
+                hs_ = re.findall(r"\((\w+) : \(\([^\n]*? ∧ ", obligation.binders)
+                proj = "first | assumption" + "".join(f" | exact {h}{'.2' * k}{e}" for h in hs_ for k in range(9) for e in (".1", ""))
+                tactics.append(f"obtain ⟨_t1, _t2, _t3, _t4, _t5, _t6, _t7, _t8, _t9⟩ := Refine.trial_div_step {nn.group(1)} {d_} {r_} {f_} "
+                               + " ".join(f"(by {proj})" for _ in range(6)) + " (by assumption) (by assumption)\n"
+                               "  (try dsimp only)\n  (repeat' apply And.intro) <;> first | exact _t1 | exact _t2 | exact _t3 | "
+                               "exact _t4 | exact _t5 | exact _t6 | exact _t7 | exact _t8 | exact _t9 | omega | assumption")
         if "Nat.Prime" in both_text or "Nat.Prime" in self.task.prelude.split(f"def {post}", 1)[-1][:600]:
             for v, typ in _binder_types(obligation.binders):
                 if typ.strip() == "Nat" and re.search(r"∣ \(?" + re.escape(v) + r"\b", both_text):
