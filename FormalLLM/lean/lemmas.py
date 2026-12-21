@@ -3653,6 +3653,8 @@ theorem trial_div_skip (d rem : ℕ) (fs : List ℕ)
       exact hnk _ h2le (by omega) (Nat.minFac_dvd _)
     nlinarith
 
+-- (not in `NAMES`: the trial-division and balanced-groups facts below have general conclusions such as `1 ≤ m`;
+-- listed, every `lib_apply`/`lib_chain` search would try them. The engine's shape tactics name them)
 /-- trial division, the loop's exit and its facts (he_025, GPT-5.4's three designs, 2026-12-21): `m` with no divisor
 in `[2, d)` and `m < d * d` is 1 or prime; with `m ≥ 2` it is at least `d`; a prime at least every factor so far
 extends the sorted prime factorisation -/
@@ -3704,6 +3706,102 @@ theorem trial_div_aux (d m : ℕ) (h4 : d ≥ 2) (hg : d * d ≤ m) : m / d < m 
   have hq : d ≤ m / d := (Nat.le_div_iff_mul_le (by omega)).mpr hg
   exact ⟨Nat.div_lt_self (by nlinarith) (by omega), hq, by nlinarith⟩
 
+-- (not in `NAMES`: the trial-division and balanced-groups facts below have general conclusions such as `1 ≤ m`;
+-- listed, every `lib_apply`/`lib_chain` search would try them. The engine's shape tactics name them)
+/-- balanced by the opening `o` and closing `c`: no prefix closes more than it opens, and the counts agree -/
+@[reducible] def balancedBy {α : Type} [DecidableEq α] (o c : α) (l : List α) : Prop :=
+  (∀ k, k ≤ l.length → (l.take k).count c ≤ (l.take k).count o) ∧ l.count o = l.count c
+
+
+/-- a balanced list (by `o` and `c`) followed by another is balanced -/
+theorem bal_append {α : Type} [DecidableEq α] (o c : α) (a b : List α)
+    (ha : (∀ j, j ≤ a.length → (a.take j).count c ≤ (a.take j).count o) ∧ a.count o = a.count c)
+    (hb : (∀ j, j ≤ b.length → (b.take j).count c ≤ (b.take j).count o) ∧ b.count o = b.count c) :
+    (∀ j, j ≤ (a ++ b).length → ((a ++ b).take j).count c ≤ ((a ++ b).take j).count o) ∧
+      (a ++ b).count o = (a ++ b).count c := by
+  refine ⟨fun j hj => ?_, by simp only [List.count_append]; omega⟩
+  by_cases hja : j ≤ a.length
+  · rw [List.take_append_of_le_length hja]; exact ha.1 j hja
+  · rw [List.take_append, List.take_of_length_le (by omega), List.count_append, List.count_append]
+    have := hb.1 (j - a.length) (by simp at hj; omega)
+    omega
+
+/-- the open group `cur` extended by one element still has no balanced proper non-empty prefix, and `cur` itself
+(when not empty) is not balanced -/
+theorem min_extend {α : Type} [DecidableEq α] (o c : α) (cur : List α) (x : α)
+    (h6 : cur = [] ∨ (¬ ((∀ j, j ≤ cur.length → (cur.take j).count c ≤ (cur.take j).count o) ∧ cur.count o = cur.count c) ∧
+      ∀ k, k < cur.length → 0 < k →
+        ¬ ((∀ j, j ≤ (cur.take k).length → ((cur.take k).take j).count c ≤ ((cur.take k).take j).count o) ∧
+          (cur.take k).count o = (cur.take k).count c))) :
+    ∀ k, k < (cur ++ [x]).length → 0 < k →
+      ¬ ((∀ j, j ≤ ((cur ++ [x]).take k).length → (((cur ++ [x]).take k).take j).count c ≤ (((cur ++ [x]).take k).take j).count o) ∧
+        ((cur ++ [x]).take k).count o = ((cur ++ [x]).take k).count c) := by
+  intro k hk hk0
+  simp only [List.length_append, List.length_singleton] at hk
+  have hkl : k ≤ cur.length := by omega
+  rw [List.take_append_of_le_length hkl]
+  rcases h6 with h | ⟨hnb, hmin⟩
+  · subst h; simp at hkl; omega
+  · rcases Nat.lt_or_ge k cur.length with h | h
+    · exact hmin k h hk0
+    · have : k = cur.length := by omega
+      subst this; rw [List.take_length]; exact hnb
+
+/-- the open group keeps "never more `c` than `o` in a prefix" when the next element is added, if the whole input
+`F` is balanced and the closed groups before it are -/
+theorem prefix_extend {α : Type} [DecidableEq α] (o c : α) (F pre cur : List α) (x : α) (i : ℕ)
+    (hF : ∀ j, j ≤ F.length → (F.take j).count c ≤ (F.take j).count o) (hi : i < F.length)
+    (heq : pre ++ (cur ++ [x]) = F.take (i + 1)) (hpre : pre.count o = pre.count c)
+    (h5 : ∀ k, k ≤ cur.length → (cur.take k).count c ≤ (cur.take k).count o) :
+    ∀ k, k ≤ (cur ++ [x]).length → ((cur ++ [x]).take k).count c ≤ ((cur ++ [x]).take k).count o := by
+  intro k hk
+  by_cases hkl : k ≤ cur.length
+  · rw [List.take_append_of_le_length hkl]; exact h5 k hkl
+  · have : k = (cur ++ [x]).length := by simp at hk ⊢; omega
+    subst this
+    rw [List.take_length]
+    have h := hF (i + 1) (by omega)
+    rw [← heq] at h
+    simp only [List.count_append] at h ⊢
+    omega
+
+
+/-- separating balanced groups with the groups kept as strings and the open group `curr` (GPT-5.4's invariant,
+he_001, 2026-12-21): the next element closes a group (`curr ++ [x]` balanced) -/
+theorem groups_str_close (o c : Char) (F curr : List Char) (groups : List String) (i : ℕ) (hF : balancedBy o c F) (hi : i < F.length) (h1 : (i ≤ F.length) ∧ ((((groups).map String.toList).flatten ++ (curr) = F.take (i)) ∧ (balancedBy o c (((groups).map String.toList).flatten) ∧ ((∀ g ∈ (groups), (g.length > 0) ∧ (balancedBy o c (g.toList) ∧ (∀ k, (k < g.length) → ((0 < k) → (¬ balancedBy o c (g.toList.take k)))))) ∧ ((∀ k, (k ≤ (curr).length) → (((((curr).take k).count c) ≤ (((curr).take k).count o)))) ∧ (((curr) = []) ∨ ((¬ balancedBy o c (curr)) ∧ (∀ k, (k < (curr).length) → ((0 < k) → (¬ balancedBy o c ((curr).take k)))))))))))
+    (hb : balancedBy o c (curr ++ [F[i]!])) :
+    ((i + 1 ≤ F.length) ∧ ((((groups ++ [String.mk (curr ++ [F[i]!])]).map String.toList).flatten ++ (([] : List Char)) = F.take (i + 1)) ∧ (balancedBy o c (((groups ++ [String.mk (curr ++ [F[i]!])]).map String.toList).flatten) ∧ ((∀ g ∈ (groups ++ [String.mk (curr ++ [F[i]!])]), (g.length > 0) ∧ (balancedBy o c (g.toList) ∧ (∀ k, (k < g.length) → ((0 < k) → (¬ balancedBy o c (g.toList.take k)))))) ∧ ((∀ k, (k ≤ (([] : List Char)).length) → (((((([] : List Char)).take k).count c) ≤ (((([] : List Char)).take k).count o)))) ∧ (((([] : List Char)) = []) ∨ ((¬ balancedBy o c (([] : List Char))) ∧ (∀ k, (k < (([] : List Char)).length) → ((0 < k) → (¬ balancedBy o c ((([] : List Char)).take k))))))))))) ∧ F.length - (i + 1) < F.length - i := by
+  obtain ⟨_, h2, h3, h4, _, h6⟩ := h1
+  have hfi : F.take (i + 1) = F.take i ++ [F[i]!] := Refine.take_succ_bang F i hi
+  have hmk : (String.mk (curr ++ [F[i]!])).toList = curr ++ [F[i]!] := Refine.string_toList_mk _
+  have hflat : ((groups ++ [String.mk (curr ++ [F[i]!])]).map String.toList).flatten =
+      (groups.map String.toList).flatten ++ (curr ++ [F[i]!]) := by
+    rw [List.map_append, List.flatten_append, List.map_singleton, List.flatten_singleton, hmk]
+  refine ⟨⟨by omega, ?_, ?_, ?_, ?_, Or.inl rfl⟩, by omega⟩
+  · rw [hflat, List.append_nil, hfi, ← h2, List.append_assoc]
+  · rw [hflat]; exact bal_append o c _ _ h3 hb
+  · intro g hg
+    rcases List.mem_append.mp hg with hg | hg
+    · exact h4 g hg
+    · simp only [List.mem_singleton] at hg
+      subst hg
+      rw [Refine.string_length_mk, hmk]
+      exact ⟨by simp, hb, min_extend o c curr _ h6⟩
+  · intro k hk
+    simp only [List.length_nil, Nat.le_zero] at hk
+    subst hk; simp
+
+/-- the same, when the next element does not close the group: it joins `curr` -/
+theorem groups_str_open (o c : Char) (F curr : List Char) (groups : List String) (i : ℕ) (hF : balancedBy o c F) (hi : i < F.length) (h1 : (i ≤ F.length) ∧ ((((groups).map String.toList).flatten ++ (curr) = F.take (i)) ∧ (balancedBy o c (((groups).map String.toList).flatten) ∧ ((∀ g ∈ (groups), (g.length > 0) ∧ (balancedBy o c (g.toList) ∧ (∀ k, (k < g.length) → ((0 < k) → (¬ balancedBy o c (g.toList.take k)))))) ∧ ((∀ k, (k ≤ (curr).length) → (((((curr).take k).count c) ≤ (((curr).take k).count o)))) ∧ (((curr) = []) ∨ ((¬ balancedBy o c (curr)) ∧ (∀ k, (k < (curr).length) → ((0 < k) → (¬ balancedBy o c ((curr).take k)))))))))))
+    (hb : ¬ balancedBy o c (curr ++ [F[i]!])) :
+    ((i + 1 ≤ F.length) ∧ ((((groups).map String.toList).flatten ++ (curr ++ [F[i]!]) = F.take (i + 1)) ∧ (balancedBy o c (((groups).map String.toList).flatten) ∧ ((∀ g ∈ (groups), (g.length > 0) ∧ (balancedBy o c (g.toList) ∧ (∀ k, (k < g.length) → ((0 < k) → (¬ balancedBy o c (g.toList.take k)))))) ∧ ((∀ k, (k ≤ (curr ++ [F[i]!]).length) → (((((curr ++ [F[i]!]).take k).count c) ≤ (((curr ++ [F[i]!]).take k).count o)))) ∧ (((curr ++ [F[i]!]) = []) ∨ ((¬ balancedBy o c (curr ++ [F[i]!])) ∧ (∀ k, (k < (curr ++ [F[i]!]).length) → ((0 < k) → (¬ balancedBy o c ((curr ++ [F[i]!]).take k))))))))))) ∧ F.length - (i + 1) < F.length - i := by
+  obtain ⟨_, h2, h3, h4, h5, h6⟩ := h1
+  have hfi : F.take (i + 1) = F.take i ++ [F[i]!] := Refine.take_succ_bang F i hi
+  have heq : (groups.map String.toList).flatten ++ (curr ++ [F[i]!]) = F.take (i + 1) := by
+    rw [hfi, ← h2, List.append_assoc]
+  exact ⟨⟨by omega, heq, h3, h4, prefix_extend o c F _ curr _ i hF.1 hi heq h3.2 h5,
+    Or.inr ⟨hb, min_extend o c curr _ h6⟩⟩, by omega⟩
+
 end Refine
 '''
 
@@ -3717,7 +3815,7 @@ SIMP_SET = ", ".join([f"Refine.{name}" for name in (
     "take_string_length", "forall_mem_toList_iff_idx", "exists_mem_toList_iff_idx", "forall_mem_array_iff_idx",
     "exists_mem_array_iff_idx", "getElem_bang_map_range", "mem_dedup_mergeSort", "mergeSort_isPerm", "isPerm_mergeSort", "mem_mergeSort'", "length_filter_range_succ", "filter_mergeSort_key_int", "filter_mergeSort_key_nat", "gather_scatter2", "gather_scatter3", "map_toList_mk", "map_comp_toList_mk", "foldl_int_add", "arr_foldl_push_filter", "arr_all_foldl_push_filter", "idxOf_filter_ne_append", "filter_ne_append_filter_eq_perm", "reverse_isPerm", "asString_toList'", "asString_length'", "append_mk_toList", "append_mk_length", "append_mk_eq")] + ["String.length_toList", "List.range_succ", "-List.take_append_getElem", "-List.getElem!_eq_getElem?_getD"])
 
-NAMES = ("prod_mul_pos", "trial_no_div_ge", "trial_no_div_prime", "factor_append", "trial_div_aux", "trial_div_skip", "trial_div_step", "round_sqrt_hundredths_if", "round_nearest_of", "mode_pairs_gen", "count_le_max_get", "slice_sum_succ", "kadane_min_step", "groups_flatten_bal", "groups_step_close", "groups_step_open", "groups_exit", "foldl_ifmin_facts", "foldl_ifmin_head", "mode_pairs_spec", "count_le_foldl_max", "first_nonfirst_facts", "alist_find_some", "alist_find_none", "fold_insert_spec", "sum_range_bang", "sum_range_rotate", "circuit_total", "circuit_none", "second_occ_spec", "first_dup_facts", "first_dup_all", "sq_window_decide", "second_occ_findIdx", "max_get_spec", "mem_windows", "mem_pairs_lt", "pairs_lt_sorted", "find_pairs_first", "zipIdx_take_all_drop", "drop_take_all", "all_all_ne_of_no_index", "mem_drop_bang", "find_range_first", "map_factorization_eq_padic", "forall_mem_iff_idx", "exists_mem_iff_idx", "getElem_bang_mem", "getElem_bang_mem_take", "head_mem_take_one", "string_length_mk", "string_toList_mk", "filter_take_succ_bang", "sorted_filter_range", "mem_iff_idx", "take_succ_bang", "sum_take_succ_bang", "head_bang_eq",
+NAMES = ("trial_div_skip", "trial_div_step", "round_sqrt_hundredths_if", "round_nearest_of", "mode_pairs_gen", "count_le_max_get", "slice_sum_succ", "kadane_min_step", "groups_flatten_bal", "groups_step_close", "groups_step_open", "groups_exit", "foldl_ifmin_facts", "foldl_ifmin_head", "mode_pairs_spec", "count_le_foldl_max", "first_nonfirst_facts", "alist_find_some", "alist_find_none", "fold_insert_spec", "sum_range_bang", "sum_range_rotate", "circuit_total", "circuit_none", "second_occ_spec", "first_dup_facts", "first_dup_all", "sq_window_decide", "second_occ_findIdx", "max_get_spec", "mem_windows", "mem_pairs_lt", "pairs_lt_sorted", "find_pairs_first", "zipIdx_take_all_drop", "drop_take_all", "all_all_ne_of_no_index", "mem_drop_bang", "find_range_first", "map_factorization_eq_padic", "forall_mem_iff_idx", "exists_mem_iff_idx", "getElem_bang_mem", "getElem_bang_mem_take", "head_mem_take_one", "string_length_mk", "string_toList_mk", "filter_take_succ_bang", "sorted_filter_range", "mem_iff_idx", "take_succ_bang", "sum_take_succ_bang", "head_bang_eq",
          "getElem_bang_append_lt", "getElem_bang_append_length", "exists_le_succ", "forall_le_succ", "take_string_length",
          "toList_getElem_bang", "forall_mem_toList_iff_idx", "exists_mem_toList_iff_idx", "forall_mem_array_iff_idx",
          "exists_mem_array_iff_idx", "forall_mem_drop_iff", "exists_mem_drop_iff", "forall_mem_take_iff", "arr_all_take_iff", "arr_all_drop_iff", "sorted_arr_le", "foldl_max_facts", "maxlist_nat", "maxlist_int", "allsub_nil_mem", "allsub_nil_mem_arr", "allsub_rev_nil_mem", "longest_facts", "longest_spec", "maxlist_int_any", "maxlen_spec", "filter_pair_le", "count_pair_le", "find_some_of_any", "find_majority", "ts_inner_init", "ts_outer_init", "ts_inner_step", "ts_inner_exit", "ts_outer_step", "ts_lex_all", "ts_pairwise_none", "getElem_bang_map_range", "getElem_bang_append", "pairwise_le_nodup_lt", "dedup_mergeSort_strict", "mem_dedup_mergeSort", "foldl_max_mem_of_mem", "le_foldl_max", "start_le_foldl_max", "getElem_bang_zero_mem_take", "getElem_bang_zero_mem_take'", "getElem_bang_zero_mem_take_of_lt", "getElem_bang_cons", "getElem_bang_nil", "mergeSort_isPerm", "isPerm_mergeSort", "mergeSort_le_int", "mergeSort_ge_int", "mergeSort_le_nat", "mergeSort_key_le", "mergeSort_key_le_nat", "mergeSort_length'", "mem_mergeSort'", "mod_gcd_left", "mod_gcd_right", "mod_eq_zero_of_dvd'", "dvd_of_mod_eq_zero'", "le_of_dvd_pos", "mergeSort_ge_nat", "foldl_min_facts", "foldl_min_mem_of_mem", "foldl_min_le", "foldl_min_le_start", "le_gcd_of_mod_left", "le_gcd_of_mod_right", "mergeSort_perm'", "perm_mergeSort'", "filter_mergeSort_perm", "length_filter_range_succ", "count_take_succ", "countP_take_succ", "take_succ_getElem?", "pairwise_mergeSort_le_int", "pairwise_mergeSort_le_nat", "pairwise_mergeSort_ge_int", "pairwise_mergeSort_ge_nat", "pairwise_mergeSort_key_le", "filter_mergeSort_key", "filter_mergeSort_key_int", "filter_mergeSort_key_nat", "digitChar_toNat", "mem_toDigits_lt", "toDigits_all_digit", "toDigits_idx_digit", "foldl_toDigits", "foldl_toDigits'", "toDigits_head_ne_zero", "toDigits_getElem_zero_ne_zero", "prime_of_min_divisor", "not_dvd_div_of_not_dvd", "div_one_or_ge_of_min_divisor", "sorted_append_ge", "map_toList_mk", "map_comp_toList_mk", "count_flatten_eq", "rest_nil_of_counts", "flatten_eq_of_balanced", "closed_group_balanced", "closed_group_prefix", "closed_group_minimal", "open_group_extend", "open_group_extend_at", "filter_range_mod2", "filter_range_mod3", "gather_scatter2", "gather_scatter3", "mergeSort_le_int'", "mergeSort_le_nat'", "ite_ge_eq_max", "ite_gt_eq_max", "ite_le_eq_max", "ite_lt_eq_max", "ite_le_eq_min", "ite_lt_eq_min", "ite_ge_eq_min", "ite_gt_eq_min", "foldr_max_facts", "foldr_min_facts", "foldl_max_head_mem", "foldl_min_head_mem", "foldr_max_head_mem", "foldr_min_head_mem", "le_foldr_max", "foldr_min_le", "foldl_int_add", "pairwise_eq_of_all_eq_head", "pairwise_eq_of_all_eq_head_arr", "not_exists_sq_of_bounds", "sq_search_exit", "exists_sq_iff_of_bounds", "sorted_take_succ_all_lt", "sorted_drop_all_ge", "foldl_push_filter", "arr_foldl_push_filter", "idxOf_filter_le", "idxOf_append_not_mem", "idxOf_filter_ne_append", "filter_ne_append_filter_eq_perm", "eq_one_of_mul_pow_eq_pow", "pow_iff_of_factor", "mod_left_of_common_divisors", "mod_right_of_common_divisors", "le_of_common_divisors", "arr_all_foldl_push_filter",

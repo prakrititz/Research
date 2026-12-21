@@ -1442,6 +1442,14 @@ class Derivation:
                 f"  obtain ⟨_a1, _a2, _a3⟩ := Refine.trial_div_aux {d_} {r_} (by assumption) (by assumption)\n"
                 f"  (try simp only [{_tnf}] at _s1 _s2 _s3 _s4 _s5)\n  (try casesm* _ ∧ _)\n"
                 "  (repeat' apply And.intro) <;> first | assumption | omega")
+        # separating balanced groups with the groups kept as strings and an open group (GPT-5.4's invariant for he_001,
+        # 2026-12-21): the next element closes the group (`groups ++ [String.mk (cur ++ [x])]`, `[]`) or joins it; the
+        # step as one term with `if`s or after a `cases` on "balanced"
+        if "String.mk" in obligation.statement and ".flatten" in obligation.statement and "String.toList" in obligation.binders:
+            bal = f"(by first | exact h_precond.1 | assumption | (unfold {pre} at h_precond; exact h_precond.1))"
+            tactics.append("(try dsimp only)\n  (try split_ifs with _hb)\n  all_goals first\n"
+                           f"    | exact Refine.groups_str_close _ _ _ _ _ _ {bal} (by assumption) (by assumption) (by assumption)\n"
+                           f"    | exact Refine.groups_str_open _ _ _ _ _ _ {bal} (by assumption) (by assumption) (by assumption)")
         if "Nat.Prime" in both_text or "Nat.Prime" in self.task.prelude.split(f"def {post}", 1)[-1][:600]:
             for v, typ in _binder_types(obligation.binders):
                 if typ.strip() == "Nat" and re.search(r"∣ \(?" + re.escape(v) + r"\b", both_text):
