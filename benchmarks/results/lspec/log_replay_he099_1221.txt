@@ -1,0 +1,4 @@
+he_099_closest_integer             0 EXHAUSTED verified=False calls= 5  158.6s the finished term was not accepted: (deterministic) timeout at `whnf`, maximum n
+he_099_closest_integer             0 UNVERIFIED file check 66.8s
+fresh-process checks done
+humaneval replay-run:benchmarks/results/lspec/run_humaneval_openai-gpt-5.4_ex2cross_he099_1221_joint.jsonl joint: 0/1 tasks solved (verified certificate); 0 errors

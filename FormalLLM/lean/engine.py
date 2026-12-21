@@ -309,7 +309,12 @@ def make_cascade(extra_simp=(), task_defs=(), pre="True"):
     diagnose = tactic[:-1] + " | sorry)"
     if extra_simp:
         use = lambda n: f"(apply {n}; all_goals first | done | assumption | (simp_all; done) | omega | grind)"
-        whole = " | ".join(use(n) for n in extra_simp)
+        # first with reducible unfolding only: ``apply`` of a step lemma whose result term differs from the goal's
+        # (``Int.ofNat ⌊q + 1/2⌋₊`` against ``Rat.ceil (q - 1/2)``) otherwise unfolds both until the heartbeat limit, a
+        # timeout ``first`` cannot catch (he_099, GPT-5.4, 2026-12-21); the plain ``apply`` stays as the fallback
+        fast = " | ".join(f"((with_reducible apply {n}); all_goals first | done | assumption | (simp_all; done) | omega | grind)"
+                          for n in extra_simp)
+        whole = fast + " | " + " | ".join(use(n) for n in extra_simp)
         # a step obligation is ``invariant' ∧ variant decreases``: apply the lemma to the part that is its conclusion
         both = " | ".join(f"(refine And.intro ?_ ?_ <;> first | {use(n)} | (dsimp only; omega) | omega)" for n in extra_simp)
         whole = whole + " | " + both
