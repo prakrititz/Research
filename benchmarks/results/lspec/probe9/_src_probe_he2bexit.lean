@@ -1,0 +1,3 @@
+theorem probe (n : Nat) (m : Nat) (q : Nat) (d : Nat) (k : Nat) (fs : List Nat) (h_precond : factorize_precond n) (h1 : ¬ (n = 1)) (h3 : ¬ (Nat.Prime n)) (h5 : (m ∣ n) ∧ ((2 ≤ m) ∧ (m < n))) (h7 : q = n / m) (h10 : ¬ (Nat.Prime m)) (h13 : ∃ d, (d < m) ∧ ((d ∣ m) ∧ (2 ≤ d))) (h14i : ((fs.prod * k) = m) ∧ ((∀ p ∈ fs, Nat.Prime p) ∧ ((∀ i, (i < (fs.length - 1)) → (fs[i]! ≤ fs[i + 1]!)) ∧ ((∀ p ∈ fs, p ≤ k) ∧ ((2 ≤ d) ∧ (∀ x, ((x < d) ∧ (2 ≤ x)) → (¬ (x ∣ k)))))))) (h14g : ¬ (d ≤ k)) :
+    (fun (fm : List Nat) => (fm.prod = m) ∧ ((∀ p ∈ fm, Nat.Prime p) ∧ (∀ i, (i < (fm.length - 1)) → (fm[i]! ≤ fm[i + 1]!)))) (fs ++ (if k = 1 then [] else [k])) := by
+  sorry

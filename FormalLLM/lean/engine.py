@@ -1398,23 +1398,27 @@ class Derivation:
         _tn = ("(try simp only [and_imp, imp_and, forall_and, ne_eq, not_le, not_and, ge_iff_le, gt_iff_lt, "
                "← Nat.dvd_iff_mod_eq_zero] at *)\n  (try casesm* _ ∧ _)")
         _tnf = "and_imp, imp_and, forall_and, ne_eq, not_le, not_and, ge_iff_le, gt_iff_lt"
-        _td = re.search(r"∀ (\w+), \(*2 ≤ \1\)* (?:∧|→) \(*\1 < (\w+)\)", obligation.binders)
-        _tx = re.search(r"if (\w+) = 1 then (\w+) else \2 \+\+ \[\1\]", obligation.statement)
+        _td = re.search(r"∀ (\w+), \(*(?:2 ≤ \1\)* (?:∧|→) \(*\1 < (\w+)|\1 < (\w+)\)* (?:∧|→) \(*2 ≤ \1)\)",
+                        obligation.binders)
+        _tx = (re.search(r"if (\w+) = 1 then (\w+) else \2 \+\+ \[\1\]", obligation.statement)
+               or re.search(r"(\w+) \+\+ \(if (\w+) = 1 then \[\] else \[\2\]\)", obligation.statement))
         if _td and _tx:
-            m_, f_, d_ = _tx.group(1), _tx.group(2), _td.group(2)
+            m_, f_ = (_tx.group(1), _tx.group(2)) if _tx.re.pattern.startswith("if") else (_tx.group(2), _tx.group(1))
+            d_ = _td.group(2) or _td.group(3)
             nn = re.search(rf"\(?{re.escape(f_)}\.prod \* {re.escape(m_)}\)? = (\w+)\)", obligation.binders)
             if nn:
                 n_ = nn.group(1)
                 tactics.append(
-                    f"(try unfold {post} at *); (try unfold {pre} at *)\n  {_tn}\n"
+                    f"(try unfold {post} at *); (try unfold {pre} at *); (try dsimp only)\n  {_tn}\n"
                     f"  have _m1 : 1 ≤ {m_} := Refine.prod_mul_pos {f_} {m_} {n_} (by assumption) (by first | assumption | omega)\n"
                     "  split_ifs with _hm1\n"
-                    "  · subst _hm1; simp only [mul_one] at *; exact ⟨by assumption, by assumption, by assumption⟩\n"
-                    f"  · have _hd : {d_} ≤ {m_} := Refine.trial_no_div_ge {d_} {m_} (by omega) (by assumption)\n"
+                    "  · subst _hm1; simp only [mul_one, List.append_nil] at *; exact ⟨by assumption, by assumption, by assumption⟩\n"
+                    f"  · have _hd : {d_} ≤ {m_} := Refine.trial_no_div_ge {d_} {m_} (by omega) (by first | assumption | (intro _x _h1 _h2; exact ‹∀ x, x < {d_} → 2 ≤ x → ¬x ∣ {m_}› _x _h2 _h1))\n"
                     f"    have _hp : Nat.Prime {m_} := by\n"
                     "      first\n"
-                    f"        | exact (Refine.trial_no_div_prime {d_} {m_} _m1 (by assumption) (by assumption)).resolve_left _hm1\n"
+                    f"        | exact (Refine.trial_no_div_prime {d_} {m_} _m1 (by first | assumption | (intro _x _h1 _h2; exact ‹∀ x, x < {d_} → 2 ≤ x → ¬x ∣ {m_}› _x _h2 _h1)) (by assumption)).resolve_left _hm1\n"
                     f"        | (exfalso; have := ‹¬{m_} = 1 → {m_} < {d_}› _hm1; omega)\n"
+                    "        | (exfalso; omega)\n"
                     f"    exact Refine.factor_append {n_} {m_} {f_} (by assumption) (by assumption) (by assumption) _hp\n"
                     f"      (by first | assumption | exact ‹¬{m_} = 1 → ∀ p ∈ {f_}, p ≤ {m_}› _hm1 | "
                     f"(intro p hp; exact ‹∀ p ∈ {f_}, ¬{m_} = 1 → p ≤ {m_}› p hp _hm1) | "
@@ -1427,7 +1431,7 @@ class Derivation:
                 tactics.append(
                     f"(try unfold {pre} at *)\n  (try dsimp only)\n  {_tn}\n"
                     f"  obtain ⟨_t1, _t2, _t3, _t4, _t5, _t6, _t7, _t8, _t9⟩ := Refine.trial_div_step {nn.group(1)} {d_} {r_} {f_} "
-                    + " ".join("(by assumption)" for _ in range(8)) + "\n"
+                    + " ".join("(by assumption)" for _ in range(5)) + f" (by first | assumption | (intro _x _h1 _h2; exact ‹∀ x, x < {d_} → 2 ≤ x → ¬x ∣ {r_}› _x _h2 _h1)) (by assumption) (by assumption)\n"
                     f"  obtain ⟨_a1, _a2, _a3⟩ := Refine.trial_div_aux {d_} {r_} (by assumption) (by assumption)\n"
                     f"  (try simp only [{_tnf}] at _t1 _t2 _t3 _t4 _t5 _t6 _t7 _t8 _t9)\n  (try casesm* _ ∧ _)\n"
                     "  (repeat' apply And.intro) <;> first | assumption | omega | (apply _t6; omega)")
@@ -1437,8 +1441,8 @@ class Derivation:
             d_, r_, f_ = tk.groups()
             tactics.append(
                 f"(try unfold {pre} at *)\n  (try dsimp only)\n  {_tn}\n"
-                f"  obtain ⟨_s1, _s2, _s3, _s4, _s5⟩ := Refine.trial_div_skip {d_} {r_} {f_} "
-                + " ".join("(by assumption)" for _ in range(5)) + "\n"
+                f"  obtain ⟨_s1, _s2, _s3, _s4, _s5⟩ := Refine.trial_div_skip {d_} {r_} {f_} (by assumption) (by assumption) "
+                f"(by first | assumption | (intro _x _h1 _h2; exact ‹∀ x, x < {d_} → 2 ≤ x → ¬x ∣ {r_}› _x _h2 _h1)) (by assumption) (by assumption)\n"
                 f"  obtain ⟨_a1, _a2, _a3⟩ := Refine.trial_div_aux {d_} {r_} (by assumption) (by assumption)\n"
                 f"  (try simp only [{_tnf}] at _s1 _s2 _s3 _s4 _s5)\n  (try casesm* _ ∧ _)\n"
                 "  (repeat' apply And.intro) <;> first | assumption | omega")

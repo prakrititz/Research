@@ -340,6 +340,35 @@ def binds_above(d: Derivation, goal_id: int) -> int:
     return count
 
 
+#: a `cases` is refused when the path above it already holds this many `cases` on the same condition with other
+#: constants: an enumeration of values one constant at a time (GPT-5.4, he_071, 2026-12-21: `area <= (k / 100 + 1 / 200) ** 2`
+#: for k = 1, 2, ..., 12, until its 30 calls ran out; the area is unbounded, so it could never finish). A rule on the
+#: shape of the derivation, the same for every task, like ``max_binds``
+LADDER = 6
+
+
+def _shape(cond: str) -> str:
+    return re.sub(r"(?<![\w.'])\d+(?:\.\d+)?", "#", " ".join(cond.split()))
+
+
+def ladder_above(d: Derivation, goal_id: int, cond: str) -> int:
+    """How many `cases` above ``goal_id`` split on ``cond`` (Lean) with other numeric constants."""
+    key, up, gid, count = _shape(cond), parents(d), goal_id, 0
+    while gid in up:
+        node = up[gid]
+        if getattr(node.law, "kind", "") == "cases" and _shape(node.law.cond) == key and \
+                " ".join(node.law.cond.split()) != " ".join(cond.split()):
+            count += 1
+        gid = node.goal.id
+    return count
+
+
+def ladder_refusal(count: int) -> str:
+    return (f"Refused: {count} `cases` above this goal already split on the same condition with other constants. This "
+            "enumerates values one constant at a time, and it cannot finish when the input's range is unbounded. Write "
+            "the value as a formula (`term`) or compute it with a `loop`.")
+
+
 # --- the loop --------------------------------------------------------------------------------------------------------
 
 @dataclass
@@ -523,7 +552,14 @@ class LSpecAgent:
                        "solved). Choose a different step.")
         elif written.get("law") == "cases" and isinstance(written.get("cond"), str):
             known = known_condition(goal, written["cond"])
-            if known:
+            try:
+                lean_cond = steps.to_engine(written, scope_of(goal), steps.string_vars(goal.ctx)).get("cond", "")
+            except Exception:
+                lean_cond = ""
+            rungs = ladder_above(d, goal.id, lean_cond) if lean_cond else 0
+            if rungs >= LADDER:
+                refusal = ladder_refusal(rungs)
+            elif known:
                 refusal = (f"Refused: `{written['cond']}` is already decided at this goal (assumption {known}): "
                            "splitting on it again changes nothing. Use the assumption and write this case's step.")
         if refusal:
