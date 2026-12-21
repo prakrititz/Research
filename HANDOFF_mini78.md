@@ -80,3 +80,58 @@ git push origin main
 `git pull`, then count mini's Verina total over all of its runs: its verified rows, plus the 76 from before. That gives
 the "L_spec, GPT-5.4 mini alone" Verina number for the comparison table, next to plain mini 147 (inflated by the helper
 leak) and plain GPT-5.4 163 (158 fair).
+
+## 5. Interim results and how to read them (pushed mid-run, 2026-12-21)
+
+The run is on the owner's Mac, not the second PC. It is **still running**; the files are pushed as snapshots and will be
+pushed again at the end. **Prover: commit `c12287c`.**
+
+**Snapshot (09:00 IST, 46 of 78 tasks done):**
+
+| | count |
+|---|---|
+| tasks done | 46 of 78 |
+| passed in the run (`CERTIFIED`) | 36 (all 23 advanced passes + 13 basic) |
+| failed (`EXHAUSTED`) | 10, all advanced |
+| still to run | 32 basic tasks |
+| cost | about $0.58 of the $5 cap |
+| model calls | 115 for the first 45 rows; 7.3 h of run time |
+
+Failed tasks (all `verina_advanced_*`):
+- **13, 24, 4, 44 and 46:** "goal 1 failed 4 times". The model's steps were refused four times.
+- **49, 53, 55, 57 and 72:** "out of time". The task hit the 30-minute limit. Because the limit is only checked between
+  prover steps, some ran 50–60 minutes.
+
+**Reading `run_verina_openai-gpt-5.4-mini_ex2cross_mini78_1221_joint.jsonl` (one row per task):**
+
+| field | meaning |
+|---|---|
+| `outcome` | `CERTIFIED`: the REPL proved every obligation, **but the fresh-process check has not run yet**. `EXHAUSTED`: the model ran out of attempts or the task ran out of time (`detail` says which). `SOLVED` / `UNVERIFIED`: the result after the fresh-process check (see below). |
+| `verified` | `true` for `CERTIFIED` rows **before** the fresh-process check; after it, the check's verdict. |
+| `file_check_pending` | present while a `CERTIFIED` row still waits for its fresh-process check. |
+| `file_check` | added by the check: `verified`, `exit_code`, `errors`, `axioms`, `tests_true`/`tests_expected`. |
+| `calls`, `retractions`, `seconds` | model calls, retractions of earlier steps, wall time for the task. |
+| `tree` / `steps` | the model's derivation, which can be replayed later with `--model replay:<this file>`. |
+
+- **Only the fresh-process check counts.** It runs once, after the last task, with the REPL closed: `fresh-process checks
+  done` and then the final line `verina openai:gpt-5.4-mini joint: N/78 tasks solved (verified certificate)` in the log.
+  `N` counts rows with `outcome: SOLVED`. Until then, treat the `CERTIFIED` count as an upper bound: a certificate can
+  still fail the fresh-process check (rare; Verina had one, basic_48, in v2).
+- **Certificates:** `verified/verina_openai-gpt-5.4-mini_ex2cross_mini78_1221_joint/<task>.lean` holds one file per
+  `CERTIFIED` task. These are the files the fresh-process check compiles.
+- **Interruption and resume.** The first process stopped at 08:18 when the Claude Code session that started it
+  ended. It had done 34 tasks for $0.51. It was restarted at 08:52 with the same flags, detached (`nohup`), and with
+  `--max-usd 4.49` so the total stays under $5. The log has a `resume ...` line at that point. The resumed process
+  skipped the 34 tasks that already had rows. It also runs the fresh-process checks for **all** pending rows in the
+  file, including those from before the restart. The `Cumulative Total` in the log restarts from $0 after the resume
+  line: **the total cost is $0.51 + the last `Cumulative Total`.**
+- **Fairness:** no `--fitted` (no task-specific lemmas), `--examples 2 --pool cross`, one model (joint). These are the
+  settings of mini's earlier Verina runs, so the counts can be added.
+
+**How to get mini's Verina total (L_spec joint, mini alone):** the 76 tasks mini verified on the 99 it ran earlier,
+plus `N` from this run's final line. The two task sets do not overlap and together cover all 177. As of the snapshot
+the upper bound is 76 + 36 = 112, with 32 basic tasks still to run.
+
+**Afterwards (no model calls):** most of the 10 failures were unproved steps, not counterexamples. As was done for
+GPT-5.4 (advanced_8, 12, 30), a prover fix can be followed by a replay of the saved replies, at no cost:
+`--model replay:<this results file> --only <task>`. Report any task solved that way separately from `N`.
