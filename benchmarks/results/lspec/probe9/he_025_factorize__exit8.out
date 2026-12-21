@@ -1,0 +1,21 @@
+== he_025_factorize__exit8.lean: ERRORS
+[line 65] Tactic `assumption` failed
+
+n m d : ℕ
+fs : List ℕ
+h_precond : 1 ≤ n
+h1g : ¬m = 1 → m < d
+left✝⁵ : 1 ≤ m
+left✝⁴ : 2 ≤ d
+left✝³ : fs.prod * m = n
+left✝² : ∀ p ∈ fs, Nat.Prime p
+left✝¹ : ∀ i < fs.length - 1, fs[i]! ≤ fs[i + 1]!
+left✝ : ∀ p ∈ fs, ¬m = 1 → p ≤ m
+right✝ : ∀ (k : ℕ), 2 ≤ k → k < d → ¬k ∣ m
+_m1 : 1 ≤ m
+_hm1 : ¬m = 1
+_hd : d ≤ m
+_hp : Nat.Prime m
+p : ℕ
+hp : p ∈ fs
+⊢ ∀ p ∈ fs, p ≤ d

@@ -21,6 +21,7 @@ The loop is the Lean agent's (``agent.py``), with the model's side in L_spec:
 
 ``judge`` is the check of one step, shared with the per-step harness (``benchmarks/lspec_applier.py``)."""
 import json
+import re
 import os
 import time
 from dataclasses import dataclass, field
@@ -43,6 +44,39 @@ BIND_DEPTH = "bind_depth"
 def bind_refusal(max_binds: int) -> str:
     return (f"Refused: this goal is already inside {max_binds} `bind` steps. A bind names a value to use later; another "
             f"one only postpones the goal. Write the value (`term`), split on a condition (`cases`) or write a `loop`.")
+
+
+#: the refusal of a bind that only restates its own goal (GPT-5.4, he_071, 2026-12-21: three nested binds, each asking
+#: for "a value with exactly the goal's property", before any value was written)
+VACUOUS_BIND = ("Refused: this `bind` asks for a value with exactly the property this goal already asks for, so its first "
+                "sub-goal is this same goal again and nothing is gained. Write the value (`term`), split on a condition "
+                "(`cases`) or write a `loop`.")
+
+
+def _same_lean(a: str, b: str) -> bool:
+    from FormalLLM.dsl import lean_syntax
+    try:
+        return repr(lean_syntax.parse(a)) == repr(lean_syntax.parse(b))
+    except Exception:
+        return " ".join(a.split()) == " ".join(b.split())
+
+
+def vacuous_bind(goal, engine: dict) -> bool:
+    """``engine`` (a bind with ``prop``) asks for a ``var : type`` with the property of ``goal`` itself, when the
+    goal is ``(fun (v : type) => P) ⟪r⟫``: the bind's first sub-goal would be ``goal`` again, up to the variable's
+    name."""
+    import re
+    from FormalLLM.lean.laws import HOLE
+    if engine.get("law") != "bind" or not engine.get("prop") or not engine.get("var"):
+        return False
+    m = re.fullmatch(r"\(fun \((\w+) : (.+?)\) => (.*)\) " + re.escape(HOLE), goal.post.strip(), re.S)
+    if not m:
+        return False
+    v, typ, body = m.groups()
+    if " ".join(typ.split()) != " ".join(str(engine.get("type", "")).split()):
+        return False
+    prop = re.sub(rf"(?<![\w.']){re.escape(engine['var'])}(?![\w'])", v, engine["prop"])
+    return _same_lean(body, prop)
 
 
 # --- one step --------------------------------------------------------------------------------------------------------
@@ -134,13 +168,25 @@ def _local_helpers(d: Derivation, engine: dict, error: str, given=None):
     return [(candidate, f"the postcondition's helpers read by name: {shown}")] if candidate != engine else []
 
 
+def _ascribed(goal, engine: dict, error: str) -> list:
+    """A ``term`` Lean could not type for want of an expected type (``[]`` in a loop's next state, GPT-5.4, he_001,
+    2026-12-21: each projection of the tuple is elaborated on its own, so ``[]`` has no element type): the term with
+    the goal's own result type as its expected type, ``((expr) : T)``."""
+    if engine.get("law") != "term" or not isinstance(engine.get("expr"), str) or not goal.ret:
+        return []
+    if not re.search(r"don't know how to synthesize|typeclass instance problem is stuck|failed to infer", error):
+        return []
+    return [({**engine, "expr": f"(({engine['expr']}) : {goal.ret})"}, "the value read with the goal's type")]
+
+
 def repaired(d: Derivation, goal, engine: dict, failure, rounds: int = 3):
     """``engine`` with the conversions Lean's errors call for (``repair.py``), when they make it type-check: (the
     repaired step, the reasons); None otherwise. A candidate that changes the error is kept for the next round."""
     current, notes = engine, []
     for _ in range(rounds):
         progress = None
-        for candidate, why in _local_helpers(d, current, failure[1]) + repair.repairs(current, failure[1]):
+        for candidate, why in (_local_helpers(d, current, failure[1]) + repair.repairs(current, failure[1])
+                               + _ascribed(goal, current, failure[1])):
             try:
                 after = elaboration_error(d, goal, candidate)
             except (IllFormed, KeyError, TypeError, ValueError):
@@ -190,6 +236,8 @@ def judge(d: Derivation, goal, written: dict, level: str = "prove", loop_body: b
             note = typo[1]
         except (steps.StepError, IllFormed, KeyError, TypeError, ValueError):
             return Judgement(feedback.UNREADABLE, feedback.unreadable(error))
+    if vacuous_bind(goal, engine):
+        return Judgement(feedback.UNPROVED, VACUOUS_BIND, note, engine)
     engine, helpers_note = _bare_helpers(d, engine, scope)
     if helpers_note:
         law = law_from_json(engine)
