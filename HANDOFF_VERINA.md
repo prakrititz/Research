@@ -1,5 +1,8 @@
 # Handoff — 2026-11-14: Verina prover at 173/177 strict gold
 
+> **Update 2026-12-21:** GPT-5.4 mini on the 78 Verina tasks it had never run: **64/78 verified** (USD 1.28), so
+> **mini alone, L_spec joint: 140/177**. Details, failures and how to read the files: [`HANDOFF_mini78.md`](HANDOFF_mini78.md) §5.
+
 **Update 2026-11-14 (read §10 first).** The owner chose to keep fixing the prover ("I need the best possible results").
 Strict gold on Verina is now **173/177** (155 on 11-13). Two of the 18 new tasks (advanced_58, advanced_67) use tactics
 labelled **TASK-SPECIFIC** in `engine.py`; without them the count is **171/177**. Regression samples all pass

@@ -72,8 +72,11 @@ git push origin main
 - **The commit** is the one you noted before starting.
 - No commit-message trailers (no `Co-Authored-By` or "Generated with" lines).
 - The `pull --rebase` cannot conflict: these files are new, and the first PC only adds other files.
-- **Pushing early** (optional, e.g. to share partial progress): commit and push the same three paths mid-run. Then
-  push again at the end. Use `git pull --rebase --autostash` if the log changed after the commit.
+- **Do not push mid-run.** This lost data on 2026-12-21 (§5). When `git pull --rebase` re-applies a commit that
+  contains the results file and the log, git writes them as **new files**. The running process keeps writing to the
+  old ones, which no longer have a name. At the end it then reads the results file by name, sees only the rows up to
+  the commit, and rewrites it. Everything after the commit is lost. Commit and push the three paths **only after the
+  log says `DONE`**. If a snapshot is needed mid-run, copy the files somewhere else and share the copy.
 
 ## 4. On the first PC afterwards
 
@@ -81,57 +84,81 @@ git push origin main
 the "L_spec, GPT-5.4 mini alone" Verina number for the comparison table, next to plain mini 147 (inflated by the helper
 leak) and plain GPT-5.4 163 (158 fair).
 
-## 5. Interim results and how to read them (pushed mid-run, 2026-12-21)
+## 5. Results (final, 2026-12-21) and how to read them
 
-The run is on the owner's Mac, not the second PC. It is **still running**; the files are pushed as snapshots and will be
-pushed again at the end. **Prover: commit `c12287c`.**
+**GPT-5.4 mini, L_spec joint, on the 78 Verina tasks it had never run: 64/78 verified** (fresh-process check, 0
+errors). Advanced: 23/33. Basic: 41/45. Prover: commit `c12287c`, unchanged for the whole run; the resume lines in the
+log name later commits (`9cf959f`) that only add results and this handoff. 242 model calls. **Cost about USD 1.28**
+of the USD 5 cap. The cost is in four parts because the cost counter restarts at each resume: $0.51 before the first
+resume, about $0.08 in the lost attempts, $0.684 after the `resume Mon Dec 21 10:18` line, and $0.009 for basic_15
+alone.
 
-**Snapshot (09:00 IST, 46 of 78 tasks done):**
+**Mini alone on all of Verina (L_spec joint): 76 + 64 = 140/177 verified.** The 76 are the tasks it verified on the
+99 it ran earlier. The two sets do not overlap and together cover all 177. For comparison, §4: plain mini 147
+(inflated by the helper leak), plain GPT-5.4 163 (158 fair).
 
-| | count |
-|---|---|
-| tasks done | 46 of 78 |
-| passed in the run (`CERTIFIED`) | 36 (all 23 advanced passes + 13 basic) |
-| failed (`EXHAUSTED`) | 10, all advanced |
-| still to run | 32 basic tasks |
-| cost | about $0.58 of the $5 cap |
-| model calls | 115 for the first 45 rows; 7.3 h of run time |
+**The 14 failures:**
 
-Failed tasks (all `verina_advanced_*`):
-- **13, 24, 4, 44 and 46:** "goal 1 failed 4 times". The model's steps were refused four times.
-- **49, 53, 55, 57 and 72:** "out of time". The task hit the 30-minute limit. Because the limit is only checked between
-  prover steps, some ran 50–60 minutes.
+| task | detail | what it means |
+|---|---|---|
+| advanced_13, 24, 4, 44, 46 | goal 1 failed 4 times | the model's first step was refused four times. advanced_24's steps were partly false (the prover found counterexamples); most of the rest were unproved |
+| basic_38 | goal 9 failed 4 times | it got to goal 9, then four refusals (25 calls) |
+| advanced_49, 53, 55, 57, 72 | out of time | hit the 30-minute limit. The limit is checked only between prover steps, so some ran 50–60 minutes |
+| basic_2, 24, 34 | out of time | **these three passed on their first attempt** (below) and timed out in the rerun |
 
-**Reading `run_verina_openai-gpt-5.4-mini_ex2cross_mini78_1221_joint.jsonl` (one row per task):**
+**What went wrong during the run, and what was done about it:**
+1. **08:18: the run stopped** when the Claude Code session that started it ended. It had done 34 tasks. It was
+   restarted at 08:52, detached (`nohup`), with `--max-usd 4.49`.
+2. **09:00: rows lost.** A mid-run snapshot push (`git pull --rebase --autostash`) replaced the results file and the
+   log on disk. The run kept writing to the old, nameless copies (see §3: do not push mid-run). The rows for
+   **basic_15 to basic_37** were lost. The run was stopped at 10:02 and restarted at 10:18, re-running those tasks
+   with fresh model calls.
+3. **The rerun ran slower.** The Mac had restarted at about 08:48, and the first REPL start took about 30 minutes. One
+   step type took about 1014 s several times (the shape tactics in `specials`, on basic_22 and basic_24), plus time
+   the timings do not record (basic_2, basic_34).
+4. **basic_15**'s rerun row timed out only because of the 30-minute REPL start, which counted against the task. Its
+   2 calls never had the time. That row was removed (kept in
+   `mini78_lost_first_attempt/removed_row_basic_15_setup_timeout.jsonl`), and basic_15 was run again alone: SOLVED in
+   61 s.
+
+**First attempt vs rerun** for the tasks whose first-attempt rows were lost (outcomes from the live log watch and the
+certificate files; the first-attempt certificates are in
+[`benchmarks/results/lspec/mini78_lost_first_attempt/`](benchmarks/results/lspec/mini78_lost_first_attempt/) and never
+had the fresh-process check):
+
+| task | first attempt | rerun (official) |
+|---|---|---|
+| basic_16, 17, 18, 19, 20, 22, 26, 28, 29, 3, 30, 31, 35, 36 | passed | passed |
+| basic_15 | passed (39 s) | passed (run alone, see 4.) |
+| basic_2, 24, 34 | passed (22 s, 256 s; basic_34 time not recorded) | **out of time** |
+| basic_32 | failed (goal 1 failed 4 times) | **passed** (4 calls) |
+| basic_37 | still running when stopped | passed |
+
+**The official count is 64/78**: rows with `outcome: SOLVED`, every one fresh-process checked. If each task were counted
+by its first attempt, it would be 66/78 (+3 for basic_2, 24 and 34, −1 for basic_32), but those first-attempt
+certificates were never fresh-process checked. Report 64 and mention 66 only with that caveat.
+
+**Reading `run_verina_openai-gpt-5.4-mini_ex2cross_mini78_1221_joint.jsonl` (one row per task, 78 rows):**
 
 | field | meaning |
 |---|---|
-| `outcome` | `CERTIFIED`: the REPL proved every obligation, **but the fresh-process check has not run yet**. `EXHAUSTED`: the model ran out of attempts or the task ran out of time (`detail` says which). `SOLVED` / `UNVERIFIED`: the result after the fresh-process check (see below). |
-| `verified` | `true` for `CERTIFIED` rows **before** the fresh-process check; after it, the check's verdict. |
-| `file_check_pending` | present while a `CERTIFIED` row still waits for its fresh-process check. |
-| `file_check` | added by the check: `verified`, `exit_code`, `errors`, `axioms`, `tests_true`/`tests_expected`. |
+| `outcome` | `SOLVED`: the fresh-process check compiled the certificate (this is what counts). `UNVERIFIED`: the REPL proved it but the fresh-process check did not (none here). `EXHAUSTED`: the model ran out of attempts or the task ran out of time (`detail` says which). `CERTIFIED` appears only mid-run, before the check. |
+| `verified` | the fresh-process check's verdict (`false` for `EXHAUSTED`). |
+| `file_check` | the check's details: `verified`, `exit_code`, `errors`, `axioms`, `tests_true`/`tests_expected`, `seconds`. |
 | `calls`, `retractions`, `seconds` | model calls, retractions of earlier steps, wall time for the task. |
-| `tree` / `steps` | the model's derivation, which can be replayed later with `--model replay:<this file>`. |
+| `timing` | prover time by phase (`cascade`, `specials`, `hammer`, `certify`, ...). It does not cover every second of `seconds`. |
+| `tree` / `steps` | the model's derivation and each step with its feedback, which can be replayed with `--model replay:<this file>`. |
 
-- **Only the fresh-process check counts.** It runs once, after the last task, with the REPL closed: `fresh-process checks
-  done` and then the final line `verina openai:gpt-5.4-mini joint: N/78 tasks solved (verified certificate)` in the log.
-  `N` counts rows with `outcome: SOLVED`. Until then, treat the `CERTIFIED` count as an upper bound: a certificate can
-  still fail the fresh-process check (rare; Verina had one, basic_48, in v2).
-- **Certificates:** `verified/verina_openai-gpt-5.4-mini_ex2cross_mini78_1221_joint/<task>.lean` holds one file per
-  `CERTIFIED` task. These are the files the fresh-process check compiles.
-- **Interruption and resume.** The first process stopped at 08:18 when the Claude Code session that started it
-  ended. It had done 34 tasks for $0.51. It was restarted at 08:52 with the same flags, detached (`nohup`), and with
-  `--max-usd 4.49` so the total stays under $5. The log has a `resume ...` line at that point. The resumed process
-  skipped the 34 tasks that already had rows. It also runs the fresh-process checks for **all** pending rows in the
-  file, including those from before the restart. The `Cumulative Total` in the log restarts from $0 after the resume
-  line: **the total cost is $0.51 + the last `Cumulative Total`.**
+- **Certificates:** `verified/verina_openai-gpt-5.4-mini_ex2cross_mini78_1221_joint/<task>.lean`, one per `SOLVED`
+  row: 64 files. Three stale first-attempt files (basic_2, 24, 34) were moved out, so the folder matches the rows.
+- **The log** (`log_mini78_1221.txt`) has each prompt, reply and refusal reason, the `resume ...` and `rerun ...`
+  lines, and the final line `verina openai:gpt-5.4-mini joint: 64/78 tasks solved (verified certificate)`. Its lines
+  for basic_15 to basic_37's first attempts are missing (see 2.).
 - **Fairness:** no `--fitted` (no task-specific lemmas), `--examples 2 --pool cross`, one model (joint). These are the
   settings of mini's earlier Verina runs, so the counts can be added.
 
-**How to get mini's Verina total (L_spec joint, mini alone):** the 76 tasks mini verified on the 99 it ran earlier,
-plus `N` from this run's final line. The two task sets do not overlap and together cover all 177. As of the snapshot
-the upper bound is 76 + 36 = 112, with 32 basic tasks still to run.
-
-**Afterwards (no model calls):** most of the 10 failures were unproved steps, not counterexamples. As was done for
-GPT-5.4 (advanced_8, 12, 30), a prover fix can be followed by a replay of the saved replies, at no cost:
-`--model replay:<this results file> --only <task>`. Report any task solved that way separately from `N`.
+**Next (no model calls).** Most failures were unproved steps or timeouts, not counterexamples. As was done for GPT-5.4
+(advanced_8, 12, 30), fix the prover, then replay the saved replies at no cost:
+`--model replay:<this results file> --only <task>`. Report anything solved that way separately from the 64. Start
+with the slow `specials` step (about 1014 s on basic_22 and basic_24): a shape tactic seems to run to a long limit
+instead of failing fast.
