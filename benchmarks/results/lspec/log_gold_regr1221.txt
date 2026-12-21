@@ -1,0 +1,8 @@
+he_001_separate_paren_groups       0 CERTIFIED verified=True  calls= 4  160.8s 
+he_114_min_sub_array_sum           0 CERTIFIED verified=True  calls= 1   68.6s 
+he_129_min_path                    0 CERTIFIED verified=True  calls= 1   21.8s 
+he_001_separate_paren_groups       0 SOLVED    file check 27.1s
+he_114_min_sub_array_sum           0 SOLVED    file check 40.0s
+he_129_min_path                    0 SOLVED    file check 26.4s
+fresh-process checks done
+humaneval gold joint: 3/3 tasks solved (verified certificate); 0 errors
