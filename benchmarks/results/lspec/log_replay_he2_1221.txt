@@ -1,0 +1,4 @@
+he_025_factorize                   0 EXHAUSTED verified=False calls=25 1600.6s goal 8 failed 4 times
+he_071_triangle_area               0 EXHAUSTED verified=False calls=30  278.5s out of model calls
+humaneval replay-run:benchmarks/results/lspec/run_humaneval_openai-gpt-5.4_ex2cross_he3_1221_joint.jsonl joint: 0/2 tasks solved (verified certificate); 0 errors
+DONE

@@ -1381,6 +1381,16 @@ class Derivation:
                                + " ".join(f"(by {proj})" for _ in range(6)) + " (by assumption) (by assumption)\n"
                                "  (try dsimp only)\n  (repeat' apply And.intro) <;> first | exact _t1 | exact _t2 | exact _t3 | "
                                "exact _t4 | exact _t5 | exact _t6 | exact _t7 | exact _t8 | exact _t9 | omega | assumption")
+        # the other trial-division step, ``¬ d ∣ rem`` (``trial_div_skip``, he_025): ``(d + 1, rem, fs)``
+        tk = re.search(r"\(\(\((\w+) \+ 1, \((\w+), (\w+)\)\)\)\)", obligation.statement)
+        if tk and re.search(rf"¬ \({re.escape(tk.group(1))} ∣ {re.escape(tk.group(2))}\)", obligation.binders):
+            d_, r_, f_ = tk.groups()
+            hs_ = re.findall(r"\((\w+) : \(\([^\n]*? ∧ ", obligation.binders)
+            proj = "first | assumption" + "".join(f" | exact {h}{'.2' * k}{e}" for h in hs_ for k in range(9) for e in (".1", ""))
+            tactics.append(f"obtain ⟨_s1, _s2, _s3, _s4, _s5⟩ := Refine.trial_div_skip {d_} {r_} {f_} "
+                           + " ".join(f"(by {proj})" for _ in range(3)) + " (by assumption) (by assumption)\n"
+                           "  (try dsimp only)\n  (repeat' apply And.intro) <;> first | exact _s1 | exact _s2 | exact _s3 | "
+                           f"exact _s4 | exact _s5 | ({proj}) | omega")
         if "Nat.Prime" in both_text or "Nat.Prime" in self.task.prelude.split(f"def {post}", 1)[-1][:600]:
             for v, typ in _binder_types(obligation.binders):
                 if typ.strip() == "Nat" and re.search(r"∣ \(?" + re.escape(v) + r"\b", both_text):
