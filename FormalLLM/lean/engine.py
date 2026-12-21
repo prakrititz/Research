@@ -1745,7 +1745,8 @@ class Derivation:
                 tactics.append(MAX_FILTER.replace("WITNESS", wit).replace("LL", ll).replace("POST", post))
                 break
         post_def = (self.task.prelude or "").split(f"def {post}", 1)[-1][:800]
-        if "< 1 / 2 ∨" in post_def and "(result : ℚ)|" in post_def and "⌊" in obligation.binders + st:
+        if "< 1 / 2 ∨" in post_def and "(result : ℚ)|" in post_def and re.search(r"⌊|Rat\.floor|Rat\.ceil",
+                                                                                     obligation.binders + st):
             prep = []
             for h_, v_ in re.findall(r"\((\w+) : \(?(\w+) = ", obligation.binders):
                 if re.search(rf"\({v_} : ", obligation.binders):
@@ -1756,6 +1757,13 @@ class Derivation:
                 prep.append(f"(try have := Nat.floor_le (show (0 : ℚ) ≤ {x_} by linarith))")
                 prep.append(f"(try have := Nat.lt_floor_add_one ({x_}))")
                 prep.append(f"(try have := Nat.cast_nonneg (α := ℚ) ⌊{x_}⌋₊)")
+            arg_ = r"(\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)|\w+)"
+            for x_ in sorted(set(re.findall(r"Rat\.floor " + arg_, obligation.binders + " " + st))):
+                prep.append(f"(try have := Rat.floor_le {x_})")
+                prep.append(f"(try have := Rat.lt_floor (x := {x_}))")
+            for x_ in sorted(set(re.findall(r"Rat\.ceil " + arg_, obligation.binders + " " + st))):
+                prep.append(f"(try have := Rat.le_ceil (x := {x_}))")
+                prep.append(f"(try have := Rat.ceil_lt (x := {x_}))")
             tactics.append(ROUND_NEAREST.replace("PREP", "\n  ".join(prep) or "skip").replace("POST", post))
         if ".dedup.filter (fun " in st and ".max?.get!" in st and re.search(r"\.map \(fun (\w+) => \(\1, ", st):
             tactics.append(f"(try unfold {post}); (try dsimp only)\n  exact Refine.mode_pairs_gen _ _ _ (fun w => by simp) "
