@@ -112,6 +112,9 @@ SPELLINGS = {
        for name in ("sortBy", "sort_by", "sortOn", "sorted_by", "sortWith")},
     # (GPT-5.4, HumanEval he_071, 2026-12-22: `sqrt(s)` twice, then Mathlib's `Rat.sqrt`, which is not the square root)
     **{name: SQRT_SPELLING for name in ("sqrt", "math_sqrt", "square_root")},
+    # (GPT-5.4, HumanEval he_025, 2026-12-22: `Nat.factors(n)`, Mathlib's name before it became `primeFactorsList`)
+    **{name: "`Nat.primeFactorsList(n)` (the prime factors of `n` with multiplicity, in increasing order)"
+       for name in ("factors", "prime_factors", "primeFactors_list")},
 }
 
 #: (pattern in Lean's error, hint): the usual reasons a type-correct-looking step is not; a hint may be a function of
@@ -137,7 +140,7 @@ TYPE_HINTS = [
          "is no recursion): use a loop, or a library function (for example `sorted`, `sum`, `max`).")),
     # a library function from another language (gpt-oss-120b, Verina advanced_76: `take(k, ...)`, `sortBy` x3, all four
     # attempts at the root spent on them)
-    (r"Function expected at\s+(\w+)\s+but this term has type\s+\?m|Unknown constant `(?:List\.)?(\w+)`"
+    (r"Function expected at\s+(\w+)\s+but this term has type\s+\?m|Unknown constant `(?:List\.|Nat\.)?(\w+)`"
      r"|Invalid field `(\w+)`|Unknown identifier `(\w+)`",
      lambda name: f"`{name}` is not an L_spec function: write {SPELLINGS[name]}." if name in SPELLINGS else None),
     (r"Decidable \([^\n]*(?:∃|exists)",

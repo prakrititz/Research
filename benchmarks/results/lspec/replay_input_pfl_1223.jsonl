@@ -1,0 +1,2 @@
+{"id": "he_025_factorize", "steps": [{"reply": "{\"law\": \"term\", \"expr\": \"Nat.primeFactorsList(n)\"}"}]}
+{"id": "he_071_triangle_area", "steps": [{"reply": "{\"law\": \"cases\", \"cond\": \"a + b <= c or a + c <= b or b + c <= a\"}"}, {"reply": "{\"law\": \"term\", \"expr\": \"-1\"}"}, {"reply": "{\"law\": \"term\", \"expr\": \"((isqrt(floor_nat(area2(a, b, c) * 40000)) + 1) / 2 as rat) / 100\"}"}]}

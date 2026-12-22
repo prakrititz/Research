@@ -1352,9 +1352,10 @@ class Derivation:
         if "Nat.sqrt ⌊40000 *" in obligation.statement or re.search(r"Nat\.sqrt ⌊[^⌋]* \* 40000⌋₊", obligation.statement):
             defs = [f for f in self._task_defs() if f not in self._recursive_defs()]
             unfold_defs = f"(try unfold {' '.join(defs)}); " if defs else ""
+            # the lemma for the order written: trying the other one first makes Lean unfold the rationals (timeout)
+            rsh = "round_sqrt_hundredths" if "Nat.sqrt ⌊40000 *" in obligation.statement else "round_sqrt_hundredths_r"
             tactics.append(f"(try unfold {post} at *); (try unfold {pre} at *); (repeat' apply And.intro) <;> intro _h <;> "
-                           "first | exact absurd _h ‹_› | ((first | refine Refine.round_sqrt_hundredths _ ?_ | "
-                           "refine Refine.round_sqrt_hundredths_r _ ?_); " + unfold_defs +
+                           f"first | exact absurd _h ‹_› | (refine Refine.{rsh} _ ?_; " + unfold_defs +
                            "(try dsimp only); (try push_neg at *); (try casesm* _ ∧ _); (try simp only [div_eq_mul_inv]); "
                            "(repeat' apply mul_nonneg) <;> "
                            "first | linarith | positivity)")
@@ -1366,11 +1367,10 @@ class Derivation:
             unfold_defs = f"(try unfold {' '.join(defs)}); " if defs else ""
             nonneg = (unfold_defs + f"(try dsimp only); (try unfold {pre} at *); (try push_neg at *); (try casesm* _ ∧ _); "
                       "(try simp only [div_eq_mul_inv]); (repeat' apply mul_nonneg) <;> first | linarith | positivity")
-            tactics.append("(try dsimp only)\n  refine Refine.round_sqrt_hundredths_if _ ?_ _ rfl\n  " + nonneg)
-            tactics.append("(try dsimp only)\n  refine Refine.round_sqrt_hundredths_if_l _ ?_ _ rfl\n  " + nonneg)
+            rshi = "round_sqrt_hundredths_if_l" if "⌊10000 *" in obligation.statement else "round_sqrt_hundredths_if"
+            tactics.append(f"(try dsimp only)\n  refine Refine.{rshi} _ ?_ _ rfl\n  " + nonneg)
             tactics.append(f"(try unfold {post} at *); (try unfold {pre} at *); (repeat' apply And.intro) <;> intro _h <;> "
-                           "first | exact absurd _h ‹_› | ((try dsimp only); (first | refine Refine.round_sqrt_hundredths_if _ ?_ _ rfl | "
-                           "refine Refine.round_sqrt_hundredths_if_l _ ?_ _ rfl); "
+                           f"first | exact absurd _h ‹_› | ((try dsimp only); refine Refine.{rshi} _ ?_ _ rfl; "
                            + nonneg + ")")
         # one trial-division step when ``d ∣ rem`` (``trial_div_step``, he_025, GPT-5.4): ``(d, rem / d, fs ++ [d])`` keeps
         # "product times remainder is n, factors prime, sorted, at most d, no k in [2, d) divides rem"
@@ -3391,6 +3391,14 @@ class Derivation:
         if reply.timed_out or reply.errors:
             return None
         found = smallscope.parse("\n".join(reply.infos))
+        if not found:
+            # nothing among the small values: once more with naturals up to ``smallscope.WIDE_NAT`` (he_025)
+            wide = smallscope.falsifier(obligation.binders, obligation.statement, wide=True)
+            if wide is not None:
+                with self.phase("smallscope"):
+                    reply = self._run(wide, timeout=60.0)
+                if not reply.timed_out and not reply.errors:
+                    found = smallscope.parse("\n".join(reply.infos))
         return f"the statement is false for {found}" if found else None
 
     def _admit(self, lemma: HelperLemma) -> Optional[Verdict]:

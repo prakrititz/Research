@@ -221,6 +221,8 @@ def show(node: Node) -> str:
     if isinstance(node, Anon):
         return "⟨" + ", ".join(show(i) for i in node.items) + "⟩"
     if isinstance(node, Ascribe):
+        if isinstance(node.expr, UnOp) and node.expr.op == "↑" and isinstance(node.expr.arg, BinOp):
+            return f"(({show(node.expr.arg)}) as {show(node.type)})"         # computed, then converted (see `atom`)
         return f"({show(node.expr)} as {show(node.type)})"
     if isinstance(node, Abs):
         return f"{ABS_FUNCS[node.kind]}({show(node.arg)})"
@@ -285,6 +287,16 @@ class _Parser:
     def __init__(self, text: str):
         self.toks, self.spans = tokenize(text)
         self.k = 0
+
+    def _group_end(self, i: int) -> int:
+        """The index of the `)` closing the `(` at token ``i``."""
+        depth = 0
+        for j in range(i, len(self.toks)):
+            depth += self.toks[j] == "("
+            depth -= self.toks[j] == ")"
+            if depth == 0:
+                return j
+        return -1
 
     def peek(self, offset: int = 0) -> Optional[str]:
         return self.toks[self.k + offset] if self.k + offset < len(self.toks) else None
@@ -391,10 +403,16 @@ class _Parser:
             if self.peek() == ")":
                 self.next()
                 return Name("()")
+            start = self.k
             first = self.expr()
             if self.peek() in ("as", ":"):                   # `(x as int)`; Lean's `(x : int)` read the same
+                # `((e) as T)`, the expression in parentheses of its own: computed in its own type, then converted,
+                # as in Python (`float((a + 1) // 2)`): Lean's `(↑(e) : T)`. Without them, `(a - b as int)` is Lean's
+                # `(a - b : ℤ)`, which converts each operand (GPT-5.4, he_071, 2026-12-22: `(((m + 1) / 2) as rat)`
+                # read as `(↑m + 1) / 2` in ℚ, 0.435 for 0.43)
+                own = isinstance(first, BinOp) and self.toks[start] == "(" and self._group_end(start) == self.k - 1
                 self.next()
-                node = Ascribe(first, self.expr())
+                node = Ascribe(UnOp("↑", first) if own else first, self.expr())
                 self.expect(")")
                 return node
             items = [first]

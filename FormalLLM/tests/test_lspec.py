@@ -597,3 +597,21 @@ def test_square_root_hint_and_refusal():
     assert "isqrt(n)" in shown and "is not defined at this step" not in shown
     assert lspec_agent.FOREIGN_SQRT.search('{"law": "term", "expr": "Rat.sqrt(x)"}')
     assert not lspec_agent.FOREIGN_SQRT.search('{"law": "term", "expr": "isqrt(floor_nat(x * 40000))"}')
+
+
+def test_parenthesised_cast_is_computed_then_converted():
+    """he_071 (2026-12-22): `((e) as rat)` is `(↑(e) : Rat)`, e in its own type; `(a - b as int)` stays Lean's cast"""
+    from FormalLLM.dsl import lspec_syntax, lean_syntax
+    tree = lspec_syntax.parse("(((m + 1) / 2) as rat) / 100", ["m"])
+    assert lean_syntax.show(tree) == "((↑((m + 1) / 2) : Rat)) / 100"
+    assert lspec_syntax.show(tree) == "(((m + 1) / 2) as rat) / 100"
+    assert lean_syntax.show(lspec_syntax.parse("(a - b as int)", ["a", "b"])) == "(a - b : Int)"
+
+
+def test_wide_falsifier_reaches_trial_division():
+    """he_025 (2026-12-22): naturals up to 12 when the small values find nothing"""
+    from FormalLLM.lean import smallscope
+    b = "(n : Nat) (d : Nat) (m : Nat) (h : d * d ≤ m) (h2 : d ∣ m)"
+    wide = smallscope.falsifier(b, "m / d < 3", wide=True)
+    assert wide and "12]" in wide and "12]" not in smallscope.falsifier(b, "m / d < 3")
+    assert smallscope.falsifier("(s : String)", "s.length < 9", wide=True) is None

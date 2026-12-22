@@ -16,6 +16,11 @@ from typing import List, Optional, Tuple
 
 MARK = "SMALLSCOPE:"
 LIMIT = 300_000                      # combinations per obligation, at most
+#: the wider search, tried when the usual one finds nothing: naturals up to 12. A trial-division step needs `d * d <= m`
+#: with `d >= 2`, so `m >= 4` and its counter-examples lie beyond 3 (GPT-5.4, he_025, 2026-12-22: an invariant without
+#: `p <= d` makes `(d, m / d, facs ++ [d])` false at `facs = [3], d = 2, m = 4, n = 12`, reported as "unproved")
+WIDE_NAT = 12
+WIDE_LIMIT = 100_000
 
 
 def _binders(binders: str) -> Optional[List[Tuple[List[str], str]]]:
@@ -68,12 +73,14 @@ def _split_top(t: str, sep: str) -> List[str]:
 class Domains:
     """Lean list literals of small values per type; ``small`` gives the reduced domains used when the product is too big."""
 
-    def __init__(self, text: str, small: bool):
+    def __init__(self, text: str, small: bool, wide: bool = False):
         chars = sorted(set(re.findall(r"'(\\.|[^'\\])'", text)) - {"\\"})[:3] or ["a"]
         if "a" not in chars and len(chars) < 3:
             chars.append("a")
         ints = {int(n) for n in re.findall(r"(?<![\w.])\d+(?![\w.])", text) if int(n) <= 5}
         self.nat = sorted({0, 1, 2} | ({3} if not small else set()) | (ints if not small else set()))
+        if wide:
+            self.nat = list(range(WIDE_NAT + 1))
         # -2 as well as -1: a hypothesis `res ≠ -1` (the "not found" value) leaves -2 as the smallest negative (verina_basic_46)
         self.int = sorted({-1, 0, 1} | ({-2, 2} if not small else set()) | (ints if not small else set()))
         self.chars = chars[:2] if small else chars
@@ -238,9 +245,11 @@ def _bounded(t: str) -> str:
     return t
 
 
-def falsifier(binders: str, statement: str) -> Optional[str]:
+def falsifier(binders: str, statement: str, wide: bool = False) -> Optional[str]:
     """A Lean command printing ``SMALLSCOPE: <assignment>`` for a combination that falsifies the obligation, or
-    ``SMALLSCOPE: none``; ``None`` when the obligation's variables have no small domains."""
+    ``SMALLSCOPE: none``; ``None`` when the obligation's variables have no small domains. ``wide``: naturals up to
+    ``WIDE_NAT`` (lists keep their small elements), ``None`` when that is more than ``WIDE_LIMIT`` combinations or the
+    obligation has no natural-number variable."""
     binders, statement = _decidable_form(binders), _decidable_form(statement)
     parsed = _binders(binders)
     if not parsed:
@@ -249,8 +258,8 @@ def falsifier(binders: str, statement: str) -> Optional[str]:
     # the invariant applied to the state is reduced only where that lets a `∀` in it be bounded
     reduced = _beta(statement)
     statement = _bounded(reduced) if _bounded(reduced) != _strip(reduced) else _bounded(statement)
-    for small in (False, True):
-        dom = Domains(text, small)
+    for small in ((False,) if wide else (False, True)):
+        dom = Domains(text, small, wide)
         data, hyps, total = [], [], 1
         for names, typ in parsed:
             for n in names:
@@ -264,9 +273,11 @@ def falsifier(binders: str, statement: str) -> Optional[str]:
                 total *= len(values)
         if not data:
             return None
-        if total <= LIMIT:
+        if total <= (WIDE_LIMIT if wide else LIMIT):
             break
     else:
+        return None
+    if wide and not any(_strip(typ) in ("Nat", "ℕ") for _, typ, _ in data):
         return None
     # `h_precond : f_precond a b` (or a postcondition in the statement) is decidable once its definition unfolds
     defs = sorted(set(_SPEC_DEF.findall(binders + " " + statement)) - {n for names, _ in parsed for n in names})
