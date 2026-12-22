@@ -1368,9 +1368,13 @@ class Derivation:
             nonneg = (unfold_defs + f"(try dsimp only); (try unfold {pre} at *); (try push_neg at *); (try casesm* _ ∧ _); "
                       "(try simp only [div_eq_mul_inv]); (repeat' apply mul_nonneg) <;> first | linarith | positivity")
             rshi = "round_sqrt_hundredths_if_l" if "⌊10000 *" in obligation.statement else "round_sqrt_hundredths_if"
-            tactics.append(f"(try dsimp only)\n  refine Refine.{rshi} _ ?_ _ rfl\n  " + nonneg)
+            # the value equals the lemma's up to casts and arithmetic: `↑(m + 1)` for `↑m + 1`, `m / 100 + 1 / 100` for
+            # `(m + 1) / 100` (GPT-5.4's spellings, 2026-12-23)
+            hr = ("(by first | rfl | (push_cast; rfl) | (simp only [Nat.cast_add, Nat.cast_one]; done) | "
+                  "(simp only [Nat.cast_add, Nat.cast_one]; ring_nf))")
+            tactics.append(f"(try dsimp only)\n  refine Refine.{rshi} _ ?_ _ {hr}\n  " + nonneg)
             tactics.append(f"(try unfold {post} at *); (try unfold {pre} at *); (repeat' apply And.intro) <;> intro _h <;> "
-                           f"first | exact absurd _h ‹_› | ((try dsimp only); refine Refine.{rshi} _ ?_ _ rfl; "
+                           f"first | exact absurd _h ‹_› | ((try dsimp only); refine Refine.{rshi} _ ?_ _ {hr}; "
                            + nonneg + ")")
         # one trial-division step when ``d ∣ rem`` (``trial_div_step``, he_025, GPT-5.4): ``(d, rem / d, fs ++ [d])`` keeps
         # "product times remainder is n, factors prime, sorted, at most d, no k in [2, d) divides rem"

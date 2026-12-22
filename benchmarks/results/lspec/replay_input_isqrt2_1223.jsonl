@@ -1,0 +1,1 @@
+{"id": "he_071_triangle_area", "steps": [{"reply": "{\"law\": \"cases\", \"cond\": \"a + b <= c or a + c <= b or b + c <= a\"}"}, {"reply": "{\"law\": \"term\", \"expr\": \"-1\"}"}, {"reply": "{\"law\": \"term\", \"expr\": \"(((isqrt(floor_nat(40000 * area2(a, b, c))) + 1) / 2) as rat) / 100\"}"}]}

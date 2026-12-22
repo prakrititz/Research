@@ -67,6 +67,11 @@ LIBRARY_FACTS = [
     "`l.index(x)` is the position of the first `x`, or `len(l)` when `x` is absent; its argument is an element, not "
     "a condition.",
     "`s.split(\" \")` keeps empty pieces: `\"a  b\".split(\" \") == [\"a\", \"\", \"b\"]`; filter out `\"\"` for words.",
+    # (GPT-5.4, HumanEval he_071, 2026-12-22/23: `sqrt`, then Mathlib's `Rat.sqrt` (not the square root), then a search
+    # loop over the hundredths; the integer square root was only a row of the name table)
+    "`isqrt(n)` is the integer square root of a `nat`, the largest `r` with `r * r <= n` (`isqrt(10) == 3`). A `rat` "
+    "has no exact square root: the square root of `x >= 0` to within `1 / k` is `isqrt(floor_nat(k * k * x))` divided "
+    "by `k`.",
 ]
 
 MEANING = [
