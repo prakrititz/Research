@@ -1454,6 +1454,18 @@ class Derivation:
             tactics.append("(try dsimp only)\n  (try split_ifs with _hb)\n  all_goals first\n"
                            f"    | exact Refine.groups_str_close _ _ _ _ _ _ {bal} (by assumption) (by assumption) (by assumption)\n"
                            f"    | exact Refine.groups_str_open _ _ _ _ _ _ {bal} (by assumption) (by assumption) (by assumption)")
+        # issue #10: a postcondition about the legacy ``String.splitOn " "`` of a value built by joining words with " "
+        # (he_015, he_019, he_086): ``splitOn_intercalate_space`` reads the split of a join back as the words (no word
+        # holds a space; the list is nonempty), ``splitOn_intercalate_guard`` the same under ``if r = "" then [] else``
+        # (no word is empty); the side conditions come from the splitOn facts (pieces hold no space, numerals neither),
+        # and a list sorted by mergeSort on a key is adjacent-ordered (``mergeSort_key_adj``)
+        if "splitOn" in both_text or "splitOn" in self.task.prelude.split(f"def {post}", 1)[-1][:600]:
+            _ns = "exact Refine.splitOn_space_no_space _ | exact Refine.nospace_mergeSort_guard _ _ | (intro _w _hw; obtain ⟨_a, _ha, rfl⟩ := List.mem_map.mp _hw; first | exact Refine.space_not_mem_toString _a | (simp only [Refine.string_mk_eq_ofList, String.toList_ofList, List.mem_mergeSort]; exact Refine.splitOn_space_no_space _ _a _ha))"
+            _ne = "(simp; done) | exact Refine.splitOn_space_ne_nil _ | simpa using Refine.splitOn_space_ne_nil _"
+            tactics.append(start + "(try dsimp only at *); rw [Refine.splitOn_intercalate_space] <;> first | " + _ns
+                           + " | " + _ne + " | (refine ⟨by simp, fun _i _hi => ?_⟩; rw [Refine.getElem_bang_map_of_lt _ _ _i _hi]; simp only [Refine.string_mk_eq_ofList, String.toList_ofList, String.length_ofList]; exact ⟨List.isPerm_iff.mpr (List.mergeSort_perm _ _), Refine.mergeSort_key_adj _ _⟩)")
+            tactics.append(start + "(try dsimp only at *); rw [Refine.splitOn_intercalate_guard] <;> first | exact ⟨List.isPerm_iff.mpr (List.mergeSort_perm _ _), Refine.mergeSort_key_adj _ _⟩ | "
+                           + _ns + " | exact Refine.nonempty_words_guard _ _ _ h_precond (by decide)")
         if "Nat.Prime" in both_text or "Nat.Prime" in self.task.prelude.split(f"def {post}", 1)[-1][:600]:
             for v, typ in _binder_types(obligation.binders):
                 if typ.strip() == "Nat" and re.search(r"∣ \(?" + re.escape(v) + r"\b", both_text):

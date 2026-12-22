@@ -102,6 +102,9 @@ ORACLES_MORE = {
         "i ≤ string.length ∧ acc.length = i ∧ ∀ k, k < i → acc[k]! = String.mk (string.toList.take (k + 1))",
         "i < string.length", "string.length - i", "acc",
         term("(i + 1, acc ++ [String.mk (string.toList.take (i + 1))])")),
+    # issue #10: specifications about the legacy String.splitOn " " (Refine.splitOn_space and its round trips)
+    "he_015_string_sequence": term("\" \".intercalate ((List.range (n + 1)).map (fun i => toString i))"),
+    "he_019_sort_numbers": term("\" \".intercalate (((if numbers = \"\" then [] else numbers.splitOn \" \")).mergeSort (fun a b => numeralValue a ≤ numeralValue b))"),
     "he_016_count_distinct": term("(s.toLower.toList.eraseDups).length"),
     "he_018_how_many_times": loop(
         [["i", "Nat"], ["acc", "Nat"]], ["0", "0"],

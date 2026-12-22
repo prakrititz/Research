@@ -543,6 +543,11 @@
     }
    ]
   },
+  "he_015_string_sequence": {
+   "law": "term",
+   "expr": "\" \".intercalate ((List.range (n + 1)).map (fun i => toString i))",
+   "children": []
+  },
   "he_016_count_distinct": {
    "law": "term",
    "expr": "(s.toLower.toList.eraseDups).length",
@@ -616,6 +621,11 @@
      "children": []
     }
    ]
+  },
+  "he_019_sort_numbers": {
+   "law": "term",
+   "expr": "\" \".intercalate (((if numbers = \"\" then [] else numbers.splitOn \" \")).mergeSort (fun a b => numeralValue a ≤ numeralValue b))",
+   "children": []
   },
   "he_020_find_closest_elements": {
    "law": "loop",
@@ -2646,6 +2656,11 @@
      "children": []
     }
    ]
+  },
+  "he_086_anti_shuffle": {
+   "law": "term",
+   "expr": "\" \".intercalate ((s.splitOn \" \").map (fun w => String.mk (w.toList.mergeSort (fun a b => a.toNat ≤ b.toNat))))",
+   "children": []
   },
   "he_087_get_row": {
    "law": "term",

@@ -30,10 +30,6 @@ DEFINITIONAL = ("fixSpec", "evalOps", "romanSpec", "md5Hex")
 
 #: why a task has no certified derivation (filled in by hand; everything else is measured)
 BLOCKED = {
-    "he_015_string_sequence": "its specification is about String.splitOn, and Lean 4.34 has no lemma relating the legacy "
-                              "String.splitOn to list operations (the proof would need a theory of splitOnAux)",
-    "he_019_sort_numbers": "its specification is about String.splitOn (same gap as he_015)",
-    "he_086_anti_shuffle": "its specification is about String.splitOn (same gap as he_015)",
     "he_032_find_zero": "needs a root bound and a Lipschitz bound for polynomials over the rationals (bisection); not attempted",
     "he_039_prime_fib": "the specification is unsatisfiable for n > 14 (it asks for a Fibonacci index below 300) and the primality "
                         "of Fibonacci numbers of 28 digits cannot be decided by the kernel; the precondition would need n <= 14",

@@ -3802,6 +3802,177 @@ theorem groups_str_open (o c : Char) (F curr : List Char) (groups : List String)
   exact ⟨⟨by omega, heq, h3, h4, prefix_extend o c F _ curr _ i hF.1 hi heq h3.2 h5,
     Or.inr ⟨hb, min_extend o c curr _ h6⟩⟩, by omega⟩
 
+
+-- Legacy `String.splitOn` with the separator " " (issue #10: he_015, he_019, he_086): Lean and Mathlib have no lemma
+-- about it. `splitOn_space` reads it as `List.splitOnP (· == ' ')` on the characters (after Batteries' `splitAux_of_valid`);
+-- the rest are the join/split round trips, the no-space and nonempty facts, and mergeSort by a key
+section SplitOnSpace
+open String
+
+
+theorem space_get : Pos.Raw.get " " 0 = ' ' := by decide
+
+theorem space_next : Pos.Raw.next " " 0 = ⟨1⟩ := by decide
+
+theorem splitOnAux_space_of_valid (l m r : List Char) (acc : List String) :
+    String.splitOnAux (String.ofList (l ++ m ++ r)) " " ⟨utf8Len l⟩ ⟨utf8Len l + utf8Len m⟩ 0 acc =
+      acc.reverse ++ (List.splitOnPPrepend (· == ' ') r m.reverse).map String.ofList := by
+  unfold String.splitOnAux
+  simp only [List.append_assoc, atEnd_iff, rawEndPos_ofList, utf8Len_append, Pos.Raw.mk_le_mk,
+    Nat.add_le_add_iff_left, (by omega : utf8Len m + utf8Len r ≤ utf8Len m ↔ utf8Len r = 0),
+    utf8Len_eq_zero, List.reverse_cons]
+  split
+  · subst r
+    simpa using extract_of_valid l m []
+  · obtain ⟨c, r, rfl⟩ := r.exists_cons_of_ne_nil ‹_›
+    have hg : Pos.Raw.get (String.ofList (l ++ (m ++ c :: r))) ⟨utf8Len l + utf8Len m⟩ = c := by
+      simpa [-ofList_append] using get_of_valid (l ++ m) (c :: r)
+    have hn : Pos.Raw.next (String.ofList (l ++ (m ++ c :: r))) ⟨utf8Len l + utf8Len m⟩ =
+        ⟨utf8Len l + utf8Len m + c.utf8Size⟩ := by
+      simpa [-ofList_append] using next_of_valid (l ++ m) c r
+    rw [hg, space_get, space_next]
+    by_cases h : c = ' '
+    · subst h
+      have he : Pos.Raw.extract (String.ofList (l ++ (m ++ ' ' :: r))) ⟨utf8Len l⟩
+          ⟨utf8Len l + utf8Len m⟩ = String.ofList m := by
+        simpa [-ofList_append] using extract_of_valid l m (' ' :: r)
+      have h1 : Char.utf8Size ' ' = 1 := by decide
+      simp only [beq_self_eq_true, ↓reduceIte, hn]
+      rw [if_pos (by decide)]
+      have hu : (⟨utf8Len l + utf8Len m + Char.utf8Size ' '⟩ : Pos.Raw).unoffsetBy ⟨1⟩ =
+          ⟨utf8Len l + utf8Len m⟩ := by
+        simp [Pos.Raw.unoffsetBy, Pos.Raw.ext_iff, h1]
+      rw [hu, he]
+      have := splitOnAux_space_of_valid (l ++ m ++ [' ']) [] r (String.ofList m :: acc)
+      simp only [utf8Len_append, utf8Len_nil, Nat.add_zero, List.append_assoc, List.cons_append,
+        List.nil_append, utf8Len_cons] at this
+      simp only [Nat.add_assoc, Nat.zero_add] at this ⊢
+      rw [this]
+      simp [List.splitOnPPrepend_cons_eq_ite]
+    · have hb : (c == ' ') = false := by simpa using h
+      simp only [hb, Bool.false_eq_true, ↓reduceIte, Pos.Raw.unoffsetBy_zero, hn]
+      have := splitOnAux_space_of_valid l (m ++ [c]) r acc
+      simp only [utf8Len_append, utf8Len_cons, utf8Len_nil, List.append_assoc, List.cons_append,
+        List.nil_append, Nat.zero_add] at this
+      simp only [Nat.add_assoc] at this ⊢
+      rw [this]
+      simp [List.splitOnPPrepend_cons_eq_ite, h]
+termination_by r.length
+
+theorem splitOn_space (s : String) :
+    s.splitOn " " = (List.splitOnP (· == ' ') s.toList).map String.ofList := by
+  have := splitOnAux_space_of_valid [] [] s.toList []
+  simp only [List.append_nil, List.nil_append, String.ofList_toList, utf8Len_nil, Nat.add_zero,
+    List.reverse_nil] at this
+  unfold String.splitOn
+  rw [if_neg (by decide)]
+  exact this.trans (by simp)
+
+theorem splitOn_space' (s : String) :
+    s.splitOn " " = (s.toList.splitOn ' ').map String.ofList := by
+  rw [splitOn_space, List.splitOn_eq_splitOnP]
+
+theorem splitOnPPrepend_no_sep {α : Type} (p : α → Bool) : ∀ (xs acc : List α),
+    (∀ x ∈ acc, p x = false) → ∀ l ∈ List.splitOnPPrepend p xs acc, ∀ x ∈ l, p x = false
+  | [], acc, h => by
+      intro l hl x hx
+      simp only [List.splitOnPPrepend_nil, List.mem_singleton] at hl
+      subst hl; exact h x (List.mem_reverse.mp hx)
+  | a :: t, acc, h => by
+      rw [List.splitOnPPrepend_cons_eq_ite]
+      split
+      · intro l hl
+        rcases List.mem_cons.mp hl with rfl | hl
+        · intro x hx; exact h x (List.mem_reverse.mp hx)
+        · exact splitOnPPrepend_no_sep p t [] (by simp) l hl
+      · refine splitOnPPrepend_no_sep p t (a :: acc) ?_
+        intro x hx
+        rcases List.mem_cons.mp hx with rfl | hx
+        · simpa using ‹¬p x = true›
+        · exact h x hx
+
+theorem space_toList : (" " : String).toList = [' '] := by decide
+
+theorem splitOn_space_no_space (s : String) : ∀ w ∈ s.splitOn " ", ' ' ∉ w.toList := by
+  intro w hw
+  rw [splitOn_space] at hw
+  obtain ⟨l, hl, rfl⟩ := List.mem_map.mp hw
+  rw [String.toList_ofList]
+  intro hm
+  have := splitOnPPrepend_no_sep (· == ' ') s.toList [] (by simp) l hl ' ' hm
+  simp at this
+
+theorem splitOn_space_ne_nil (s : String) : s.splitOn " " ≠ [] := by
+  rw [splitOn_space]; simp [List.splitOnP_ne_nil]
+
+theorem splitOn_intercalate_space (ws : List String) (h : ∀ w ∈ ws, ' ' ∉ w.toList) (hne : ws ≠ []) :
+    (" ".intercalate ws).splitOn " " = ws := by
+  rw [splitOn_space', String.toList_intercalate, space_toList, List.splitOn_intercalate]
+  · simp
+  · simpa using h
+  · simpa using hne
+
+theorem intercalate_splitOn_space (s : String) : " ".intercalate (s.splitOn " ") = s := by
+  apply String.toList_injective
+  rw [String.toList_intercalate, splitOn_space', space_toList]
+  simpa [Function.comp_def] using List.intercalate_splitOn (xs := s.toList) ' '
+
+
+theorem space_not_mem_toString (n : Nat) : ' ' ∉ (toString n).toList := by
+  rw [Nat.toString_eq_repr, Nat.toList_repr]
+  intro h
+  have := Nat.isDigit_of_mem_toDigits (by decide) (by decide) h
+  revert this; decide
+
+theorem splitOn_intercalate_guard (L : List String) (hne : ∀ w ∈ L, w ≠ "") (hns : ∀ w ∈ L, ' ' ∉ w.toList) :
+    (if " ".intercalate L = "" then [] else (" ".intercalate L).splitOn " ") = L := by
+  by_cases hL : L = []
+  · subst hL; simp [String.intercalate_nil]
+  · have hsp := splitOn_intercalate_space L hns hL
+    split
+    · rename_i hr
+      rw [hr, splitOn_space] at hsp
+      have h0 : "" ∈ L := by rw [← hsp]; simp
+      exact absurd rfl (hne "" h0)
+    · exact hsp.symm ▸ rfl
+
+theorem mergeSort_key_adj {α : Type} [Inhabited α] (l : List α) (key : α → Nat) :
+    ∀ j, j < (l.mergeSort (fun a b => decide (key a ≤ key b))).length - 1 →
+      key (l.mergeSort (fun a b => decide (key a ≤ key b)))[j]! ≤
+        key (l.mergeSort (fun a b => decide (key a ≤ key b)))[j + 1]! := by
+  intro j hj
+  generalize hL : l.mergeSort (fun a b => decide (key a ≤ key b)) = L at hj ⊢
+  have hs : L.Pairwise (fun a b => decide (key a ≤ key b)) := by
+    rw [← hL]
+    exact List.pairwise_mergeSort (by intro a b c h1 h2; simp at *; omega) (by intro a b; simp; omega) _
+  have hl := (List.pairwise_iff_getElem.mp hs) j (j + 1) (by omega) (by omega) (by omega)
+  simp only [decide_eq_true_eq] at hl
+  rw [getElem!_pos L j (by omega), getElem!_pos L (j + 1) (by omega)]
+  exact hl
+
+theorem getElem_bang_map_of_lt {α β : Type} [Inhabited α] [Inhabited β] (l : List α) (f : α → β) (i : Nat)
+    (h : i < l.length) : (l.map f)[i]! = f l[i]! := by
+  rw [getElem!_pos (l.map f) i (by simpa using h), getElem!_pos l i h, List.getElem_map]
+
+theorem nospace_mergeSort_guard (s : String) (le : String → String → Bool) :
+    ∀ w ∈ (if s = "" then [] else s.splitOn " ").mergeSort le, ' ' ∉ w.toList := by
+  intro w hw
+  rw [List.mem_mergeSort] at hw
+  split at hw
+  · simp at hw
+  · exact splitOn_space_no_space s w hw
+
+theorem nonempty_words_guard (s : String) (le : String → String → Bool) (names : List String)
+    (h : s = "" ∨ ∀ t ∈ s.splitOn " ", t ∈ names) (hn : "" ∉ names) :
+    ∀ w ∈ (if s = "" then [] else s.splitOn " ").mergeSort le, w ≠ "" := by
+  intro w hw
+  rw [List.mem_mergeSort] at hw
+  split at hw
+  · simp at hw
+  · rcases h with h | h
+    · contradiction
+    · intro he; subst he; exact hn (h _ hw)
+end SplitOnSpace
 end Refine
 '''
 

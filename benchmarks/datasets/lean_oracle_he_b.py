@@ -463,6 +463,7 @@ ORACLES_MORE = {
         _SEARCH),
 
     "he_079_decimal_to_binary": with_lemmas(term("String.mk (['d', 'b'] ++ Nat.toDigits 2 decimal ++ ['d', 'b'])"), _BIN079),
+    "he_086_anti_shuffle": term("\" \".intercalate ((s.splitOn \" \").map (fun w => String.mk (w.toList.mergeSort (fun a b => a.toNat ≤ b.toNat))))"),  # issue #10 (String.splitOn " ")
     "he_084_solve": with_lemmas(
         term("String.mk (Nat.toDigits 2 (((toString N).toList.map (fun c => c.toNat - '0'.toNat)).sum))"), _BIN084),
     "he_103_rounded_avg": with_lemmas(
