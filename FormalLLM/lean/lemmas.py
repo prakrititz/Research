@@ -3628,6 +3628,22 @@ theorem round_sqrt_hundredths_if (A : ℚ) (hA : 0 ≤ A) (r : ℚ)
     rw [div_mul_cancel₀ _ (by norm_num : (100 : ℚ) ≠ 0)]
     exact_mod_cast Rat.den_natCast (m + 1)
 
+/-- `round_sqrt_hundredths` with the product written the other way, `⌊A * 40000⌋₊` -/
+theorem round_sqrt_hundredths_r (A : ℚ) (hA : 0 ≤ A) :
+    ((((Nat.sqrt ⌊A * 40000⌋₊ + 1) / 2 : ℕ) : ℚ) / 100) ≥ 0 ∧
+    (((((Nat.sqrt ⌊A * 40000⌋₊ + 1) / 2 : ℕ) : ℚ) / 100) * 100).den = 1 ∧
+    (((((Nat.sqrt ⌊A * 40000⌋₊ + 1) / 2 : ℕ) : ℚ) / 100) < 1 / 200 ∨
+      (((((Nat.sqrt ⌊A * 40000⌋₊ + 1) / 2 : ℕ) : ℚ) / 100) - 1 / 200) ^ 2 ≤ A) ∧
+    A ≤ (((((Nat.sqrt ⌊A * 40000⌋₊ + 1) / 2 : ℕ) : ℚ) / 100) + 1 / 200) ^ 2 := by
+  rw [mul_comm A 40000]; exact round_sqrt_hundredths A hA
+
+/-- `round_sqrt_hundredths_if` with the product written the other way, `⌊10000 * A⌋₊` -/
+theorem round_sqrt_hundredths_if_l (A : ℚ) (hA : 0 ≤ A) (r : ℚ)
+    (hr : r = (let n := ⌊10000 * A⌋₊; let m := Nat.sqrt n;
+      if A ≤ ((((m : ℚ)) / 100) + (1 / 200)) ^ 2 then ((m : ℚ)) / 100 else ((m + 1 : ℚ)) / 100)) :
+    r ≥ 0 ∧ (r * 100).den = 1 ∧ (r < 1 / 200 ∨ (r - 1 / 200) ^ 2 ≤ A) ∧ A ≤ (r + 1 / 200) ^ 2 :=
+  round_sqrt_hundredths_if A hA r (by rw [hr, mul_comm (10000 : ℚ) A])
+
 /-- the other trial-division step, when `¬ d ∣ rem` (he_025): `(d + 1, rem, fs)` keeps the invariant; a remainder that is
 neither 1 nor prime has all its prime factors above `d`, so it is at least `(d + 1) * (d + 1)` -/
 theorem trial_div_skip (d rem : ℕ) (fs : List ℕ)

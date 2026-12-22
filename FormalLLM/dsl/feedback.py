@@ -100,11 +100,18 @@ SYNTAX_HINTS = [
     (r"'where'", "Put the condition in the body: `forall x in l: cond ==> ...`."),
 ]
 
+#: the square root: only the integer one exists (a library fact, the same for every task)
+SQRT_SPELLING = ("`isqrt(n)`, the integer square root of a `nat` (the largest `r` with `r * r <= n`). A `rat` has no "
+                 "exact square root: the square root of `x >= 0` to within `1 / k` is `isqrt(floor_nat(k * k * x))` "
+                 "divided by `k`")
+
 #: library functions of other languages, as L_spec writes them
 SPELLINGS = {
     "take": "`l[:k]` (the first `k` elements)", "drop": "`l[k:]`",
     **{name: "`sorted(l, lambda a, b: bool(key(a) <= key(b)))` (stable; `>=` for descending)"
        for name in ("sortBy", "sort_by", "sortOn", "sorted_by", "sortWith")},
+    # (GPT-5.4, HumanEval he_071, 2026-12-22: `sqrt(s)` twice, then Mathlib's `Rat.sqrt`, which is not the square root)
+    **{name: SQRT_SPELLING for name in ("sqrt", "math_sqrt", "square_root")},
 }
 
 #: (pattern in Lean's error, hint): the usual reasons a type-correct-looking step is not; a hint may be a function of

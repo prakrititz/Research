@@ -363,6 +363,14 @@ def ladder_above(d: Derivation, goal_id: int, cond: str) -> int:
     return count
 
 
+#: a square root from another library (GPT-5.4, he_071, 2026-12-22: Mathlib's `Rat.sqrt` takes the roots of the
+#: numerator and the denominator separately, so `Rat.sqrt(3 / 16) == 1 / 4`, not 0.433; it type-checks, and the step
+#: could only come back unproved). A fact about the library, the same for every task
+FOREIGN_SQRT = re.compile(r"\b(?:Rat|Real|NNReal|Float|math)\.sqrt\b")
+SQRT_REFUSAL = ("Refused: `Rat.sqrt` (and `Real.sqrt`, `Float.sqrt`, `math.sqrt`) is not the square root of a `rat`: "
+                "`Rat.sqrt(3 / 16) == 1 / 4`. Write " + feedback.SQRT_SPELLING + ".")
+
+
 def ladder_refusal(count: int) -> str:
     return (f"Refused: {count} `cases` above this goal already split on the same condition with other constants. This "
             "enumerates values one constant at a time, and it cannot finish when the input's range is unbounded. Write "
@@ -550,6 +558,8 @@ class LSpecAgent:
         if _same_step(shown_step, getattr(self, "_withdrawn_here", [])):
             refusal = ("Refused: this exact step was chosen here before and withdrawn (its sub-goal could not be "
                        "solved). Choose a different step.")
+        elif FOREIGN_SQRT.search(shown_step):
+            refusal = SQRT_REFUSAL
         elif written.get("law") == "cases" and isinstance(written.get("cond"), str):
             known = known_condition(goal, written["cond"])
             try:

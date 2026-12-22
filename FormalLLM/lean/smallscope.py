@@ -127,6 +127,15 @@ _BALL = [
      r"∀ \1\2, \1 < \4 → \3 →"),
     (re.compile(r"∀\s*\(?(\w+)(\s*:\s*(?:ℕ|Nat))?\)?\s*,\s*\(?\s*\1\s*<\s*([^∧→,()]+?)\s*∧\s*([^→()]+?)\s*\)?\s*→"),
      r"∀ \1\2, \1 < \3 → \4 →"),
+    # the same with each side in parentheses, as the translator writes it: `∀ k, ((2 ≤ k) ∧ (k < d)) → ...` (GPT-5.4,
+    # he_025, 2026-12-22: the invariant's `∀ k` stayed undecidable, the falsifier's command failed, and a step that is
+    # false at `d = 1` came back "unproved, may still be true" eight times)
+    (re.compile(r"∀\s*\(?(\w+)(\s*:\s*(?:ℕ|Nat))?\)?\s*,\s*\(\s*\(((?:[^()]|\([^()]*\))+?)\)\s*∧\s*"
+                r"\(\s*\1\s*<\s*((?:[^()]|\([^()]*\))+?)\)\s*\)\s*→"),
+     r"∀ \1\2, \1 < \4 → (\3) →"),
+    (re.compile(r"∀\s*\(?(\w+)(\s*:\s*(?:ℕ|Nat))?\)?\s*,\s*\(\s*\(\s*\1\s*<\s*((?:[^()]|\([^()]*\))+?)\)\s*∧\s*"
+                r"\(((?:[^()]|\([^()]*\))+?)\)\s*\)\s*→"),
+     r"∀ \1\2, \1 < \3 → (\4) →"),
 ]
 
 

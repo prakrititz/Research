@@ -1348,11 +1348,13 @@ class Derivation:
         both_text = obligation.binders + " " + obligation.statement
         if re.search(r"⌊[^⌋]*\+ \(?1 / 2\)?⌋", obligation.statement):
             tactics.append(f"(try unfold {post} at *); (try dsimp only); exact Refine.round_half_away _")
-        if "Nat.sqrt ⌊40000 *" in obligation.statement:
+        # (either order of the product, ``⌊40000 * A⌋₊`` or ``⌊A * 40000⌋₊``: ``round_sqrt_hundredths_r``)
+        if "Nat.sqrt ⌊40000 *" in obligation.statement or re.search(r"Nat\.sqrt ⌊[^⌋]* \* 40000⌋₊", obligation.statement):
             defs = [f for f in self._task_defs() if f not in self._recursive_defs()]
             unfold_defs = f"(try unfold {' '.join(defs)}); " if defs else ""
             tactics.append(f"(try unfold {post} at *); (try unfold {pre} at *); (repeat' apply And.intro) <;> intro _h <;> "
-                           "first | exact absurd _h ‹_› | (refine Refine.round_sqrt_hundredths _ ?_; " + unfold_defs +
+                           "first | exact absurd _h ‹_› | ((first | refine Refine.round_sqrt_hundredths _ ?_ | "
+                           "refine Refine.round_sqrt_hundredths_r _ ?_); " + unfold_defs +
                            "(try dsimp only); (try push_neg at *); (try casesm* _ ∧ _); (try simp only [div_eq_mul_inv]); "
                            "(repeat' apply mul_nonneg) <;> "
                            "first | linarith | positivity)")
@@ -1365,8 +1367,10 @@ class Derivation:
             nonneg = (unfold_defs + f"(try dsimp only); (try unfold {pre} at *); (try push_neg at *); (try casesm* _ ∧ _); "
                       "(try simp only [div_eq_mul_inv]); (repeat' apply mul_nonneg) <;> first | linarith | positivity")
             tactics.append("(try dsimp only)\n  refine Refine.round_sqrt_hundredths_if _ ?_ _ rfl\n  " + nonneg)
+            tactics.append("(try dsimp only)\n  refine Refine.round_sqrt_hundredths_if_l _ ?_ _ rfl\n  " + nonneg)
             tactics.append(f"(try unfold {post} at *); (try unfold {pre} at *); (repeat' apply And.intro) <;> intro _h <;> "
-                           "first | exact absurd _h ‹_› | ((try dsimp only); refine Refine.round_sqrt_hundredths_if _ ?_ _ rfl; "
+                           "first | exact absurd _h ‹_› | ((try dsimp only); (first | refine Refine.round_sqrt_hundredths_if _ ?_ _ rfl | "
+                           "refine Refine.round_sqrt_hundredths_if_l _ ?_ _ rfl); "
                            + nonneg + ")")
         # one trial-division step when ``d ∣ rem`` (``trial_div_step``, he_025, GPT-5.4): ``(d, rem / d, fs ++ [d])`` keeps
         # "product times remainder is n, factors prime, sorted, at most d, no k in [2, d) divides rem"

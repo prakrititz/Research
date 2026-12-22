@@ -579,3 +579,21 @@ def test_implicit_and_instance_binders_after_a_typed_one():
     lean = lean_syntax.show(lspec_syntax.parse(text))
     assert lean.startswith("∀ {α : Type} {β : Type} [LinearOrder β] (f : α → β) (b : α),"), lean
     assert lean_syntax.show(lspec_syntax.parse("forall (p: nat), p >= 0")) == "∀ (p : Nat), p ≥ 0"
+
+
+def test_bounded_forall_in_parentheses_is_decidable():
+    """he_025 (GPT-5.4, 2026-12-22): the translator's `∀ k, ((2 ≤ k) ∧ (k < d)) → ...` must become the decidable
+    `∀ k, k < d → ...` form, or the falsifier's command fails and a false step reads as unproved"""
+    from FormalLLM.lean import smallscope
+    assert smallscope._decidable_form("(∀ k, ((2 ≤ k) ∧ (k < d)) → (¬ (k ∣ m)))") == "(∀ k, k < d → (2 ≤ k) → (¬ (k ∣ m)))"
+    assert smallscope._decidable_form("(∀ k, ((k < (d + 1)) ∧ (2 ≤ k)) → P k)") == "(∀ k, k < (d + 1) → (2 ≤ k) → P k)"
+    assert smallscope._decidable_form("∀ k, 2 ≤ k ∧ k < d → ¬ k ∣ m") == "∀ k, k < d → 2 ≤ k → ¬ k ∣ m"
+
+
+def test_square_root_hint_and_refusal():
+    """he_071 (GPT-5.4, 2026-12-22): `sqrt` is unknown, and Mathlib's `Rat.sqrt` is not the square root"""
+    from FormalLLM.lean import lspec_agent
+    shown = feedback.hints("Function expected at sqrt but this term has type ?m.1", feedback.TYPE_HINTS)
+    assert "isqrt(n)" in shown and "is not defined at this step" not in shown
+    assert lspec_agent.FOREIGN_SQRT.search('{"law": "term", "expr": "Rat.sqrt(x)"}')
+    assert not lspec_agent.FOREIGN_SQRT.search('{"law": "term", "expr": "isqrt(floor_nat(x * 40000))"}')
