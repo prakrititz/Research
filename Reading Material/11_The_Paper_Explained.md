@@ -4,7 +4,7 @@
 >
 > **Purpose of this file:** so that you and I read the paper *the same way*, before we change any code. Every number and quote below was taken from the PDF text. Where I am **interpreting** rather than quoting, I say "my reading". Page numbers refer to the PDF's own page numbers, so you can open the PDF next to this file.
 >
-> Next file: `12_Paper_vs_Our_Implementation.md` (where our code agrees with the paper and where it does not).
+> Next file: `archive/12_Paper_vs_Our_Implementation.md` (October, Z3-era) (where our code agrees with the paper and where it does not).
 
 ---
 

@@ -1,6 +1,6 @@
 # 08a — The Refinement Calculus, from zero (and how this repo implements it)
 
-> Prerequisite: `01_Project_Big_Picture.md`. No prior logic assumed beyond "if–then" and "and/or/not".
+> Prerequisite: `archive/01_Project_Big_Picture.md`. No prior logic assumed beyond "if–then" and "and/or/not".
 > Every law below is explained three ways: **intuition → the rule → exactly what the code does**
 > (file:line). Where the code differs from textbook/paper, that is called out.
 
@@ -237,7 +237,7 @@ set to `0` to drop the lower bound: an ablation from commit `32bf870`). Single r
 program `While(guard, body)`.
 
 > ⚠ The class docstring (lines 28–50) talks about an LLM-supplied invariant; the code does not. That
-> belongs to `initialised_iteration`. Trust the code (also noted in `07_Codebase_Tour.md`).
+> belongs to `initialised_iteration`. Trust the code (also noted in `archive/07_Codebase_Tour.md`).
 
 **Example (C4).** `P: i ≤ N`, `Q: i = N`, frame `i`. Guard `i < N`, variant `N − i`.
 * Exit obligation: `i ≤ N ∧ ¬(i<N) ⇒ i = N` ✓ (integers).
@@ -267,7 +267,7 @@ obligation `I ∧ ¬G ⇒ Q` (lines 38-43). Sub-specs: `init=[P, I]` and `body` 
 `I = (i ≤ N)`, `G = (i < N)`, `V = N − i`. Exit: `i≤N ∧ i≥N ⇒ i≥N` ✓. Init `[P, I]`: `skip`
 (`N≥0 ∧ i=0 ⇒ i≤N` ✓, this is the regression test `test_engine_reachability.py:70`). Body: `i := i+1`.
 
-**Example (the paper's sqrt, C5)** — walked through step by step in `01_Project_Big_Picture.md §4`.
+**Example (the paper's sqrt, C5)** — walked through step by step in `archive/01_Project_Big_Picture.md §4`.
 Parameters: `I = x*x ≤ N ∧ x ≥ 0`, `G = N ≥ (x+e)*(x+e)`, `V = N − x*x`; init `x := 0`, body `x := x+e`.
 
 **Example (D1 integer division).** `I = q*d + r = n ∧ r ≥ 0`, `G = r ≥ d`, `V = r`; init is itself a

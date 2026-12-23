@@ -172,7 +172,7 @@ process with standard axioms only. The model never writes a proof.
 - **Models and spend.** GPT-5.4 mini and GPT-5.4 are paid, and every paid run had a hard `--max-usd` cap. gpt-oss-120b
   is self-hosted and free. A Claude Opus pilot through the Claude Code CLI reached 1 of its 4 tasks before its cap and solved none.
 - **Not yet run:** the split workflow (two models), and the direct-Lean configurations (the model writes the Lean proof).
-- **Details:** per-task notes in [`HANDOFF_VERINA.md`](HANDOFF_VERINA.md) §14–16 and
+- **Details:** per-task notes in [`docs/history/HANDOFF_VERINA_2026-11-13_to_12-21.md`](docs/history/HANDOFF_VERINA_2026-11-13_to_12-21.md) §14–16 and
   [`benchmarks/results/lspec/failures_gpt-5.4-mini_joint.md`](benchmarks/results/lspec/failures_gpt-5.4-mini_joint.md).
   Raw results are in `benchmarks/results/lspec/run_*.jsonl`, and the baseline is in
   `benchmarks/results/{humaneval,verina}/baseline_gpt-5.4-mini.jsonl`.
