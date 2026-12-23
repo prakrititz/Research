@@ -127,7 +127,7 @@ def run_one(path: str, limit: float, max_gb: float, total: float):
         verdict, ms = "slow", int(late.group(1)) if late else int(limit * 1000)
     else:
         errors = [l for l in out.splitlines() if re.search(r":\d+:\d+: error", l)]
-        verdict, ms = stopped or "n/a (" + (errors[0].split("error:", 1)[-1].strip()[:80] if errors else "no result") + ")", None
+        verdict, ms = stopped or "n/a (" + (re.split(r": error[^:]*:", errors[0], maxsplit=1)[-1].strip()[:80] if errors else "no result") + ")", None
     return {"verdict": verdict, "eval_seconds": ms / 1000 if ms is not None else None, "peak_gb": round(peak, 2),
             "total_seconds": round(time.time() - began, 1)}
 
@@ -173,6 +173,7 @@ def main():
     ap.add_argument("--tag", default="")
     args = ap.parse_args()
     from FormalLLM.lean.dataset import get
+    from FormalLLM.lean.evaluate import candidate_source, task_source
     ds = get(args.dataset)
     scratch = os.path.join(LSPEC, "speed_files")
     os.makedirs(scratch, exist_ok=True)
@@ -181,11 +182,17 @@ def main():
         for f in args.baseline:
             for line in open(f, encoding="utf8"):
                 r = json.loads(line)
-                if (args.only and r["task"] not in args.only) or str(r.get("passed")) != str(r.get("tests")):
+                # values are strings in these files; a program that did not compile has "0" of "0" tests
+                if (args.only and r["task"] not in args.only) or str(r.get("compiles")) != "True" \
+                        or int(r.get("tests") or 0) == 0 or str(r.get("passed")) != str(r.get("tests")):
                     continue
                 task = ds.load(r["task"])
                 path = os.path.join(scratch, f"{r['task']}__{os.path.basename(f)[:-6]}_src.lean")
-                open(path, "w", encoding="utf8", newline="\n").write("import Mathlib\n" + task.define(r["code"], r.get("aux", "")))
+                # exactly as the baseline scored it (evaluate.score_code): the task's file with the program in its code
+                # region, the reference code_aux kept unless the reply wrote its own helpers, Verina's compat prelude
+                source = candidate_source(task_source(task), r["code"], r.get("aux", ""), task.compat)
+                source = re.sub(r"(?m)^#(eval|print)\b.*$", "", source)
+                open(path, "w", encoding="utf8", newline="\n").write("import Mathlib\n" + source)
                 todo.append((r["task"], os.path.basename(f)[:-6], path))
     elif args.files:
         todo = [(os.path.basename(f)[:-5], "file", f) for f in args.files]

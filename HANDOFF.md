@@ -1,4 +1,4 @@
-# Handoff — state on 2026-12-23
+# Handoff — state on 2026-12-24
 
 The one current handoff. Read this, then [`Reading Material/29_LSpec_Workflow.md`](Reading%20Material/29_LSpec_Workflow.md)
 (how the L_spec workflow works). Standing rules are in [`CLAUDE.md`](CLAUDE.md). Older handoffs (setup history, the
@@ -11,7 +11,7 @@ LLM-guided program refinement with Lean as the only judge. The model only choose
 as solved only when its finished Lean file compiles in a fresh process with standard axioms (propext,
 Classical.choice, Quot.sound), the dataset's own statement, and all tests true.
 
-## 2. Results (2026-12-23)
+## 2. Results (2026-12-24)
 
 | | HumanEval (164) | Verina (177) |
 |---|---|---|
@@ -34,14 +34,28 @@ Classical.choice, Quot.sound), the dataset's own statement, and all tests true.
    (commit c372326, cap USD 1.50 reached after 25 tasks): 8 solved (advanced_4, 13, 49, 53, 55, 57, 72, 75).
    `mini13_1223` (commit 0db6685, the 13 not reached, USD 1.08): 4 solved (basic_2, 24, 51, 69). Mini alone = **151**
    (153 with fitted lemmas); 26 still fail. Mini's advanced_4 program is brute force (copies the 2^n spec).
-2. **Efficient specs** (Prof. Hou, 2026-12-09): some verified programs are brute force (e.g. listing every subsequence,
-   2^n). Write specs toward the efficient method, prove them equivalent to the dataset's spec (induction), keep the
-   dataset's spec as the judge; add a speed test on large inputs.
+2. **Done 2026-12-24: efficiency (brute-force) fix** (Prof. Hou, 2026-12-09; must go in the paper, write-up drafted in
+   `../TODO_paper.md`). 11 verified Verina programs were 2^n: LIS (advanced_4, 24, 25, 31, 32, 33, 34), LCS (advanced_2,
+   3, 27), max subset product (advanced_43); all 11 specs enumerate every subsequence.
+   - Prover `80eee65`: `Refine.lisLength`, `Refine.lcs`, `Refine.maxProduct` in `lemmas.py`, each proved against the
+     enumeration by induction; `engine.efficient_tactics`; a prompt hint when the spec enumerates; steps whose code
+     enumerates are refused (`--allow-exponential` turns it off). Gold trees now efficient
+     (`benchmarks/datasets/verina_oracle_af.py`); the old ones are in `exports/verina_bruteforce_derivations_2026-12-23.json`.
+   - Strict gold 11/11. Mini re-run `eff11_1224` (commit 24cdd75, prof key, $0.04): **11/11 verified, 1 call each**, every
+     program a library call. Verina stays 173.
+   - Speed test `benchmarks/lspec_speed.py` (one run on n=60 inside Lean, 5 s limit): all 11 new programs fast (0.02-0.04 s,
+     also on a sorted worst case); all 13 earlier verified programs slow (`speed_verina_eff11_{after,before}.jsonl`).
+     Plain calls (`speed_verina_eff11_plain2.jsonl`): GPT-5.4 passes tests on 7, all slow; mini passes 9, only
+     advanced_34 efficient (it uses the leaked reference helper). `speed_verina_eff11_plain.jsonl` is an earlier, wrong
+     build of the plain programs (missing compat prelude and helpers): ignore it.
 3. **GPT-4 on the exact current framework and the latest prover** (for a fair comparison with Refine4LLM, which used
-   GPT-4). Same settings as the benchmarked runs (joint, `--examples 2 --pool cross`, no `--fitted`); state the commit
-   hash before starting; needs a cap.
+   GPT-4). Prepared, **not launched (needs the owner's go)**: `benchmarks/results/lspec/gpt4_run_PREP.sh`. The original
+   gpt-4 / gpt-4-turbo are not served on our keys (checked 2026-12-24), so the stand-in is gpt-4o (default) or gpt-4.1.
+   Same settings (joint, `--examples 2 --pool cross`, no `--fitted`); the script logs the commit and refuses uncommitted
+   prover changes. Estimate ~$15-30 per dataset, cap $35 each.
+4. **Strict-gold regression** after the prover change of 80eee65 (Verina 177, HumanEval 162, classic), one at a time.
 
-Other open items: the owner's own key (`../.api`) returns HTTP 401; the README still shows older numbers; 465
+Other open items: the owner's own key (`../.api`) returns HTTP 401; 465
 certificates were committed by accident (untracking them was asked, no answer yet).
 
 ## 4. Rules for runs (from the owner)

@@ -1,0 +1,23 @@
+verina_advanced_25             baseline_gpt-5.4_noaux                                  slow           eval=5.0 peak=5.62GB
+verina_advanced_27             baseline_gpt-5.4_noaux                                  slow           eval=5.0 peak=5.9GB
+verina_advanced_3              baseline_gpt-5.4_noaux                                  slow           eval=5.0 peak=6.01GB
+verina_advanced_31             baseline_gpt-5.4_noaux                                  slow           eval=5.0 peak=6.12GB
+verina_advanced_4              baseline_gpt-5.4_noaux                                  slow           eval=5.0 peak=6.23GB
+verina_advanced_24             baseline_gpt-5.4                                        slow           eval=5.0 peak=6.3GB
+verina_advanced_31             baseline_gpt-5.4                                        slow           eval=5.0 peak=6.14GB
+verina_advanced_43             baseline_gpt-5.4                                        slow           eval=5.0 peak=4.49GB
+verina_advanced_2              baseline_gpt-5.4_lspec34                                slow           eval=5.0 peak=4.46GB
+verina_advanced_25             baseline_gpt-5.4_lspec34                                slow           eval=5.0 peak=6.16GB
+verina_advanced_27             baseline_gpt-5.4_lspec34                                slow           eval=5.0 peak=3.62GB
+verina_advanced_3              baseline_gpt-5.4_lspec34                                slow           eval=5.0 peak=6.08GB
+verina_advanced_4              baseline_gpt-5.4_lspec34                                slow           eval=5.0 peak=6.28GB
+verina_advanced_24             baseline_gpt-5.4-mini                                   slow           eval=5.0 peak=6.1GB
+verina_advanced_31             baseline_gpt-5.4-mini                                   slow           eval=5.0 peak=6.1GB
+verina_advanced_32             baseline_gpt-5.4-mini                                   slow           eval=5.0 peak=6.14GB
+verina_advanced_34             baseline_gpt-5.4-mini                                   fast           eval=0.026 peak=3.61GB
+verina_advanced_43             baseline_gpt-5.4-mini                                   slow           eval=5.0 peak=4.48GB
+verina_advanced_2              baseline_gpt-5.4-mini_lspec34                           slow           eval=5.0 peak=6.14GB
+verina_advanced_25             baseline_gpt-5.4-mini_lspec34                           slow           eval=5.0 peak=6.08GB
+verina_advanced_27             baseline_gpt-5.4-mini_lspec34                           slow           eval=5.0 peak=3.62GB
+verina_advanced_4              baseline_gpt-5.4-mini_lspec34                           fast           eval=0.897 peak=3.61GB
+DONE

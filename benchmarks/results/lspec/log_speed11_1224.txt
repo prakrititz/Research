@@ -1,0 +1,43 @@
+verina_advanced_2              verina_openai-gpt-5.4-mini_ex2cross_eff11_1224_joint    fast           eval=0.025 peak=3.67GB
+verina_advanced_24             verina_openai-gpt-5.4-mini_ex2cross_eff11_1224_joint    fast           eval=0.036 peak=3.67GB
+verina_advanced_25             verina_openai-gpt-5.4-mini_ex2cross_eff11_1224_joint    fast           eval=0.034 peak=3.67GB
+verina_advanced_27             verina_openai-gpt-5.4-mini_ex2cross_eff11_1224_joint    fast           eval=0.031 peak=3.67GB
+verina_advanced_3              verina_openai-gpt-5.4-mini_ex2cross_eff11_1224_joint    fast           eval=0.036 peak=3.67GB
+verina_advanced_31             verina_openai-gpt-5.4-mini_ex2cross_eff11_1224_joint    fast           eval=0.026 peak=3.67GB
+verina_advanced_32             verina_openai-gpt-5.4-mini_ex2cross_eff11_1224_joint    fast           eval=0.023 peak=3.67GB
+verina_advanced_33             verina_openai-gpt-5.4-mini_ex2cross_eff11_1224_joint    fast           eval=0.032 peak=3.67GB
+verina_advanced_34             verina_openai-gpt-5.4-mini_ex2cross_eff11_1224_joint    fast           eval=0.028 peak=3.67GB
+verina_advanced_4              verina_openai-gpt-5.4-mini_ex2cross_eff11_1224_joint    fast           eval=0.027 peak=3.67GB
+verina_advanced_43             verina_openai-gpt-5.4-mini_ex2cross_eff11_1224_joint    fast           eval=0.033 peak=3.67GB
+verina_advanced_4              verina_openai-gpt-5.4-mini_ex2cross_mini38_1223_joint   slow           eval=5.0 peak=6.19GB
+verina_advanced_43             verina_openai-gpt-5.4-mini_ex2cross_mini78_1221_joint   slow           eval=5.0 peak=4.57GB
+verina_advanced_43             verina_openai-gpt-oss-120b_ex2cross_v2_joint            slow           eval=5.0 peak=4.56GB
+verina_advanced_24             verina_openai-gpt-oss-120b_ex2cross_v2_joint            slow           eval=5.0 peak=6.34GB
+verina_advanced_4              verina_openai-gpt-oss-120b_ex2cross_v2_joint            slow           eval=5.0 peak=6.3GB
+verina_advanced_25             verina_openai-gpt-5.4-mini_ex2cross_v2_joint            slow           eval=5.0 peak=6.2GB
+verina_advanced_31             verina_openai-gpt-5.4-mini_ex2cross_v2_joint            slow           eval=5.0 peak=6.19GB
+verina_advanced_32             verina_openai-gpt-5.4-mini_ex2cross_v2_joint            slow           eval=5.0 peak=6.28GB
+verina_advanced_33             verina_openai-gpt-5.4-mini_ex2cross_v2_joint            slow           eval=5.0 peak=6.23GB
+verina_advanced_27             verina_openai-gpt-5.4-mini_ex2cross_v2retry_joint       slow           eval=5.0 peak=6.13GB
+verina_advanced_2              verina_openai-gpt-5.4-mini_ex2cross_v2retry2_joint      slow           eval=5.0 peak=6.17GB
+verina_advanced_3              verina_openai-gpt-5.4-mini_ex2cross_v2retry2_joint      slow           eval=5.0 peak=6.04GB
+verina_advanced_34             verina_openai-gpt-5.4-mini_ex2cross_v2retry2_joint      slow           eval=5.0 peak=6.32GB
+verina_advanced_2              baseline_gpt-5.4_noaux                                  n/a (C:\Users\PRAKRI~1\DOWNLO~1\Work\Research\SYMBOL~4\BENCHM~1\results\lspec\SPEED_~) eval=None peak=3.61GB
+verina_advanced_25             baseline_gpt-5.4_noaux                                  slow           eval=5.0 peak=6.15GB
+verina_advanced_27             baseline_gpt-5.4_noaux                                  slow           eval=5.0 peak=6.16GB
+verina_advanced_3              baseline_gpt-5.4_noaux                                  slow           eval=5.0 peak=6.12GB
+verina_advanced_31             baseline_gpt-5.4_noaux                                  slow           eval=5.0 peak=6.13GB
+verina_advanced_34             baseline_gpt-5.4_noaux                                  n/a (unexpected token 'in'; expected term) eval=None peak=3.6GB
+verina_advanced_4              baseline_gpt-5.4_noaux                                  slow           eval=5.0 peak=6.19GB
+verina_advanced_24             baseline_gpt-5.4                                        slow           eval=5.0 peak=6.11GB
+verina_advanced_31             baseline_gpt-5.4                                        slow           eval=5.0 peak=6.14GB
+verina_advanced_32             baseline_gpt-5.4                                        n/a (unexpected token 'in'; expected term) eval=None peak=3.6GB
+verina_advanced_33             baseline_gpt-5.4                                        n/a (unexpected token 'in'; expected term) eval=None peak=3.6GB
+verina_advanced_34             baseline_gpt-5.4                                        n/a (unexpected token 'in'; expected term) eval=None peak=3.61GB
+verina_advanced_43             baseline_gpt-5.4                                        slow           eval=5.0 peak=4.53GB
+verina_advanced_24             baseline_gpt-5.4-mini                                   slow           eval=5.0 peak=6.11GB
+verina_advanced_31             baseline_gpt-5.4-mini                                   slow           eval=5.0 peak=6.03GB
+verina_advanced_32             baseline_gpt-5.4-mini                                   slow           eval=5.0 peak=6.21GB
+verina_advanced_34             baseline_gpt-5.4-mini                                   n/a (C:\Users\PRAKRI~1\DOWNLO~1\Work\Research\SYMBOL~4\BENCHM~1\results\lspec\SPEED_~) eval=None peak=3.6GB
+verina_advanced_43             baseline_gpt-5.4-mini                                   slow           eval=5.0 peak=4.52GB
+DONE
