@@ -238,6 +238,11 @@ class OpenAIChatProvider(LLMProvider):
         "gpt-4o-mini": (0.15 / 1e6, 0.60 / 1e6),
         "gpt-4o-2024-08-06": (2.50 / 1e6, 10.00 / 1e6),
         "gpt-4o-2024-11-20": (2.50 / 1e6, 10.00 / 1e6),
+        # GPT-4 stand-ins for the Refine4LLM comparison (the prof key has no gpt-4 / gpt-4-turbo, checked 2026-12-24)
+        "gpt-4.1": (2.00 / 1e6, 8.00 / 1e6),
+        "gpt-4.1-2025-04-14": (2.00 / 1e6, 8.00 / 1e6),
+        "gpt-4": (30.00 / 1e6, 60.00 / 1e6),
+        "gpt-4-turbo": (10.00 / 1e6, 30.00 / 1e6),
         "o3-mini": (1.10 / 1e6, 4.40 / 1e6),
         "o4-mini": (1.10 / 1e6, 4.40 / 1e6),
         "o1-mini": (1.10 / 1e6, 4.40 / 1e6),
