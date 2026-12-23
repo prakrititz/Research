@@ -1,0 +1,53 @@
+start Mon Dec 21 21:24:41 IST 2026 prover 9b5b023
+group mrp1_1221: run_verina_openai-gpt-5.4-mini_ex2cross_fitted_v2fit1129_joint.jsonl: verina_advanced_42 verina_advanced_71 verina_advanced_75 verina_advanced_76 verina_advanced_78 verina_advanced_79 verina_advanced_8 verina_advanced_80 verina_basic_102 verina_basic_104 verina_basic_27 verina_basic_43 (Mon Dec 21 21:24:41 IST 2026)
+verina_advanced_42                 0 EXHAUSTED verified=False calls=24  104.3s goal 6 failed 4 times
+verina_advanced_71                 0 EXHAUSTED verified=False calls=26 1890.4s goal 19 failed 4 times
+verina_advanced_75                 0 EXHAUSTED verified=False calls= 4   72.4s goal 1 failed 4 times
+verina_advanced_76                 0 CERTIFIED verified=True  calls= 4   13.2s 
+verina_advanced_78                 0 EXHAUSTED verified=False calls=30  495.8s out of model calls
+verina_advanced_79                 0 EXHAUSTED verified=False calls=12  200.6s goal 1 failed 4 times
+verina_advanced_8                  0 EXHAUSTED verified=False calls= 4  115.6s goal 1 failed 4 times
+verina_advanced_80                 0 EXHAUSTED verified=False calls=24   53.9s goal 7 failed 4 times
+verina_basic_102                   0 EXHAUSTED verified=False calls=30  305.6s out of model calls
+verina_basic_104                   0 EXHAUSTED verified=False calls= 4   46.5s goal 1 failed 4 times
+verina_basic_27                    0 EXHAUSTED verified=False calls=30  152.7s out of model calls
+verina_basic_43                    0 CERTIFIED verified=True  calls= 2   14.3s 
+verina_advanced_76                 0 SOLVED    file check 32.4s
+verina_basic_43                    0 SOLVED    file check 5.2s
+fresh-process checks done
+verina replay-run:benchmarks/results/lspec/run_verina_openai-gpt-5.4-mini_ex2cross_fitted_v2fit1129_joint.jsonl joint: 2/12 tasks solved (verified certificate); 0 errors
+group mrp2_1221: run_verina_openai-gpt-5.4-mini_ex2cross_mini78_1221_joint.jsonl: verina_advanced_13 verina_advanced_24 verina_advanced_4 verina_advanced_44 verina_advanced_46 verina_advanced_49 verina_advanced_53 verina_advanced_55 verina_advanced_57 verina_advanced_72 verina_basic_2 verina_basic_24 verina_basic_34 verina_basic_38 (Mon Dec 21 22:23:52 IST 2026)
+verina_advanced_13                 0 EXHAUSTED verified=False calls=12  338.1s goal 1 failed 4 times
+verina_advanced_24                 0 EXHAUSTED verified=False calls= 4   24.5s goal 1 failed 4 times
+verina_advanced_4                  0 EXHAUSTED verified=False calls= 4    3.4s goal 1 failed 4 times
+verina_advanced_44                 0 EXHAUSTED verified=False calls= 4 4395.3s out of time
+verina_advanced_46                 0 EXHAUSTED verified=False calls= 3 4952.6s out of time
+note Tue Dec 22 01:33:40 IST 2026: group mrp2_1221 stopped early after 5 of 14 tasks (all EXHAUSTED; the prover changed only in HumanEval-specific tactics since these replies were judged this morning on c12287c, and these tasks are prover timeouts of 40-80 min each). The 9 not re-checked (advanced_49 53 55 57 72, basic_2 24 34 38) stay in still_failing.txt and get fresh calls in the paid part.
+group mrp3_1221: run_verina_openai-gpt-5.4-mini_ex2cross_v2fix1123_joint.jsonl: verina_advanced_10 verina_advanced_12 verina_advanced_30 verina_advanced_45 verina_advanced_5 verina_advanced_51 verina_advanced_52 verina_advanced_58 verina_advanced_62 verina_basic_33 (Tue Dec 22 01:33:40 IST 2026)
+verina_advanced_10                 0 EXHAUSTED verified=False calls= 6 2593.0s out of time
+verina_advanced_12                 0 EXHAUSTED verified=False calls=30 1030.8s out of model calls
+verina_advanced_30                 0 EXHAUSTED verified=False calls= 6 2927.5s out of time
+verina_advanced_45                 0 CERTIFIED verified=True  calls= 1    7.4s 
+verina_advanced_5                  0 EXHAUSTED verified=False calls= 4 2073.5s goal 1 failed 4 times
+verina_advanced_51                 0 EXHAUSTED verified=False calls=30 2023.2s out of model calls
+verina_advanced_52                 0 CERTIFIED verified=True  calls= 2  934.1s 
+verina_advanced_58                 0 EXHAUSTED verified=False calls= 4   17.7s goal 1 failed 4 times
+verina_advanced_62                 0 EXHAUSTED verified=False calls=24 2273.2s goal 6 failed 4 times
+verina_basic_33                    0 EXHAUSTED verified=False calls= 8    2.9s goal 1 failed 4 times
+verina_advanced_45                 0 SOLVED    file check 1049.2s
+verina_advanced_52                 0 SOLVED    file check 4.0s
+fresh-process checks done
+verina replay-run:benchmarks/results/lspec/run_verina_openai-gpt-5.4-mini_ex2cross_v2fix1123_joint.jsonl joint: 2/10 tasks solved (verified certificate); 0 errors
+group mrp4_1221: run_verina_openai-gpt-5.4-mini_ex2cross_v2new1130_joint.jsonl: verina_advanced_67 verina_basic_51 verina_basic_69 verina_basic_89 verina_basic_90 (Tue Dec 22 05:58:20 IST 2026)
+verina_advanced_67                 0 EXHAUSTED verified=False calls= 3 3100.6s out of time
+verina_basic_51                    0 EXHAUSTED verified=False calls= 6 3011.7s out of time
+verina_basic_69                    0 EXHAUSTED verified=False calls=30   24.4s out of model calls
+verina_basic_89                    0 EXHAUSTED verified=False calls=14 3286.2s out of time
+verina_basic_90                    0 EXHAUSTED verified=False calls= 4 2654.5s out of time
+verina replay-run:benchmarks/results/lspec/run_verina_openai-gpt-5.4-mini_ex2cross_v2new1130_joint.jsonl joint: 0/5 tasks solved (verified certificate); 0 errors
+group mrp5_1221: run_verina_openai-gpt-5.4-mini_ex2cross_v2retry2_joint.jsonl: verina_advanced_11 (Tue Dec 22 09:19:47 IST 2026)
+verina_advanced_11                 0 EXHAUSTED verified=False calls=30  120.0s out of model calls
+verina replay-run:benchmarks/results/lspec/run_verina_openai-gpt-5.4-mini_ex2cross_v2retry2_joint.jsonl joint: 0/1 tasks solved (verified certificate); 0 errors
+replay verified 4/42: ['verina_advanced_45', 'verina_advanced_52', 'verina_advanced_76', 'verina_basic_43']
+mini alone, Verina, no task-specific lemmas: 139/177; still failing: 38
+DONE Tue Dec 22 09:37:32 IST 2026
