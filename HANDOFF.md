@@ -18,7 +18,7 @@ Classical.choice, Quot.sound), the dataset's own statement, and all tests true.
 | Plain call, GPT-5.4 mini (tests only) | 122 | 147 (too high: prompt showed reference helpers on 39 tasks) |
 | Plain call, GPT-5.4 (tests only) | 149 | 158 helpers hidden (fair) / 163 shown |
 | Refine4LLM (paper: GPT-4, Coq, own specs) | 150 | – |
-| L_spec, GPT-5.4 mini alone | 151 (of the 159 it ran on) | 139 without task-specific lemmas, 141 with |
+| L_spec, GPT-5.4 mini alone | 151 (of the 159 it ran on) | 147 without task-specific lemmas, 149 with (13 failures not yet re-run) |
 | L_spec, ladder (mini → GPT-5.4 on failures; Verina also gpt-oss-120b) | **162** = the ceiling | **173** |
 | Strict gold (our hand-written derivations, no model) | 162 | 177 |
 
@@ -30,9 +30,10 @@ Classical.choice, Quot.sound), the dataset's own statement, and all tests true.
 
 ## 3. Running now and next (owner's order)
 
-1. **Running:** GPT-5.4 mini on its 38 Verina failures on prover `e572327`
-   (`benchmarks/results/lspec/mini38_1223.sh`, prof key, cap USD 1.50, log `log_mini38_1223.txt`). Mini alone = 139 +
-   new solves. Commit the run jsonl, log and `verified/...mini38_1223...` when done.
+1. **Done 2026-12-23 (commit c372326):** GPT-5.4 mini on its 38 Verina failures on prover `e572327`
+   (`mini38_1223.sh`, prof key). The USD 1.50 cap was reached after 25 tasks: 8 solved (advanced_4, 13, 49, 53, 55, 57,
+   72, 75), so mini alone = 147 (149 with fitted lemmas). 13 tasks were never reached: advanced_80, basic_2, 24, 27, 33,
+   34, 38, 51, 69, 89, 90, 102, 104 (about USD 0.80 more). Mini's advanced_4 program is brute force (copies the 2^n spec).
 2. **Efficient specs** (Prof. Hou, 2026-12-09): some verified programs are brute force (e.g. listing every subsequence,
    2^n). Write specs toward the efficient method, prove them equivalent to the dataset's spec (induction), keep the
    dataset's spec as the judge; add a speed test on large inputs.
