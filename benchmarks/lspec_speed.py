@@ -137,7 +137,8 @@ def programs(dataset: str, runs, only):
     files = runs or [os.path.basename(f) for f in glob.glob(os.path.join(LSPEC, f"run_{dataset}_*.jsonl"))
                      if "_gold" not in os.path.basename(f)]
     seen = set()
-    for f in sorted(files):
+    # newest run first (with --first-fast, a task's newest verified program is tried first)
+    for f in sorted(files, key=lambda f: -os.path.getmtime(f if os.path.isabs(f) else os.path.join(LSPEC, f))):
         path = f if os.path.isabs(f) else os.path.join(LSPEC, f)
         name = os.path.basename(path)[4:-6]
         for line in open(path, encoding="utf8"):
@@ -161,21 +162,48 @@ def main():
     ap.add_argument("--runs", nargs="*", help="run_*.jsonl files (default: every model run of the dataset)")
     ap.add_argument("--only", nargs="*")
     ap.add_argument("--files", nargs="*", help="verified .lean files to test directly (task id from the file name)")
+    ap.add_argument("--baseline", nargs="*", help="plain-call results (benchmarks/results/<dataset>/baseline_*.jsonl): "
+                    "test their programs that passed every test (with --only: of those tasks)")
     ap.add_argument("--size", type=int, default=60)
     ap.add_argument("--limit", type=float, default=5.0, help="seconds the evaluation may take")
     ap.add_argument("--max-gb", type=float, default=9.0, help="memory the Lean process may hold (Mathlib loaded: ~4 GB)")
     ap.add_argument("--total", type=float, default=1200.0, help="seconds for the whole file (compile and evaluation)")
+    ap.add_argument("--first-fast", action="store_true",
+                    help="per task, stop at its first fast program (newest run first): is there a verified fast program?")
     ap.add_argument("--tag", default="")
     args = ap.parse_args()
     from FormalLLM.lean.dataset import get
     ds = get(args.dataset)
-    todo = ([(os.path.basename(f)[:-5], "file", f) for f in args.files] if args.files
-            else list(programs(args.dataset, args.runs, args.only)))
-    out_path = os.path.join(LSPEC, f"speed_{args.dataset}{'_' + args.tag if args.tag else ''}.jsonl")
     scratch = os.path.join(LSPEC, "speed_files")
     os.makedirs(scratch, exist_ok=True)
+    if args.baseline:                          # a plain call's program, in the task's file as the baseline compiled it
+        todo = []
+        for f in args.baseline:
+            for line in open(f, encoding="utf8"):
+                r = json.loads(line)
+                if (args.only and r["task"] not in args.only) or str(r.get("passed")) != str(r.get("tests")):
+                    continue
+                task = ds.load(r["task"])
+                path = os.path.join(scratch, f"{r['task']}__{os.path.basename(f)[:-6]}_src.lean")
+                open(path, "w", encoding="utf8", newline="\n").write("import Mathlib\n" + task.define(r["code"], r.get("aux", "")))
+                todo.append((r["task"], os.path.basename(f)[:-6], path))
+    elif args.files:
+        todo = [(os.path.basename(f)[:-5], "file", f) for f in args.files]
+    else:
+        todo = list(programs(args.dataset, args.runs, args.only))
+    out_path = os.path.join(LSPEC, f"speed_{args.dataset}{'_' + args.tag if args.tag else ''}.jsonl")
+    done = set()
+    if os.path.exists(out_path):                 # resume: skip programs already measured
+        for line in open(out_path, encoding="utf8"):
+            r = json.loads(line)
+            done.add((r["id"], r["file"]))
+            if args.first_fast and r.get("verdict") == "fast":
+                done.add((r["id"], "*"))
     with open(out_path, "a", encoding="utf8") as out:
         for task_id, run, cert in todo:
+            rel = os.path.relpath(cert, ROOT).replace("\\", "/")
+            if (task_id, rel) in done or (task_id, "*") in done:
+                continue
             task = ds.load(task_id)
             text = speed_file(task, open(cert, encoding="utf8").read(), args.size, args.limit)
             row = {"id": task_id, "run": run, "file": os.path.relpath(cert, ROOT).replace("\\", "/"), "size": args.size,
@@ -188,6 +216,8 @@ def main():
                 row.update(run_one(path, args.limit, args.max_gb, args.total))
             out.write(json.dumps(row, ensure_ascii=False) + "\n")
             out.flush()
+            if args.first_fast and row["verdict"] == "fast":
+                done.add((task_id, "*"))
             print(f"{task_id:30s} {run[:55]:55s} {row['verdict']:14s} eval={row.get('eval_seconds')} "
                   f"peak={row.get('peak_gb')}GB", flush=True)
 
