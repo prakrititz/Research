@@ -149,33 +149,35 @@ python benchmarks/remote_check.py                                               
 Switches for the ablation: `--workflow joint|split`, `--no-repair`, `--examples k`, `--samples n`, `--max-binds k`,
 `--lemmas` (helper lemmas, gold check only). Full guide: [`Reading Material/29`](Reading%20Material/29_LSpec_Workflow.md).
 
-## Results (L_spec on Lean, one model per task: `--workflow joint`)
+## Results (L_spec on Lean, state on 2026-12-24)
 A task counts only if its Lean file (program + proof against the dataset's own specification) compiles in a fresh
-process with standard axioms only. The model never writes a proof.
+process with standard axioms only (propext, Classical.choice, Quot.sound) and passes the dataset's tests. The model
+never writes a proof.
 
-| benchmark | L_spec joint, verified | which model's steps | reference derivations (strict gold, no model) | one-shot baseline (GPT-5.4 mini, tests only, no proof) | Refine4LLM |
-|---|---|---|---|---|---|
-| **HumanEval** | **151/164** (151 of the 159 tasks with a Lean spec) | GPT-5.4 mini 150, gpt-oss-120b 1 | 150/159 | 122/163 | 150/164 |
-| **Verina** | **156/177** | gpt-oss-120b 82, GPT-5.4 mini 72, GPT-5.4 2 | 173/177 (171 without two task-specific engine tactics) | 147/177 (the same 177 tasks; 119/146 on the first task set) | — |
+| | HumanEval (164) | Verina (177) |
+|---|---|---|
+| Plain call, GPT-5.4 mini (tests only, no proof) | 122 | 147 (too high: the prompt showed reference helpers on 39 tasks) |
+| Plain call, GPT-5.4 (tests only, no proof) | 149 | 158 (helpers hidden, fair) |
+| Refine4LLM (paper: instruction-tuned GPT-4, Coq, own specs) | 150 | – |
+| L_spec joint, GPT-5.4 mini alone | 151 (of the 159 tasks with a Lean spec) | 151 without task-specific lemmas, 153 with |
+| L_spec joint, ladder (mini first, GPT-5.4 only on its failures; Verina also gpt-oss-120b) | **162** | **173** |
+| Strict gold (our hand-written derivations, no model) | 162 | 177 |
 
-- **No task-specific lemmas in these counts.** `--fitted` (`FormalLLM/lean/fitted.py`) adds lemmas written for single
-  tasks; none of the solves above needs it. HumanEval he_020 and he_087 first verified only with fitted tactics. They
-  now verify with two general prover tactics: an argmin/argmax `foldl` with any key, and the order of a result built
-  from `List.range`.
-- **HumanEval, the 8 unsolved tasks** (he_001, 025, 059, 071, 099, 111, 114, 129): the reference derivations fail on all
-  of them too, so they are limits of the prover, not of the model.
-- **Same tasks.** On HumanEval's 159 tasks, L_spec verifies 151 and the one-shot baseline passes the tests on 121. On
-  Verina's 177, 156 against 147. The baseline first ran on 146 Verina tasks, chosen by an earlier check of the
-  reference solutions against the test harness; the other 34 L_spec tasks were run on 2026-12-08 (29 pass, $0.11).
-- **Replays.** Some solves (he_009, he_020, he_087, he_090, Verina basic_54) come from re-checking a model's own saved replies on the
-  improved prover (`--model replay-run:<results.jsonl>`), with no new model calls.
-- **Models and spend.** GPT-5.4 mini and GPT-5.4 are paid, and every paid run had a hard `--max-usd` cap. gpt-oss-120b
-  is self-hosted and free. A Claude Opus pilot through the Claude Code CLI reached 1 of its 4 tasks before its cap and solved none.
-- **Not yet run:** the split workflow (two models), and the direct-Lean configurations (the model writes the Lean proof).
-- **Details:** per-task notes in [`docs/history/HANDOFF_VERINA_2026-11-13_to_12-21.md`](docs/history/HANDOFF_VERINA_2026-11-13_to_12-21.md) §14–16 and
-  [`benchmarks/results/lspec/failures_gpt-5.4-mini_joint.md`](benchmarks/results/lspec/failures_gpt-5.4-mini_joint.md).
-  Raw results are in `benchmarks/results/lspec/run_*.jsonl`, and the baseline is in
-  `benchmarks/results/{humaneval,verina}/baseline_gpt-5.4-mini.jsonl`.
+- **HumanEval out of reach:** he_032 (floating point) and he_039 (its specification cannot be satisfied).
+- **Verina left:** advanced_58, advanced_62, advanced_67, basic_27.
+- **Ladder:** a task solved by a cheaper model counts as solved; only its failures go to the stronger model.
+- **Task-specific lemmas** (`--fitted`, `FormalLLM/lean/fitted.py`) are reported separately where they matter.
+- **Efficiency:** 11 verified Verina programs (longest increasing subsequence x7, longest common subsequence x3,
+  maximum subset product x1) were brute force (2^n), copying the benchmark's own exponential specification. The Refine
+  library now has polynomial algorithms for the three problems, each proved by induction to satisfy the specification;
+  brute-force steps are refused. Re-run on 2026-12-24: all 11 verified again, now with the efficient algorithms. See
+  `HANDOFF.md`.
+- **Comparison with Refine4LLM:** our numbers use GPT-5.4, a much stronger model than the paper's GPT-4. A run with a
+  GPT-4-class model on the same framework is prepared (`benchmarks/results/lspec/gpt4_run_PREP.sh`).
+- **Models and spend.** Every paid run had a hard `--max-usd` cap. gpt-oss-120b is self-hosted and free.
+- **Details:** [`HANDOFF.md`](HANDOFF.md) §2–3. Raw results are in `benchmarks/results/lspec/run_*.jsonl`; the plain-call
+  baselines in [`benchmarks/results/baseline_gpt-5.4.md`](benchmarks/results/baseline_gpt-5.4.md) and
+  [`baseline_gpt-5.4-mini.md`](benchmarks/results/baseline_gpt-5.4-mini.md).
 
 ## Benchmarking
 The `benchmarks/` directory contains an extensive test suite used to evaluate how well different local LLMs (like Llama 3.1, Qwen 3.5) navigate the formal refinement process.
