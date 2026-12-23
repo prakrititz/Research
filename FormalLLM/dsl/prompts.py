@@ -7,6 +7,7 @@
 The protocol is the paper's: the model never writes proofs or lemmas; the prover proves every obligation, and a step it
 cannot prove is refused with the reason (``feedback.py``). Nothing here depends on the task beyond its own text."""
 import json
+import re
 from typing import List, Optional
 
 from FormalLLM.dsl import cheatsheet, defs, steps
@@ -50,6 +51,23 @@ def specification(prelude: str) -> str:
                                and item.source.split()[0] in ("open", "set_option", "namespace", "end", "section")))
 
 
+#: a specification that ranges over every subsequence: Verina's `acc ++ acc.map (fun sub => x :: sub)`, a local
+#: `rest ++ rest.map (fun r => x :: r)`, or `sublists`. Computed as written it takes 2^n steps (11 Verina tasks, 2026-12-24)
+ENUMERATES = re.compile(r"\+\+ \(?(?:List\.map \(fun (\w+) => \w+ :: \1\)|\(?\w+\.map \(fun (\w+) => \w+ :: \2\))"
+                        r"|\bsublists\b")
+#: shown with such a specification, and in the refusal of a program that enumerates (``lspec_agent.EXPONENTIAL``)
+EFFICIENT_FACT = ("Computed as written, a property over every subsequence takes 2^n steps, and a program that lists every "
+                  "subsequence is refused. The library has the efficient algorithms, each proved correct: "
+                  "`lis_length(l)`, the length of the longest strictly increasing subsequence of a `list[int]` (n² steps); "
+                  "`lcs(a, b)`, a longest common subsequence of two lists, itself a list (`len(lcs(a, b))` is its length; "
+                  "n·m steps); `max_product(l)`, the largest product of a nonempty subsequence of a nonempty `list[int]` "
+                  "(n steps).")
+
+
+def efficient_hint(prelude: str) -> List[str]:
+    return ["", "Efficiency: " + EFFICIENT_FACT] if ENUMERATES.search(prelude or "") else []
+
+
 def _examples(shown: List[str]) -> List[str]:
     if not shown:
         return []
@@ -59,8 +77,8 @@ def _examples(shown: List[str]) -> List[str]:
 
 def _context(task, goal_text: str, failures: List[str]) -> List[str]:
     parts = [f"Task: {task.name}", task.description[:1500].strip(), "",
-             "Specification (L_spec):", specification(task.prelude)[-3000:], "",
-             "Goal:", goal_text]
+             "Specification (L_spec):", specification(task.prelude)[-3000:]] + efficient_hint(task.prelude) + [
+             "", "Goal:", goal_text]
     if failures:
         parts += ["", "Earlier attempts on this goal were refused:"] + failures[-3:]
     return parts

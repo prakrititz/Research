@@ -5,4 +5,4 @@
 .pytest_cache/
 __pycache__/
 *.pyc
-.relay/
+.relay/benchmarks/results/lspec/speed_files/

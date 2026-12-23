@@ -138,6 +138,9 @@ def main():
                          "some; without it gold measures what the prover closes alone, the strict setting)")
     ap.add_argument("--fitted", action="store_true",
                     help="start each task with its task-specific lemmas (FormalLLM/lean/fitted.py); reported separately")
+    ap.add_argument("--allow-exponential", action="store_true",
+                    help="accept a program that lists every subsequence (2^n); refused by default since 2026-12-24 "
+                         "(lspec_agent.EXPONENTIAL); for reproducing earlier runs")
     ap.add_argument("--examples", type=int, default=0, help="worked examples from other tasks in each prompt")
     ap.add_argument("--samples", type=int, default=1, help="replies per attempt; the first the prover accepts is kept")
     ap.add_argument("--pool", default="cross", choices=["cross", "others"],
@@ -192,7 +195,8 @@ def main():
                 agent = LSpecAgent(GoldModel(trees[task_id]) if gold else provider, args.workflow, args.budget,
                                    args.attempts, args.retractions, args.max_binds, not args.no_repair,
                                    examples=args.examples, pool=args.pool, samples=args.samples, lemmas=args.lemmas, fitted=args.fitted,
-                                   selector=selector, task_timeout=None if gold else (args.task_timeout or None))
+                                   selector=selector, task_timeout=None if gold else (args.task_timeout or None),
+                                   refuse_exponential=not args.allow_exponential)
                 started = time.time()
                 for model in (provider, selector):          # a replayed run: this task's saved replies
                     if hasattr(model, "start"):

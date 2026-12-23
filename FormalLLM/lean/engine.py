@@ -122,6 +122,92 @@ def _balanced(text: str, start: int) -> int:
             return k + 1
     return len(text)
 
+#: the library's efficient algorithms (lemmas.py, 2026-12-24) and their specifications: (number of list arguments, the
+#: specification instantiated). A program calling one is proved through it: the postcondition's "every subsequence"
+#: becomes ``List.Sublist`` (``mem_allsub_iff`` and its forms), and the specification gives the witness and the bound
+EFFICIENT_SPECS = {
+    "Refine.lisLength": (1, "Refine.lisLength_spec {0}"),
+    "Refine.lcs": (2, "Refine.lcs_spec {0} {1}"),
+    "Refine.maxProduct": (1, "Refine.maxProduct_spec {0} (by first | assumption | (simp_all; done) | (intro _h; simp_all))"),
+}
+EFFICIENT_SIMP = ("List.contains_iff_mem, List.elem_iff, List.all_eq_true, List.any_eq_true, List.mem_map, List.mem_filter, "
+                  "Refine.mem_allsub_iff, Refine.mem_allsub_arr_iff, Refine.exists_mem_allsub_iff, "
+                  "Refine.exists_mem_allsub_arr_iff, List.mem_sublists, decide_eq_true_eq, Refine.string_toList_mk, "
+                  "Refine.string_length_mk, ne_eq, Refine.foldl_mul_eq, one_mul")
+#: a specification's own enumeration of subsequences and its own "strictly increasing" (Verina advanced_24 writes both as
+#: local recursive functions): their meaning, proved by induction in place, so the same tactic applies
+LOCAL_SUBSEQ = re.compile(r"let rec (\w+) \(([\w']+) : List (\w+)\) : List \(List \3\) :=\s*match \2 with\s*\| \[\] => \[\[\]\]\s*"
+                          r"\| ([\w']+) :: ([\w']+) =>\s*let ([\w']+) := \1 \5\s*\6 \+\+ \6\.map \(fun ([\w']+) => \4 :: \7\)")
+LOCAL_INCREASING = re.compile(r"let rec (\w+) \(([\w']+) : List (\w+)\) : Bool :=\s*match \2 with\s*\| \[\] \| \[_\] => true\s*"
+                              r"\| ([\w']+) :: ([\w']+) :: ([\w']+) => \4 < \5 && \1 \(\5 :: \6\)")
+
+
+def lean_args(text: str, start: int, count: int) -> Optional[List[str]]:
+    """The ``count`` arguments of the application whose function ends at ``text[start]``: a parenthesised group or a
+    token (``a.toList``); ``None`` if there are fewer."""
+    out, k = [], start
+    while len(out) < count:
+        while k < len(text) and text[k] == " ":
+            k += 1
+        if k >= len(text) or text[k] in ")],⟩":
+            return None
+        if text[k] == "(":
+            end = _balanced(text, k)
+            out.append(text[k:end])
+            k = end
+        else:
+            m = re.match(r"[^\s()\[\],⟨⟩]+", text[k:])
+            if not m:
+                return None
+            out.append(m.group(0))
+            k += m.end()
+    return out
+
+
+def efficient_tactics(statement: str, post: str, pre: str, prelude: str) -> List[str]:
+    """Close "the result is the best over every subsequence" for a program that calls the library's algorithm."""
+    tactics = []
+    for name, (count, spec) in EFFICIENT_SPECS.items():
+        for m in re.finditer(re.escape(name) + r"(?![\w'])", statement):
+            args = lean_args(statement, m.end(), count)
+            if not args:
+                continue
+            local = []
+            simp = EFFICIENT_SIMP
+            sub = LOCAL_SUBSEQ.search(prelude or "")
+            if sub:
+                f, x, r = f"{post}.{sub.group(1)}", sub.group(4), sub.group(7)
+                local.append(
+                    f"have _hsub : ∀ (xs l : List {sub.group(3)}), l ∈ {f} xs ↔ l.Sublist xs := by\n"
+                    f"    intro xs\n    induction xs with\n    | nil => intro l; simp [{f}]\n    | cons x xs ih =>\n"
+                    f"      intro l\n      simp only [{f}, List.mem_append, List.mem_map, ih, List.sublist_cons_iff]\n"
+                    f"      constructor\n      · rintro (h | ⟨r, hr, rfl⟩)\n        · exact Or.inl h\n"
+                    f"        · exact Or.inr ⟨r, rfl, hr⟩\n      · rintro (h | ⟨r, rfl, hr⟩)\n        · exact Or.inl h\n"
+                    f"        · exact Or.inr ⟨r, hr, rfl⟩\n  ")
+                simp += ", _hsub"
+            inc = LOCAL_INCREASING.search(prelude or "")
+            if inc:
+                g = f"{post}.{inc.group(1)}"
+                local.append(
+                    f"have _hinc : ∀ l : List {inc.group(3)}, {g} l = true ↔ l.Pairwise (· < ·) := by\n"
+                    f"    intro l\n    induction l with\n    | nil => simp [{g}]\n    | cons x t ih =>\n      cases t with\n"
+                    f"      | nil => simp [{g}]\n      | cons y r =>\n"
+                    f"        rw [{g}, Bool.and_eq_true, ih, decide_eq_true_eq]\n        constructor\n"
+                    f"        · rintro ⟨hxy, hp⟩\n          refine List.Pairwise.cons ?_ hp\n          intro z hz\n"
+                    f"          rcases List.mem_cons.mp hz with rfl | hz\n          · exact hxy\n"
+                    f"          · exact lt_trans hxy ((List.pairwise_cons.mp hp).1 z hz)\n        · intro hp\n"
+                    f"          exact ⟨(List.pairwise_cons.mp hp).1 y (by simp), (List.pairwise_cons.mp hp).2⟩\n  ")
+                simp += ", _hinc"
+            tactics.append(f"(try unfold {pre} at *)\n  " + "".join(local) +
+                           f"have _hs := {spec.format(*args)}\n  (try unfold {post})\n  (try dsimp only)\n"
+                           f"  simp only [{simp}] at *\n"
+                           "  first | grind | aesop | (simp_all; done) | omega | "
+                           "(obtain ⟨⟨_w, _h1, _h2, _h3⟩, _h4⟩ := _hs; exact ⟨⟨_w, ⟨_h1, _h2⟩, by omega⟩, "
+                           "fun _l ⟨_l1, _l2⟩ => by have := _h4 _l _l1 _l2; omega⟩)")
+            break
+    return tactics
+
+
 
 def _atom_after(text: str, k: int) -> Tuple[str, int]:
     """The term starting at ``text[k]`` (after spaces): a parenthesised group, or a name with ``.field``/``[i]!`` parts."""
@@ -1337,6 +1423,8 @@ class Derivation:
         # a loop step over a prefix, or a value named as a list's minimum/maximum (``PREFIX_STEP``, issue #2): quick
         # (seconds), so it goes first. Gated on a prefix step or a hypothesis naming the minimum/maximum: a closed form
         # with ``max?`` only in the goal (advanced_30's brute force) is not this shape, and it cost ~25 s per failure
+        # a program that calls one of the library's efficient algorithms (``EFFICIENT_SPECS``): first, quick
+        tactics += efficient_tactics(obligation.statement, post, pre, self.task.prelude)
         both = obligation.binders + " " + obligation.statement
         if (re.search(r"\.take \(\w+ \+ 1\)", both) or ".min?.get!" in obligation.binders
                 or ".max?.get!" in obligation.binders):

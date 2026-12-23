@@ -615,3 +615,26 @@ def test_wide_falsifier_reaches_trial_division():
     wide = smallscope.falsifier(b, "m / d < 3", wide=True)
     assert wide and "12]" in wide and "12]" not in smallscope.falsifier(b, "m / d < 3")
     assert smallscope.falsifier("(s : String)", "s.length < 9", wide=True) is None
+
+
+def test_efficient_algorithms_names_hint_and_refusal():
+    """2026-12-24: the library's polynomial algorithms read and print as L_spec; a specification over every subsequence
+    shows the hint; a program that lists every subsequence is refused, an invariant that mentions it is not"""
+    from FormalLLM.dsl import prompts
+    from FormalLLM.lean import engine, lspec_agent
+    for lean, spec in [("Refine.lisLength nums", "lis_length(nums)"), ("Refine.maxProduct nums", "max_product(nums)"),
+                       ("((Refine.lcs a.toList b.toList).length : Int)", "(len(lcs(list(a), list(b))) as int)")]:
+        assert lspec_syntax.show(lean_syntax.parse(lean)) == spec
+        assert lean_syntax.show(lspec_syntax.parse(spec, ["a", "b", "nums"])) == lean
+    verina = ("def f_postcond (nums : List Int) (result: Nat) : Prop :=\n  let allSubseq := (nums.foldl fun acc x => "
+              "acc ++ acc.map (fun sub => x :: sub)) [[]] |>.map List.reverse\n  True")
+    assert prompts.efficient_hint(verina) and prompts.efficient_hint("def g := l.sublists")
+    assert not prompts.efficient_hint("def g (l : List Int) : Prop := l.length > 0")
+    assert lspec_agent.EXPONENTIAL.search("(nums.foldl (fun acc x => acc ++ List.map (fun sub => x :: sub) acc) [[]])")
+    assert lspec_agent.EXPONENTIAL.search("(nums.foldl (fun acc x => acc ++ acc.map (fun sub => x :: sub)) [[]])")
+    assert lspec_agent.EXPONENTIAL.search("nums.sublists.filter (· ≠ [])")
+    assert not lspec_agent.EXPONENTIAL.search("Refine.lisLength nums")
+    assert not lspec_agent.EXPONENTIAL.search("acc ++ [x :: sub]")
+    assert engine.lean_args("p a (Refine.lcs a.toList (b.toList)) h", len("p a (Refine.lcs"), 2) == ["a.toList", "(b.toList)"]
+    tac = engine.efficient_tactics("f_postcond nums (Refine.lisLength nums) h_precond", "f_postcond", "f_precond", verina)
+    assert len(tac) == 1 and "Refine.lisLength_spec nums" in tac[0]

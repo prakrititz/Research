@@ -4817,15 +4817,8 @@
   },
   "verina_advanced_2": {
    "law": "term",
-   "expr": "(let allSubseq (arr : Array Int) := (arr.foldl fun acc x => acc ++ acc.map (fun sub => x :: sub)) [[]] |>.map List.reverse; let subseqA := allSubseq a; let subseqB := allSubseq b; let commonSubseqLens := subseqA.filter (fun l => subseqB.contains l) |>.map (·.length); commonSubseqLens.foldl max (commonSubseqLens.headD 0))",
-   "children": [],
-   "lemmas": [
-    {
-     "name": "LongestCommonSubsequence_ok",
-     "statement": "∀ (a b : Array Int) (h : LongestCommonSubsequence_precond a b), LongestCommonSubsequence_postcond a b (let allSubseq (arr : Array Int) := (arr.foldl fun acc x => acc ++ acc.map (fun sub => x :: sub)) [[]] |>.map List.reverse; let subseqA := allSubseq a; let subseqB := allSubseq b; let commonSubseqLens := subseqA.filter (fun l => subseqB.contains l) |>.map (·.length); commonSubseqLens.foldl max (commonSubseqLens.headD 0)) h",
-     "proof": "by intro a b h\n  unfold LongestCommonSubsequence_postcond\n  exact Refine.maxlist_int _ (List.ne_nil_of_mem (a := 0) (List.mem_map.mpr ⟨[], List.mem_filter.mpr ⟨(List.mem_map.mpr ⟨[], Refine.allsub_nil_mem_arr a, rfl⟩), List.contains_iff_mem.mpr (List.mem_map.mpr ⟨[], Refine.allsub_nil_mem_arr b, rfl⟩)⟩, rfl⟩))"
-    }
-   ]
+   "expr": "((Refine.lcs a.toList b.toList).length : Int)",
+   "children": []
   },
   "verina_advanced_20": {
    "law": "term",
@@ -4880,32 +4873,13 @@
   },
   "verina_advanced_24": {
    "law": "term",
-   "expr": "(let allIncreasing := lengthOfLIS_postcond.subsequences nums |>.filter (fun l => lengthOfLIS_postcond.isStrictlyIncreasing l); (((allIncreasing.map List.length).foldl max 0 : Nat) : Int))",
-   "children": [],
-   "lemmas": [
-    {
-     "name": "sub_nil24",
-     "statement": "∀ (xs : List Int), [] ∈ lengthOfLIS_postcond.subsequences xs",
-     "proof": "by intro xs\n  induction xs with\n  | nil => simp [lengthOfLIS_postcond.subsequences]\n  | cons a t ih => simp only [lengthOfLIS_postcond.subsequences]; exact List.mem_append.mpr (Or.inl ih)"
-    },
-    {
-     "name": "lis24",
-     "statement": "∀ (nums : List Int) (h : lengthOfLIS_precond nums), lengthOfLIS_postcond nums (let allIncreasing := lengthOfLIS_postcond.subsequences nums |>.filter (fun l => lengthOfLIS_postcond.isStrictlyIncreasing l); (((allIncreasing.map List.length).foldl max 0 : Nat) : Int)) h",
-     "proof": "by intro nums h\n  unfold lengthOfLIS_postcond\n  intro allIncreasing\n  have hnil : [] ∈ allIncreasing := List.mem_filter.mpr ⟨sub_nil24 nums, by simp [lengthOfLIS_postcond.isStrictlyIncreasing]⟩\n  have hs := Refine.maxlen_spec allIncreasing hnil\n  exact ⟨by simpa using hs.1, by simpa using hs.2⟩"
-    }
-   ]
+   "expr": "((Refine.lisLength nums : Nat) : Int)",
+   "children": []
   },
   "verina_advanced_25": {
    "law": "term",
-   "expr": "(let allSubseq := (nums.foldl fun acc x => acc ++ acc.map (fun sub => x :: sub)) [[]] |>.map List.reverse; let increasingSubseqLens := allSubseq.filter (fun l => List.Pairwise (· < ·) l) |>.map (·.length); increasingSubseqLens.foldl max 0)",
-   "children": [],
-   "lemmas": [
-    {
-     "name": "lengthOfLIS_ok",
-     "statement": "∀ (nums : List Int) (h : lengthOfLIS_precond nums), lengthOfLIS_postcond nums (let allSubseq := (nums.foldl fun acc x => acc ++ acc.map (fun sub => x :: sub)) [[]] |>.map List.reverse; let increasingSubseqLens := allSubseq.filter (fun l => List.Pairwise (· < ·) l) |>.map (·.length); increasingSubseqLens.foldl max 0) h",
-     "proof": "by intro nums h\n  unfold lengthOfLIS_postcond\n  exact Refine.maxlist_nat _ (List.ne_nil_of_mem (a := 0) (List.mem_map.mpr ⟨[], List.mem_filter.mpr ⟨Refine.allsub_rev_nil_mem nums, by simp⟩, rfl⟩))"
-    }
-   ]
+   "expr": "Refine.lisLength nums",
+   "children": []
   },
   "verina_advanced_26": {
    "law": "term",
@@ -4921,20 +4895,8 @@
   },
   "verina_advanced_27": {
    "law": "term",
-   "expr": "(let allSubseq (arr : List Char) := (arr.foldl fun acc x => acc ++ acc.map (fun sub => x :: sub)) [[]] |>.map List.reverse; let subseqA := allSubseq s1.toList; let subseqB := allSubseq s2.toList; let commonSubseq := subseqA.filter (fun l => subseqB.contains l); String.mk (commonSubseq.foldl (fun best l => if best.length < l.length then l else best) []))",
-   "children": [],
-   "lemmas": [
-    {
-     "name": "lcs_str_spec",
-     "statement": "∀ (L : List (List Char)), [] ∈ L → L.contains (String.mk (L.foldl (fun best l => if best.length < l.length then l else best) [])).toList = true ∧ L.all (fun l => decide (l.length ≤ (String.mk (L.foldl (fun best l => if best.length < l.length then l else best) [])).length)) = true",
-     "proof": "by intro L hn\n  have hs := Refine.longest_spec L hn\n  rw [Refine.string_toList_mk, Refine.string_length_mk]\n  exact hs"
-    },
-    {
-     "name": "lcs_str_ok",
-     "statement": "∀ (s1 s2 : String) (h : longestCommonSubsequence_precond s1 s2), longestCommonSubsequence_postcond s1 s2 (let allSubseq (arr : List Char) := (arr.foldl fun acc x => acc ++ acc.map (fun sub => x :: sub)) [[]] |>.map List.reverse; let subseqA := allSubseq s1.toList; let subseqB := allSubseq s2.toList; let commonSubseq := subseqA.filter (fun l => subseqB.contains l); String.mk (commonSubseq.foldl (fun best l => if best.length < l.length then l else best) [])) h",
-     "proof": "by intro s1 s2 h\n  unfold longestCommonSubsequence_postcond\n  intro allSubseq subseqA subseqB commonSubseq\n  have hnil : [] ∈ commonSubseq := List.mem_filter.mpr ⟨List.mem_map.mpr ⟨[], Refine.allsub_nil_mem s1.toList [[]] (by simp), rfl⟩, List.contains_iff_mem.mpr (List.mem_map.mpr ⟨[], Refine.allsub_nil_mem s2.toList [[]] (by simp), rfl⟩)⟩\n  exact lcs_str_spec commonSubseq hnil"
-    }
-   ]
+   "expr": "String.mk (Refine.lcs s1.toList s2.toList)",
+   "children": []
   },
   "verina_advanced_28": {
    "law": "cases",
@@ -4998,15 +4960,8 @@
   },
   "verina_advanced_3": {
    "law": "term",
-   "expr": "(let allSubseq (arr : Array Int) := (arr.foldl fun acc x => acc ++ acc.map (fun sub => x :: sub)) [[]] |>.map List.reverse; let subseqA := allSubseq a; let subseqB := allSubseq b; let commonSubseqLens := subseqA.filter (fun l => subseqB.contains l) |>.map (·.length); commonSubseqLens.foldl max (commonSubseqLens.headD 0))",
-   "children": [],
-   "lemmas": [
-    {
-     "name": "LongestCommonSubsequence_ok",
-     "statement": "∀ (a b : Array Int) (h : LongestCommonSubsequence_precond a b), LongestCommonSubsequence_postcond a b (let allSubseq (arr : Array Int) := (arr.foldl fun acc x => acc ++ acc.map (fun sub => x :: sub)) [[]] |>.map List.reverse; let subseqA := allSubseq a; let subseqB := allSubseq b; let commonSubseqLens := subseqA.filter (fun l => subseqB.contains l) |>.map (·.length); commonSubseqLens.foldl max (commonSubseqLens.headD 0)) h",
-     "proof": "by intro a b h\n  unfold LongestCommonSubsequence_postcond\n  exact Refine.maxlist_int _ (List.ne_nil_of_mem (a := 0) (List.mem_map.mpr ⟨[], List.mem_filter.mpr ⟨(List.mem_map.mpr ⟨[], Refine.allsub_nil_mem_arr a, rfl⟩), List.contains_iff_mem.mpr (List.mem_map.mpr ⟨[], Refine.allsub_nil_mem_arr b, rfl⟩)⟩, rfl⟩))"
-    }
-   ]
+   "expr": "((Refine.lcs a.toList b.toList).length : Int)",
+   "children": []
   },
   "verina_advanced_30": {
    "law": "term",
@@ -5022,51 +4977,23 @@
   },
   "verina_advanced_31": {
    "law": "term",
-   "expr": "(let allSubseq := (xs.foldl fun acc x => acc ++ acc.map (fun sub => x :: sub)) [[]] |>.map List.reverse; let increasingSubseqLens := allSubseq.filter (fun l => List.Pairwise (· < ·) l) |>.map (·.length); increasingSubseqLens.foldl max 0)",
-   "children": [],
-   "lemmas": [
-    {
-     "name": "longestIncreasingSubseqLength_ok",
-     "statement": "∀ (xs : List Int) (h : longestIncreasingSubseqLength_precond xs), longestIncreasingSubseqLength_postcond xs (let allSubseq := (xs.foldl fun acc x => acc ++ acc.map (fun sub => x :: sub)) [[]] |>.map List.reverse; let increasingSubseqLens := allSubseq.filter (fun l => List.Pairwise (· < ·) l) |>.map (·.length); increasingSubseqLens.foldl max 0) h",
-     "proof": "by intro xs h\n  unfold longestIncreasingSubseqLength_postcond\n  exact Refine.maxlist_nat _ (List.ne_nil_of_mem (a := 0) (List.mem_map.mpr ⟨[], List.mem_filter.mpr ⟨Refine.allsub_rev_nil_mem xs, by simp⟩, rfl⟩))"
-    }
-   ]
+   "expr": "Refine.lisLength xs",
+   "children": []
   },
   "verina_advanced_32": {
    "law": "term",
-   "expr": "(let allSubseq := (numbers.foldl fun acc x => acc ++ acc.map (fun sub => x :: sub)) [[]] |>.map List.reverse; let increasingSubseqLens := allSubseq.filter (fun l => List.Pairwise (· < ·) l) |>.map (·.length); increasingSubseqLens.foldl max 0)",
-   "children": [],
-   "lemmas": [
-    {
-     "name": "longestIncreasingSubsequence_ok",
-     "statement": "∀ (numbers : List Int) (h : longestIncreasingSubsequence_precond numbers), longestIncreasingSubsequence_postcond numbers (let allSubseq := (numbers.foldl fun acc x => acc ++ acc.map (fun sub => x :: sub)) [[]] |>.map List.reverse; let increasingSubseqLens := allSubseq.filter (fun l => List.Pairwise (· < ·) l) |>.map (·.length); increasingSubseqLens.foldl max 0) h",
-     "proof": "by intro numbers h\n  unfold longestIncreasingSubsequence_postcond\n  exact Refine.maxlist_nat _ (List.ne_nil_of_mem (a := 0) (List.mem_map.mpr ⟨[], List.mem_filter.mpr ⟨Refine.allsub_rev_nil_mem numbers, by simp⟩, rfl⟩))"
-    }
-   ]
+   "expr": "Refine.lisLength numbers",
+   "children": []
   },
   "verina_advanced_33": {
    "law": "term",
-   "expr": "(let allSubseq := (nums.foldl fun acc x => acc ++ acc.map (fun sub => x :: sub)) [[]] |>.map List.reverse; let increasingSubseqLens := allSubseq.filter (fun l => List.Pairwise (· < ·) l) |>.map (·.length); increasingSubseqLens.foldl max 0)",
-   "children": [],
-   "lemmas": [
-    {
-     "name": "longestIncreasingSubsequence_ok",
-     "statement": "∀ (nums : List Int) (h : longestIncreasingSubsequence_precond nums), longestIncreasingSubsequence_postcond nums (let allSubseq := (nums.foldl fun acc x => acc ++ acc.map (fun sub => x :: sub)) [[]] |>.map List.reverse; let increasingSubseqLens := allSubseq.filter (fun l => List.Pairwise (· < ·) l) |>.map (·.length); increasingSubseqLens.foldl max 0) h",
-     "proof": "by intro nums h\n  unfold longestIncreasingSubsequence_postcond\n  exact Refine.maxlist_nat _ (List.ne_nil_of_mem (a := 0) (List.mem_map.mpr ⟨[], List.mem_filter.mpr ⟨Refine.allsub_rev_nil_mem nums, by simp⟩, rfl⟩))"
-    }
-   ]
+   "expr": "Refine.lisLength nums",
+   "children": []
   },
   "verina_advanced_34": {
    "law": "term",
-   "expr": "(let allSubseq := (nums.foldl fun acc x => acc ++ acc.map (fun sub => x :: sub)) [[]] |>.map List.reverse; let increasingSubseqLens := allSubseq.filter (fun l => List.Pairwise (· < ·) l) |>.map (·.length); increasingSubseqLens.foldl max (increasingSubseqLens.headD 0))",
-   "children": [],
-   "lemmas": [
-    {
-     "name": "longestIncreasingSubsequence_ok",
-     "statement": "∀ (nums : List Int) (h : longestIncreasingSubsequence_precond nums), longestIncreasingSubsequence_postcond nums (let allSubseq := (nums.foldl fun acc x => acc ++ acc.map (fun sub => x :: sub)) [[]] |>.map List.reverse; let increasingSubseqLens := allSubseq.filter (fun l => List.Pairwise (· < ·) l) |>.map (·.length); increasingSubseqLens.foldl max (increasingSubseqLens.headD 0)) h",
-     "proof": "by intro nums h\n  unfold longestIncreasingSubsequence_postcond\n  exact Refine.maxlist_int _ (List.ne_nil_of_mem (a := 0) (List.mem_map.mpr ⟨[], List.mem_filter.mpr ⟨Refine.allsub_rev_nil_mem nums, by simp⟩, rfl⟩))"
-    }
-   ]
+   "expr": "((Refine.lisLength nums : Nat) : Int)",
+   "children": []
   },
   "verina_advanced_35": {
    "law": "term",
@@ -5151,15 +5078,8 @@
   },
   "verina_advanced_4": {
    "law": "term",
-   "expr": "(let allSubseq := (a.foldl fun acc x => acc ++ acc.map (fun sub => x :: sub)) [[]] |>.map List.reverse; let increasingSubseqLens := allSubseq.filter (fun l => List.Pairwise (· < ·) l) |>.map (·.length); increasingSubseqLens.foldl max (increasingSubseqLens.headD 0))",
-   "children": [],
-   "lemmas": [
-    {
-     "name": "LongestIncreasingSubsequence_ok",
-     "statement": "∀ (a : Array Int) (h : LongestIncreasingSubsequence_precond a), LongestIncreasingSubsequence_postcond a (let allSubseq := (a.foldl fun acc x => acc ++ acc.map (fun sub => x :: sub)) [[]] |>.map List.reverse; let increasingSubseqLens := allSubseq.filter (fun l => List.Pairwise (· < ·) l) |>.map (·.length); increasingSubseqLens.foldl max (increasingSubseqLens.headD 0)) h",
-     "proof": "by intro a h\n  unfold LongestIncreasingSubsequence_postcond\n  exact Refine.maxlist_int _ (List.ne_nil_of_mem (a := 0) (List.mem_map.mpr ⟨[], List.mem_filter.mpr ⟨List.mem_map.mpr ⟨[], Refine.allsub_nil_mem_arr a, rfl⟩, by simp⟩, rfl⟩))"
-    }
-   ]
+   "expr": "((Refine.lisLength a.toList : Nat) : Int)",
+   "children": []
   },
   "verina_advanced_40": {
    "law": "loop",
@@ -5243,15 +5163,8 @@
   },
   "verina_advanced_43": {
    "law": "term",
-   "expr": "(let sublists := nums.sublists.filter (· ≠ []); let products := sublists.map (List.foldl (· * ·) 1); products.foldl max (products.headD 0))",
-   "children": [],
-   "lemmas": [
-    {
-     "name": "ms43",
-     "statement": "∀ (nums : List Int) (h : maxStrength_precond nums), maxStrength_postcond nums (let sublists := nums.sublists.filter (· ≠ []); let products := sublists.map (List.foldl (· * ·) 1); products.foldl max (products.headD 0)) h",
-     "proof": "by intro nums h\n  unfold maxStrength_postcond\n  obtain ⟨x, t, rfl⟩ := List.exists_cons_of_ne_nil h\n  exact Refine.maxlist_int _ (List.ne_nil_of_mem (a := List.foldl (· * ·) 1 [x]) (List.mem_map.mpr ⟨[x], List.mem_filter.mpr ⟨List.mem_sublists.mpr (by simp), by simp⟩, rfl⟩))"
-    }
-   ]
+   "expr": "Refine.maxProduct nums",
+   "children": []
   },
   "verina_advanced_44": {
    "law": "cases",

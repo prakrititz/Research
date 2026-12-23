@@ -22,6 +22,8 @@ NAMES = {
     "Nat.Prime": "is_prime", "Nat.toDigits": "digits", "Nat.sqrt": "isqrt", "Nat.gcd": "gcd", "Int.toNat": "to_nat_of",
     "List.Pairwise": "pairwise", "List.foldl": "foldl", "List.elem": "elem", "List.isPerm": "is_perm",
     "String.singleton": "string1", "List.replicate": "replicate",
+    # the library's efficient algorithms for "the best over every subsequence" (lemmas.py, proved correct; 2026-12-24)
+    "Refine.lisLength": "lis_length", "Refine.lcs": "lcs", "Refine.maxProduct": "max_product",
 }
 
 #: a type name that, applied, is a conversion (as in Python): `bool` is `Bool` and `bool(p)` is `decide p`; `str` is

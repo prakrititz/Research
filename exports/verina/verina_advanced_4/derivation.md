@@ -1,6 +1,5 @@
 # Derivation of verina_advanced_4
 
-kind: **restate**
+kind: **efficient** (2026-12-24; the earlier brute-force restatement is in `exports/verina_bruteforce_derivations_2026-12-23.json`)
 
-- **term**: `(let allSubseq := (a.foldl fun acc x => acc ++ acc.map (fun sub => x :: sub)) [[]] |>.map List.reverse; let increasingSubseqLens := allSubseq.filter (fun l => List.Pairwise (· < ·) l) |>.map (·.length); increasingSubseqLens.foldl max (increasingSubseqLens.headD 0))`
-  - helper lemma `LongestIncreasingSubsequence_ok`: `∀ (a : Array Int) (h : LongestIncreasingSubsequence_precond a), LongestIncreasingSubsequence_postcond a (let allSubseq := (a.foldl fun acc x => acc ++ acc.map (fun sub => x :: sub)) [[]] |>.map List.reverse; let increasingSubseqLens := allSubseq.filter (fun l => List.Pairwise (· < ·) l) |>.map (·.length); increasingSubseqLens.foldl max (increasingSubseqLens.headD 0)) h`
+- **term**: `((Refine.lisLength a.toList : Nat) : Int)`

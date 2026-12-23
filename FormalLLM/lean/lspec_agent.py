@@ -370,6 +370,29 @@ FOREIGN_SQRT = re.compile(r"\b(?:Rat|Real|NNReal|Float|math)\.sqrt\b")
 SQRT_REFUSAL = ("Refused: `Rat.sqrt` (and `Real.sqrt`, `Float.sqrt`, `math.sqrt`) is not the square root of a `rat`: "
                 "`Rat.sqrt(3 / 16) == 1 / 4`. Write " + feedback.SQRT_SPELLING + ".")
 
+#: a program that lists every subsequence (2^n steps): Verina's own enumeration (`acc ++ acc.map (fun sub => x :: sub)`),
+#: `sublists`, a task's local `subsequences`, or a loop over the 2^n subsets as numbers. Lean proves such a program
+#: correct at once (it is the specification), but it cannot run on large inputs: 11 of the 173 verified Verina programs
+#: were this (2026-12-23). Read in the step's code (not its invariant or a bind's property); refused with the library's
+#: efficient algorithms, unless the run allows exponential programs (``--allow-exponential``)
+EXPONENTIAL = re.compile(r"\+\+ \(?(?:List\.map \(fun (\w+) => \w+ :: \1\)|\(?\w+\.map \(fun (\w+) => \w+ :: \2\))"
+                         r"|\bsublists\b|\bsubsequences\b|\bpowerset\b|List\.range \(2 \^")
+EXPONENTIAL_REFUSAL = ("Refused: this program lists every subsequence, which takes 2^n steps: it cannot run on large "
+                       "inputs. " + prompts.EFFICIENT_FACT)
+#: the fields of a step that are code (run by the program), as opposed to statements about it
+_NOT_CODE = {"invariant", "variant", "prop", "lemmas", "law", "type"}
+
+
+def exponential_code(written: dict, goal) -> bool:
+    """Does the step's code enumerate every subsequence? Read in its Lean form (L_spec spells it many ways)."""
+    try:
+        lean = steps.to_engine(written, scope_of(goal), steps.string_vars(goal.ctx))
+    except Exception:
+        lean = written
+    code = " ".join(json.dumps(v, ensure_ascii=False) if not isinstance(v, str) else v
+                    for k, v in lean.items() if k not in _NOT_CODE)
+    return bool(EXPONENTIAL.search(code))
+
 
 def ladder_refusal(count: int) -> str:
     return (f"Refused: {count} `cases` above this goal already split on the same condition with other constants. This "
@@ -389,7 +412,8 @@ class LSpecAgent:
     def __init__(self, provider, workflow: str = "joint", max_calls: int = 30, attempts_per_goal: int = 4,
                  retractions: int = 3, max_binds: int = 3, use_repair: bool = True, max_tokens: int = 4096,
                  examples: int = 0, pool: str = "cross", samples: int = 1, lemmas: bool = False,
-                 fitted: bool = False, selector=None, task_timeout: Optional[float] = None):
+                 fitted: bool = False, selector=None, task_timeout: Optional[float] = None,
+                 refuse_exponential: bool = True):
         if workflow not in ("joint", "split"):
             raise ValueError("workflow: joint or split")
         # split: the model that chooses the law; by default the same model as the one writing it (the paper's two
@@ -397,6 +421,7 @@ class LSpecAgent:
         self.selector = selector if selector is not None else provider
         self.lemmas = lemmas    # helper lemmas in a reply are proved and used: only for checking the gold derivations
         self.fitted = fitted    # the task-specific lemmas of ``fitted.py`` are in the helper set from the start
+        self.refuse_exponential = refuse_exponential   # a program listing every subsequence is refused (EXPONENTIAL)
         self.provider, self.workflow, self.max_calls = provider, workflow, max_calls
         self.attempts_per_goal, self.retractions, self.max_binds = attempts_per_goal, retractions, max_binds
         self.use_repair, self.max_tokens = use_repair, max_tokens
@@ -560,6 +585,8 @@ class LSpecAgent:
                        "solved). Choose a different step.")
         elif FOREIGN_SQRT.search(shown_step):
             refusal = SQRT_REFUSAL
+        elif self.refuse_exponential and exponential_code(written, goal):
+            refusal = EXPONENTIAL_REFUSAL
         elif written.get("law") == "cases" and isinstance(written.get("cond"), str):
             known = known_condition(goal, written["cond"])
             try:

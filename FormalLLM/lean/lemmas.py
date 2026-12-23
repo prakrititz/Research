@@ -4003,6 +4003,356 @@ theorem nonempty_words_guard (s : String) (le : String → String → Bool) (nam
     · contradiction
     · intro he; subst he; exact hn (h _ hw)
 end SplitOnSpace
+
+-- Efficient algorithms for the problems Verina states as "the best over every subsequence" (2^n), each proved
+-- correct by induction (2026-12-24, Prof. Hou's direction: specifications toward the efficient method). The
+-- programs are polynomial: LIS n², LCS n·m, maximum product n. `mem_allsub_iff` ties Verina's enumeration to
+-- `List.Sublist`, so each task's own postcondition stays the judge.
+
+/-! Subsequences as Verina writes them: `(xs.foldl fun acc x => acc ++ acc.map (fun sub => x :: sub)) [[]] |>.map List.reverse`
+lists exactly the sublists of `xs`. -/
+
+theorem mem_foldl_allsub_gen {α : Type} (xs : List α) : ∀ (acc : List (List α)) (m : List α),
+    m ∈ xs.foldl (fun acc x => acc ++ acc.map (fun sub => x :: sub)) acc ↔ ∃ a ∈ acc, ∃ s : List α, s.Sublist xs ∧ m = s.reverse ++ a := by
+  induction xs with
+  | nil => intro acc m; simp
+  | cons x xs ih =>
+    intro acc m
+    rw [List.foldl_cons, ih]
+    constructor
+    · rintro ⟨a, ha, s, hs, rfl⟩
+      rcases List.mem_append.mp ha with ha | ha
+      · exact ⟨a, ha, s, hs.cons x, rfl⟩
+      · obtain ⟨a', ha', rfl⟩ := List.mem_map.mp ha
+        exact ⟨a', ha', x :: s, hs.cons_cons x, by simp⟩
+    · rintro ⟨a, ha, s, hs, rfl⟩
+      rcases List.sublist_cons_iff.mp hs with hs | ⟨r, rfl, hr⟩
+      · exact ⟨a, List.mem_append_left _ ha, s, hs, rfl⟩
+      · exact ⟨x :: a, List.mem_append_right _ (List.mem_map.mpr ⟨a, ha, rfl⟩), r, hr, by simp⟩
+
+theorem mem_allsub_iff {α : Type} (xs l : List α) :
+    l ∈ (xs.foldl (fun acc x => acc ++ acc.map (fun sub => x :: sub)) [[]]).map List.reverse ↔ l.Sublist xs := by
+  rw [List.mem_map]
+  constructor
+  · rintro ⟨m, hm, rfl⟩
+    obtain ⟨a, ha, s, hs, rfl⟩ := (mem_foldl_allsub_gen xs [[]] m).mp hm
+    simp at ha; subst ha; simpa using hs
+  · intro h
+    exact ⟨l.reverse, (mem_foldl_allsub_gen xs [[]] _).mpr ⟨[], by simp, l, h, by simp⟩, by simp⟩
+
+theorem mem_allsub_arr_iff {α : Type} (xs : Array α) (l : List α) :
+    l ∈ (xs.foldl (fun acc x => acc ++ acc.map (fun sub => x :: sub)) [[]]).map List.reverse ↔ l.Sublist xs.toList := by
+  rw [← Array.foldl_toList]; exact mem_allsub_iff xs.toList l
+
+
+/-- the form `simp` leaves after `List.mem_map` -/
+theorem exists_mem_allsub_iff {α : Type} (xs l : List α) :
+    (∃ m, m ∈ xs.foldl (fun acc x => acc ++ acc.map (fun sub => x :: sub)) [[]] ∧ m.reverse = l) ↔ l.Sublist xs := by
+  rw [← mem_allsub_iff, List.mem_map]
+
+theorem exists_mem_allsub_arr_iff {α : Type} (xs : Array α) (l : List α) :
+    (∃ m, m ∈ xs.foldl (fun acc x => acc ++ acc.map (fun sub => x :: sub)) [[]] ∧ m.reverse = l) ↔ l.Sublist xs.toList := by
+  rw [← mem_allsub_arr_iff, List.mem_map]
+
+/-! The maximum of a list of naturals folded from 0. -/
+
+theorem fmax0_ge_gen (L : List Nat) : ∀ (m : Nat), m ≤ L.foldl max m ∧ ∀ y ∈ L, y ≤ L.foldl max m := by
+  induction L with
+  | nil => intro m; simp
+  | cons x L ih =>
+    intro m
+    simp only [List.foldl_cons]
+    obtain ⟨h1, h2⟩ := ih (max m x)
+    refine ⟨le_trans (le_max_left _ _) h1, ?_⟩
+    intro y hy
+    rcases List.mem_cons.mp hy with rfl | hy
+    · exact le_trans (le_max_right _ _) h1
+    · exact h2 y hy
+
+theorem fmax0_ge (L : List Nat) (y : Nat) (h : y ∈ L) : y ≤ L.foldl max 0 := (fmax0_ge_gen L 0).2 y h
+
+theorem fmax0_mem_gen (L : List Nat) : ∀ (m : Nat), L.foldl max m = m ∨ L.foldl max m ∈ L := by
+  induction L with
+  | nil => intro m; simp
+  | cons x L ih =>
+    intro m
+    simp only [List.foldl_cons]
+    rcases ih (max m x) with h | h
+    · rw [h]; rcases max_choice m x with e | e <;> rw [e] <;> simp
+    · exact Or.inr (List.mem_cons_of_mem _ h)
+
+theorem fmax0_mem (L : List Nat) : L.foldl max 0 = 0 ∨ L.foldl max 0 ∈ L := fmax0_mem_gen L 0
+
+/-! Longest strictly increasing subsequence, by dynamic programming: `lisTab xs` pairs each element of `xs` with the
+length of the longest increasing sublist of `xs` that starts at it (n² time). -/
+
+def lisTab : List Int → List (Int × Nat)
+  | [] => []
+  | x :: xs =>
+    let t := lisTab xs
+    (x, 1 + ((t.filter (fun p => decide (x < p.1))).map Prod.snd).foldl max 0) :: t
+
+/-- The length of the longest strictly increasing subsequence (n² time). -/
+def lisLength (xs : List Int) : Nat := ((lisTab xs).map Prod.snd).foldl max 0
+
+theorem lisTab_sound (xs : List Int) : ∀ p ∈ lisTab xs,
+    ∃ l : List Int, (p.1 :: l).Sublist xs ∧ (p.1 :: l).Pairwise (· < ·) ∧ p.2 = l.length + 1 := by
+  induction xs with
+  | nil => simp [lisTab]
+  | cons x xs ih =>
+    intro p hp
+    simp only [lisTab, List.mem_cons] at hp
+    rcases hp with rfl | hp
+    · rcases fmax0_mem (((lisTab xs).filter (fun p => decide (x < p.1))).map Prod.snd) with h0 | hm
+      · refine ⟨[], (List.nil_sublist xs).cons_cons x, by simp, ?_⟩
+        simp only [h0]; simp
+      · obtain ⟨q, hq, hq2⟩ := List.mem_map.mp hm
+        rw [List.mem_filter] at hq
+        obtain ⟨hq, hxq⟩ := hq
+        simp only [decide_eq_true_eq] at hxq
+        obtain ⟨l, hsub, hpw, hlen⟩ := ih q hq
+        refine ⟨q.1 :: l, hsub.cons_cons x, ?_, ?_⟩
+        · rw [List.pairwise_cons]
+          refine ⟨?_, hpw⟩
+          intro z hz
+          rcases List.mem_cons.mp hz with rfl | hz
+          · exact hxq
+          · exact lt_trans hxq ((List.pairwise_cons.mp hpw).1 z hz)
+        · simp only [← hq2, hlen, List.length_cons]; omega
+    · obtain ⟨l, hsub, hpw, hlen⟩ := ih p hp
+      exact ⟨l, hsub.cons x, hpw, hlen⟩
+
+theorem lisTab_complete (xs : List Int) : ∀ (y : Int) (l : List Int), (y :: l).Sublist xs → (y :: l).Pairwise (· < ·) →
+    ∃ p ∈ lisTab xs, p.1 = y ∧ l.length + 1 ≤ p.2 := by
+  induction xs with
+  | nil => intro y l h; simp at h
+  | cons x xs ih =>
+    intro y l hsub hpw
+    rcases List.sublist_cons_iff.mp hsub with hs | ⟨r, hr, hs⟩
+    · obtain ⟨p, hp, h1, h2⟩ := ih y l hs hpw
+      exact ⟨p, by simp only [lisTab, List.mem_cons]; exact Or.inr hp, h1, h2⟩
+    · simp only [List.cons.injEq] at hr
+      obtain ⟨rfl, rfl⟩ := hr
+      refine ⟨_, by simp only [lisTab]; exact List.mem_cons_self .., rfl, ?_⟩
+      cases l with
+      | nil => simp
+      | cons z r' =>
+        have hxz : y < z := (List.pairwise_cons.mp hpw).1 z (by simp)
+        obtain ⟨q, hq, hq1, hq2⟩ := ih z r' hs (List.pairwise_cons.mp hpw).2
+        have hin : q.2 ∈ ((lisTab xs).filter (fun p => decide (y < p.1))).map Prod.snd :=
+          List.mem_map.mpr ⟨q, List.mem_filter.mpr ⟨hq, by simp [hq1, hxz]⟩, rfl⟩
+        have := fmax0_ge _ _ hin
+        simp only [List.length_cons] at hq2 ⊢
+        omega
+
+theorem lisLength_spec (xs : List Int) :
+    (∃ l : List Int, l.Sublist xs ∧ l.Pairwise (· < ·) ∧ l.length = lisLength xs) ∧
+    ∀ l : List Int, l.Sublist xs → l.Pairwise (· < ·) → l.length ≤ lisLength xs := by
+  constructor
+  · rcases fmax0_mem ((lisTab xs).map Prod.snd) with h0 | hm
+    · exact ⟨[], List.nil_sublist _, List.Pairwise.nil, by simp [lisLength, h0]⟩
+    · obtain ⟨p, hp, hp2⟩ := List.mem_map.mp hm
+      obtain ⟨l, hsub, hpw, hlen⟩ := lisTab_sound xs p hp
+      exact ⟨p.1 :: l, hsub, hpw, by simp [lisLength, ← hp2, hlen]⟩
+  · intro l hsub hpw
+    cases l with
+    | nil => simp
+    | cons y l =>
+      obtain ⟨p, hp, _, h2⟩ := lisTab_complete xs y l hsub hpw
+      have := fmax0_ge ((lisTab xs).map Prod.snd) p.2 (List.mem_map.mpr ⟨p, hp, rfl⟩)
+      simp only [List.length_cons, lisLength]; omega
+
+/-! Longest common subsequence, by dynamic programming over the suffixes of `b` (n·m steps). -/
+
+/-- the lcsLonger of two lists, the first on a tie -/
+def lcsLonger {α : Type} (u v : List α) : List α := if v.length ≤ u.length then u else v
+
+/-- one column of the table: from `prev = [LCS xs s | s ∈ b.tails]`, the column `[LCS (x :: xs) s | s ∈ b.tails]` -/
+def lcsCol {α : Type} [DecidableEq α] (x : α) : List α → List (List α) → List (List α)
+  | [], _ => [[]]
+  | y :: ys, prev =>
+    let rest := lcsCol x ys prev.tail
+    (if x = y then x :: prev.tail.headD [] else lcsLonger (prev.headD []) (rest.headD [])) :: rest
+
+def lcsTab {α : Type} [DecidableEq α] (b : List α) : List α → List (List α)
+  | [] => List.replicate (b.length + 1) []
+  | x :: xs => lcsCol x b (lcsTab b xs)
+
+/-- A longest common subsequence of `a` and `b` (n·m steps). -/
+def lcs {α : Type} [DecidableEq α] (a b : List α) : List α := (lcsTab b a).headD []
+
+def IsLCS {α : Type} (a b c : List α) : Prop :=
+  c.Sublist a ∧ c.Sublist b ∧ ∀ l : List α, l.Sublist a → l.Sublist b → l.length ≤ c.length
+
+theorem sublist_tail_of_cons {α : Type} {l xs : List α} {x : α} (h : l.Sublist (x :: xs)) : l.tail.Sublist xs := by
+  rcases List.sublist_cons_iff.mp h with h | ⟨r, rfl, hr⟩
+  · exact (List.tail_sublist l).trans h
+  · simpa using hr
+
+theorem forall2_headD {α β : Type} (R : β → α → Prop) (d : β) : ∀ (l : List β) (s : α) (t : List α),
+    List.Forall₂ R l (s :: t) → R (l.headD d) s := by
+  intro l s t h
+  cases h with
+  | cons h1 _ => simpa using h1
+
+theorem tails_cons_head {α : Type} (ys : List α) : ∃ t, ys.tails = ys :: t := by
+  cases ys <;> simp [List.tails]
+
+theorem lcsCol_spec {α : Type} [DecidableEq α] (x : α) (xs : List α) : ∀ (ys : List α) (prev : List (List α)),
+    List.Forall₂ (fun c s => IsLCS xs s c) prev ys.tails →
+    List.Forall₂ (fun c s => IsLCS (x :: xs) s c) (lcsCol x ys prev) ys.tails := by
+  intro ys
+  induction ys with
+  | nil =>
+    intro prev _
+    simp only [lcsCol, List.tails]
+    refine List.Forall₂.cons ⟨List.nil_sublist _, List.nil_sublist _, ?_⟩ List.Forall₂.nil
+    intro l _ hl; have := List.sublist_nil.mp hl; subst this; simp
+  | cons y ys ih =>
+    intro prev hprev
+    simp only [List.tails] at hprev
+    rcases hprev with _ | ⟨hp0, hrest⟩
+    rename_i p0 prest
+    simp only [lcsCol, List.tails, List.tail_cons, List.headD_cons]
+    have hR := ih prest hrest
+    -- heads: the column for `ys` starts with LCS(xs, ys) and LCS(x :: xs, ys)
+    obtain ⟨tt, htt⟩ := tails_cons_head ys
+    have hP := forall2_headD (fun c s => IsLCS xs s c) [] prest ys tt (htt ▸ hrest)
+    have hQ := forall2_headD (fun c s => IsLCS (x :: xs) s c) [] _ ys tt (htt ▸ hR)
+    refine List.Forall₂.cons ?_ hR
+    split_ifs with hxy
+    · subst hxy
+      obtain ⟨h1, h2, h3⟩ := hP
+      refine ⟨h1.cons_cons x, h2.cons_cons x, ?_⟩
+      intro l hla hlb
+      cases l with
+      | nil => simp
+      | cons z l' =>
+        have := h3 l' (by simpa using sublist_tail_of_cons hla) (by simpa using sublist_tail_of_cons hlb)
+        simp only [List.length_cons]; omega
+    · obtain ⟨a1, a2, a3⟩ := hp0
+      obtain ⟨b1, b2, b3⟩ := hQ
+      have hle : ∀ l : List α, l.Sublist (x :: xs) → l.Sublist (y :: ys) → l.length ≤ p0.length ∨ l.length ≤ ((lcsCol x ys prest).headD []).length := by
+        intro l hla hlb
+        cases l with
+        | nil => simp
+        | cons z l' =>
+          by_cases hzx : z = x
+          · subst hzx
+            right
+            rcases List.sublist_cons_iff.mp hlb with h | ⟨r, hr, _⟩
+            · exact b3 _ hla h
+            · simp only [List.cons.injEq] at hr; exact absurd hr.1 hxy
+          · left
+            rcases List.sublist_cons_iff.mp hla with h | ⟨r, hr, _⟩
+            · exact a3 _ h hlb
+            · simp only [List.cons.injEq] at hr; exact absurd hr.1 hzx
+      unfold lcsLonger
+      split_ifs with hl
+      · refine ⟨a1.cons x, a2, ?_⟩
+        intro l hla hlb; rcases hle l hla hlb with h | h <;> omega
+      · refine ⟨b1, b2.cons y, ?_⟩
+        intro l hla hlb; rcases hle l hla hlb with h | h <;> omega
+
+theorem lcsTab_spec {α : Type} [DecidableEq α] (b : List α) : ∀ (a : List α),
+    List.Forall₂ (fun c s => IsLCS a s c) (lcsTab b a) b.tails := by
+  intro a
+  induction a with
+  | nil =>
+    simp only [lcsTab]
+    induction b with
+    | nil => simp [IsLCS, List.tails]
+    | cons y ys ih =>
+      simp only [List.length_cons, List.replicate_succ, List.tails]
+      refine List.Forall₂.cons ⟨List.nil_sublist _, List.nil_sublist _, ?_⟩ ih
+      intro l hl _; have := List.sublist_nil.mp hl; subst this; simp
+  | cons x xs ih => exact lcsCol_spec x xs b _ ih
+
+theorem lcs_spec {α : Type} [DecidableEq α] (a b : List α) :
+    (lcs a b).Sublist a ∧ (lcs a b).Sublist b ∧ ∀ l : List α, l.Sublist a → l.Sublist b → l.length ≤ (lcs a b).length := by
+  have h := lcsTab_spec b a
+  obtain ⟨tt, htt⟩ := tails_cons_head b
+  rw [htt] at h
+  exact forall2_headD (fun c s => IsLCS a s c) [] _ b tt h
+
+/-! Maximum product of a nonempty subsequence: the largest and the smallest product, carried along the list (n steps). -/
+
+def maxMinProd : List Int → Int × Int
+  | [] => (1, 1)
+  | [x] => (x, x)
+  | x :: y :: rest =>
+    let p := maxMinProd (y :: rest)
+    (max (max p.1 x) (max (x * p.1) (x * p.2)), min (min p.2 x) (min (x * p.1) (x * p.2)))
+
+/-- The largest product of a nonempty subsequence (n steps). -/
+def maxProduct (xs : List Int) : Int := (maxMinProd xs).1
+
+theorem foldl_mul_eq (l : List Int) : ∀ (a : Int), l.foldl (· * ·) a = a * l.prod := by
+  induction l with
+  | nil => intro a; simp
+  | cons x l ih => intro a; simp only [List.foldl_cons, List.prod_cons, ih]; ring
+
+theorem maxMinProd_spec (xs : List Int) : ∀ (x : Int),
+    (∃ s : List Int, s.Sublist (x :: xs) ∧ s ≠ [] ∧ s.prod = (maxMinProd (x :: xs)).1) ∧
+    (∃ s : List Int, s.Sublist (x :: xs) ∧ s ≠ [] ∧ s.prod = (maxMinProd (x :: xs)).2) ∧
+    ∀ s : List Int, s.Sublist (x :: xs) → s ≠ [] → (maxMinProd (x :: xs)).2 ≤ s.prod ∧ s.prod ≤ (maxMinProd (x :: xs)).1 := by
+  induction xs with
+  | nil =>
+    intro x
+    refine ⟨⟨[x], List.Sublist.refl _, by simp, by simp [maxMinProd]⟩, ⟨[x], List.Sublist.refl _, by simp, by simp [maxMinProd]⟩, ?_⟩
+    intro s hs hne
+    rcases List.sublist_cons_iff.mp hs with h | ⟨r, rfl, hr⟩
+    · exact absurd (List.sublist_nil.mp h) hne
+    · rw [List.sublist_nil.mp hr]; simp [maxMinProd]
+  | cons y rest ih =>
+    intro x
+    obtain ⟨⟨sh, hsh, hshn, hshp⟩, ⟨sl, hsl, hsln, hslp⟩, hall⟩ := ih y
+    simp only [maxMinProd]
+    generalize maxMinProd (y :: rest) = p at hshp hslp hall
+    obtain ⟨h, l⟩ := p
+    simp only at hshp hslp hall ⊢
+    have wit : ∀ v, v = h ∨ v = l ∨ v = x ∨ v = x * h ∨ v = x * l →
+        ∃ s : List Int, s.Sublist (x :: y :: rest) ∧ s ≠ [] ∧ s.prod = v := by
+      intro v hv
+      rcases hv with hv | hv | hv | hv | hv <;> rw [hv]
+      · exact ⟨sh, hsh.cons x, hshn, hshp⟩
+      · exact ⟨sl, hsl.cons x, hsln, hslp⟩
+      · exact ⟨[x], (List.nil_sublist _).cons_cons x, by simp, by simp⟩
+      · exact ⟨x :: sh, hsh.cons_cons x, by simp, by simp [hshp]⟩
+      · exact ⟨x :: sl, hsl.cons_cons x, by simp, by simp [hslp]⟩
+    refine ⟨wit _ ?_, wit _ ?_, ?_⟩
+    · rcases max_choice (max h x) (max (x * h) (x * l)) with e | e <;> rw [e]
+      · rcases max_choice h x with e2 | e2 <;> rw [e2] <;> simp
+      · rcases max_choice (x * h) (x * l) with e2 | e2 <;> rw [e2] <;> simp
+    · rcases min_choice (min l x) (min (x * h) (x * l)) with e | e <;> rw [e]
+      · rcases min_choice l x with e2 | e2 <;> rw [e2] <;> simp
+      · rcases min_choice (x * h) (x * l) with e2 | e2 <;> rw [e2] <;> simp
+    · intro s hs hne
+      rcases List.sublist_cons_iff.mp hs with hs | ⟨r, rfl, hr⟩
+      · obtain ⟨h1, h2⟩ := hall s hs hne
+        constructor
+        · exact le_trans (min_le_of_left_le (min_le_left _ _)) h1
+        · exact le_trans h2 (le_max_of_le_left (le_max_left _ _))
+      · by_cases hrn : r = []
+        · subst hrn; simp
+        · obtain ⟨h1, h2⟩ := hall r hr hrn
+          simp only [List.prod_cons]
+          constructor
+          · apply min_le_of_right_le
+            rcases le_total 0 x with hx | hx
+            · exact min_le_of_right_le (by nlinarith)
+            · exact min_le_of_left_le (by nlinarith)
+          · apply le_max_of_le_right
+            rcases le_total 0 x with hx | hx
+            · exact le_max_of_le_left (by nlinarith)
+            · exact le_max_of_le_right (by nlinarith)
+
+theorem maxProduct_spec (xs : List Int) (hne : xs ≠ []) :
+    (∃ s : List Int, s.Sublist xs ∧ s ≠ [] ∧ s.prod = maxProduct xs) ∧
+    ∀ s : List Int, s.Sublist xs → s ≠ [] → s.prod ≤ maxProduct xs := by
+  obtain ⟨x, xs', rfl⟩ := List.exists_cons_of_ne_nil hne
+  obtain ⟨h1, _, h3⟩ := maxMinProd_spec xs' x
+  exact ⟨h1, fun s hs hn => (h3 s hs hn).2⟩
 end Refine
 '''
 
