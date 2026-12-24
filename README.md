@@ -161,7 +161,7 @@ never writes a proof.
 | Refine4LLM (paper: instruction-tuned GPT-4, Coq, own specs) | 150 | – |
 | L_spec joint, GPT-5.4 mini alone | 151 (of the 159 tasks with a Lean spec) | 151 without task-specific lemmas, 153 with |
 | L_spec joint, ladder (mini first, GPT-5.4 only on its failures; Verina also gpt-oss-120b) | **162** | **173** |
-| Strict gold (our hand-written derivations, no model) | 162 | 177 |
+| Strict gold (our hand-written derivations, no model; measured 2026-12-24) | 161 of 162 (he_087 only through a model's derivation) | 174 without task-specific lemmas, 177 with |
 
 - **HumanEval out of reach:** he_032 (floating point) and he_039 (its specification cannot be satisfied).
 - **Verina left:** advanced_58, advanced_62, advanced_67, basic_27.

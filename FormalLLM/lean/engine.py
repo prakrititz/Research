@@ -1442,6 +1442,21 @@ class Derivation:
             if re.search(r"↔ \(∀ \w+, \(\w+ < \w+\) → \([^()]*\[\w+\]! = [^()]*\[0\]!\)\)", obligation.binders):
                 tactics.append(f"(try unfold {post} {pre} at *); (try casesm* _ ∧ _); "
                                "exact Refine.allsame_exit _ _ _ ‹_› ‹_› ‹_›")
+        # a closed form with binary digits ``Nat.toDigits 2 x`` (he_079 wraps them in "db"…"db"): the library's facts
+        # about them (only 0/1, value x, "0" for 0, leading '1'), then the digit list abstracted, so simp works on the
+        # surrounding take/drop/append instead of unfolding ``Nat.toDigits`` (he_079 had grown to 970 s, then failed
+        # strict gold on 2026-12-24; this closes it in under a second)
+        bins = list(dict.fromkeys(re.findall(r"Nat\.toDigits 2 ([\w.]+|\([^()]*\))", obligation.statement)))
+        if bins and len(bins) <= 2:
+            facts = "".join(f"have _bd{j}a := Refine.toDigits2_all01 {x}; have _bd{j}b := Refine.foldl_toDigits2 {x}; "
+                            f"have _bd{j}c := Refine.toDigits2_zero {x}; have _bd{j}d := Refine.toDigits2_head {x}; "
+                            f"have _bd{j}e := Refine.toDigits_length_pos 2 {x}; "
+                            f"generalize Nat.toDigits 2 {x} = _bl{j} at *; " for j, x in enumerate(bins))
+            plain = [f for f in self._task_defs() if f not in self._recursive_defs()]
+            extra = "".join(f", {f}" for f in plain)
+            tactics.append(f"(try unfold {post} {pre} at *); (try simp only [Refine.string_toList_mk]); " + facts +
+                           f"simp [List.drop_append, List.take_append{extra}] <;> (try omega) <;> (try simp_all) <;> "
+                           "(try omega)")
         if (re.search(r"\.take \(\w+ \+ 1\)", both) or ".min?.get!" in obligation.binders
                 or ".max?.get!" in obligation.binders):
             tactics.append(start + PREFIX_STEP)
