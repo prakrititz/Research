@@ -1,0 +1,26 @@
+theorem filter_append_alist_spec {K V : Type} [DecidableEq K] (l1 l2 : List (K × V)) (h1 : (l1.map Prod.fst).Nodup)
+    (h2 : (l2.map Prod.fst).Nodup) :
+    ((l1.filter (fun p => !(l2.any (fun q => q.1 == p.1))) ++ l2).map Prod.fst).Nodup ∧
+    ∀ k v, (k, v) ∈ l1.filter (fun p => !(l2.any (fun q => q.1 == p.1))) ++ l2 ↔ (k, v) ∈ l2 ∨ ((k, v) ∈ l1 ∧ ∀ w, (k, w) ∉ l2) := by
+  refine ⟨?_, fun k v => ?_⟩
+  · rw [List.map_append, List.nodup_append]
+    refine ⟨h1.sublist (List.Sublist.map _ List.filter_sublist), h2, ?_⟩
+    intro a ha b hb hab
+    subst hab
+    obtain ⟨p, hp, rfl⟩ := List.mem_map.mp ha
+    have hn := (List.mem_filter.mp hp).2
+    obtain ⟨q, hq, hqe⟩ := List.mem_map.mp hb
+    have : (l2.any (fun q' => q'.1 == p.1)) = true := List.any_eq_true.mpr ⟨q, hq, by simp [hqe]⟩
+    simp_all
+  · simp only [List.mem_append, List.mem_filter, Bool.not_eq_true', List.any_eq_false, beq_iff_eq]
+    constructor
+    · rintro (⟨hm, hn⟩ | hm)
+      · exact Or.inr ⟨hm, fun w hw => hn _ hw rfl⟩
+      · exact Or.inl hm
+    · rintro (hm | ⟨hm, hn⟩)
+      · exact Or.inr hm
+      · refine Or.inl ⟨hm, fun q hq he => ?_⟩
+        obtain ⟨a, b⟩ := q
+        simp only at he
+        subst he
+        exact hn b hq

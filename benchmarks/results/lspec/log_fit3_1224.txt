@@ -1,0 +1,8 @@
+verina_basic_102                   0 CERTIFIED verified=True  calls= 5  204.3s 
+verina_basic_104                   0 CERTIFIED verified=True  calls= 1   19.8s 
+verina_basic_27                    0 CERTIFIED verified=True  calls= 1   16.3s 
+verina_basic_102                   0 SOLVED    file check 29.7s
+verina_basic_104                   0 SOLVED    file check 25.1s
+verina_basic_27                    0 SOLVED    file check 24.6s
+fresh-process checks done
+verina gold joint: 3/3 tasks solved (verified certificate); 0 errors

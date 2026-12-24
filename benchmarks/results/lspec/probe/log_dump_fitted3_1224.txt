@@ -1,0 +1,6 @@
+  wrote benchmarks\results\lspec\probe\verina_basic_102__obl1_3.lean
+verina_basic_102: EXHAUSTED goal 1 failed 1 times
+  wrote benchmarks\results\lspec\probe\verina_basic_104__obl1_0.lean
+verina_basic_104: EXHAUSTED goal 1 failed 1 times
+  wrote benchmarks\results\lspec\probe\verina_basic_27__obl1_0.lean
+verina_basic_27: EXHAUSTED goal 1 failed 1 times

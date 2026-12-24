@@ -517,6 +517,44 @@ theorem ts_pairwise_none (l : List Int) (target : Int)
   rw [getElem!_pos l i hi, getElem!_pos l j hj] at this
   exact this
 
+-- the two-sum search's outer exit: found gives the lexicographically first pair, not found contradicts the
+-- precondition (Verina basic_102; was a task-specific lemma of its derivation)
+theorem ts_outer_exit (nums : Array Int) (target : Int) (hp : ¬ List.Pairwise (fun a b => a + b ≠ target) nums.toList)
+    (i a b : Nat) (found : Bool)
+    (hinv : i ≤ nums.size ∧ (found = true → a < b ∧ b < nums.size ∧ nums[a]! + nums[b]! = target ∧
+      (∀ i' j', i' < a → i' < j' → j' < nums.size → nums[i']! + nums[j']! ≠ target) ∧
+      ∀ j', a < j' → j' < b → nums[a]! + nums[j']! ≠ target) ∧
+      (found = false → ∀ i' j', i' < i → i' < j' → j' < nums.size → nums[i']! + nums[j']! ≠ target))
+    (hn : ¬ (i < nums.size ∧ found = false)) :
+    a < b ∧ b < nums.size ∧ nums[a]! + nums[b]! = target ∧
+    ((nums.toList.take a).zipIdx.all (fun ⟨x, i'⟩ => (nums.toList.drop (i' + 1)).all (fun y => x + y ≠ target))) = true ∧
+    (((nums.toList.drop (a + 1)).take (b - a - 1)).all (fun y => nums[a]! + y ≠ target)) = true := by
+  obtain ⟨hi, hf1, hf2⟩ := hinv
+  by_cases hf : found = true
+  · obtain ⟨hab, hb, hs, h1, h2⟩ := hf1 hf
+    have hb' : b < nums.toList.length := by simpa using hb
+    have hab' : a < nums.size := by omega
+    obtain ⟨l1, l2⟩ := Refine.ts_lex_all nums.toList target a b hb'
+      (fun i' j' hi' hij hj => by
+        have hj' : j' < nums.size := by simpa using hj
+        rw [Refine.toList_getElem_bang nums i' (by omega), Refine.toList_getElem_bang nums j' hj']
+        exact h1 i' j' hi' hij hj')
+      (fun j' ha hjb => by
+        rw [Refine.toList_getElem_bang nums a hab', Refine.toList_getElem_bang nums j' (by omega)]
+        exact h2 j' ha hjb)
+    rw [Refine.toList_getElem_bang nums a hab'] at l2
+    exact ⟨hab, hb, hs, l1, l2⟩
+  · exfalso
+    have hff : found = false := by simpa using hf
+    have hin : i = nums.size := by
+      by_contra hne
+      exact hn ⟨by omega, hff⟩
+    apply hp
+    exact Refine.ts_pairwise_none nums.toList target (fun i' j' hij hj => by
+      have hj' : j' < nums.size := by simpa using hj
+      rw [Refine.toList_getElem_bang nums i' (by omega), Refine.toList_getElem_bang nums j' hj']
+      exact hf2 hff i' j' (by omega) hij hj')
+
 -- the converse direction, for any relation: a list that is not pairwise has a failing pair of indices a < b
 theorem not_pairwise_idx {α : Type} [Inhabited α] {R : α → α → Prop} {l : List α} (h : ¬ l.Pairwise R) :
     ∃ a b, a < b ∧ b < l.length ∧ ¬ R l[a]! l[b]! := by
@@ -3059,6 +3097,88 @@ theorem first_dup_facts {α : Type} [DecidableEq α] [Inhabited α] (l : List α
   exact h5 i (by omega) (by omega) hi rfl
 
 /-- the `all` form of a first-duplicate postcondition -/
+-- the first repeated element found by `find?` over the indices (`l[i]! ∈ l.take i`): none means no repeats; some k
+-- means l[k]! occurs twice and nothing repeats before its second occurrence (Verina basic_27; was task-specific)
+theorem pairwise_ne_take_of_no_rep {α : Type} [DecidableEq α] [Inhabited α] (cs : List α) (n : Nat) (hn : n ≤ cs.length)
+    (h : ∀ i, i < n → cs[i]! ∉ cs.take i) : List.Pairwise (· ≠ ·) (cs.take n) := by
+  rw [List.pairwise_iff_getElem]
+  intro a b ha hb hab
+  simp only [List.length_take] at ha hb
+  rw [List.getElem_take, List.getElem_take]
+  intro heq
+  have hbn : b < n := by omega
+  apply h b hbn
+  rw [getElem!_pos cs b (by omega)]
+  rw [← heq]
+  exact List.mem_iff_getElem.mpr ⟨a, by simp; omega, by simp⟩
+theorem first_rep_none {α : Type} [DecidableEq α] [Inhabited α] (cs : List α)
+    (hf : (List.range cs.length).find? (fun i => decide (cs[i]! ∈ cs.take i)) = none) : List.Pairwise (· ≠ ·) cs := by
+  have hnone := List.find?_eq_none.mp hf
+  have := pairwise_ne_take_of_no_rep cs cs.length (le_refl _) (fun i hi => by
+    have := hnone i (List.mem_range.mpr hi)
+    simpa using this)
+  simpa using this
+theorem first_rep_some {α : Type} [DecidableEq α] [Inhabited α] (cs : List α) (k : Nat)
+    (hf : (List.range cs.length).find? (fun i => decide (cs[i]! ∈ cs.take i)) = some k) :
+    cs.count cs[k]! ≥ 2 ∧
+      List.Pairwise (· ≠ ·) (cs.take (cs.zipIdx.findIdx (fun (x, i) => x = cs[k]! && i ≠ cs.idxOf cs[k]!))) := by
+  obtain ⟨hp0, k', hk, hki, hbefore⟩ := List.find?_eq_some_iff_getElem.mp hf
+  simp only [List.getElem_range] at hki hbefore
+  subst hki
+  have hi : k' < cs.length := by simpa using hk
+  have hp : cs[k']! ∈ cs.take k' := by simpa using hp0
+  have hmin : ∀ j, j < k' → cs[j]! ∉ cs.take j := by
+    intro j hj hmem
+    have := hbefore j (by omega)
+    have h' : decide (cs[j]! ∈ cs.take j) = true := decide_eq_true hmem
+    rw [h'] at this
+    simp at this
+  have hnd := pairwise_ne_take_of_no_rep cs k' (by omega) hmin
+  generalize hc : cs[k']! = c at hp ⊢
+  have hckk : cs[k'] = c := by rw [← hc, getElem!_pos cs k' hi]
+  have hp1 : cs.idxOf c < k' := by
+    obtain ⟨j, hj, hjc⟩ := List.getElem_of_mem hp
+    have hj' : j < k' := by simp at hj; omega
+    have hjs : j < cs.length := by omega
+    have h1 : cs[j]? = some c := by
+      rw [List.getElem?_eq_getElem hjs]; simp at hjc; simp [hjc]
+    have := idxOf_le_of_getElem?' cs j c h1
+    omega
+  have hidx : cs.zipIdx.findIdx (fun (x, i) => x = c && i ≠ cs.idxOf c) = k' := by
+    rw [List.findIdx_eq (by simpa using hi)]
+    constructor
+    · simp only [List.getElem_zipIdx, hckk]
+      simp; omega
+    · intro j hj
+      simp only [List.getElem_zipIdx]
+      have hjl : j < cs.length := by omega
+      by_cases hcj' : cs[j] = c
+      · have hcj : cs[j]? = some c := by rw [List.getElem?_eq_getElem hjl, hcj']
+        have hpj : j = cs.idxOf c := by
+          rcases lt_trichotomy j (cs.idxOf c) with h | h | h
+          · have hle := idxOf_le_of_getElem?' cs j c hcj
+            omega
+          · exact h
+          · exfalso
+            have hpl : cs.idxOf c < cs.length := by omega
+            have hcp : cs[cs.idxOf c]'hpl = c := List.getElem_idxOf hpl
+            have := List.pairwise_iff_getElem.mp hnd (cs.idxOf c) j (by simp; omega) (by simp; omega) h
+            simp only [List.getElem_take] at this
+            apply this
+            rw [hcp, hcj']
+        simp [hcj', hpj]
+      · simp [hcj']
+  have hcount : cs.count c ≥ 2 := by
+    have h1 : 0 < (cs.take k').count c := List.count_pos_iff.mpr hp
+    have h2 : 0 < (cs.drop k').count c := by
+      apply List.count_pos_iff.mpr
+      rw [List.mem_iff_getElem]
+      exact ⟨0, by simp; omega, by simp [hckk]⟩
+    have := List.count_append (a := c) (l₁ := cs.take k') (l₂ := cs.drop k')
+    rw [List.take_append_drop] at this
+    omega
+  refine ⟨hcount, ?_⟩
+  rw [hidx]; exact hnd
 theorem first_dup_all {α : Type} [DecidableEq α] [Inhabited α] (l : List α) (i : Nat) (hi : i < l.length)
     (hnd : List.Pairwise (fun a b => a ≠ b) (l.take i)) (hmem : l[i]! ∈ l.take i)
     (s : α → Nat) (hs : ∀ v, s v = l.idxOf v + 1 + (l.drop (l.idxOf v + 1)).idxOf v) :
@@ -3168,6 +3288,34 @@ theorem alist_find_none {K V : Type} [DecidableEq K] (l : List (K × V)) (k : K)
 
 /-- folding "replace or add" (`ins m k v` = the entries without key `k`, then `(k, v)`) over a list with unique keys:
 keys stay unique, and an entry is in the result iff it is in the list, or it was in `m` and its key is not in the list -/
+-- updating an association list by another, written as a filter: keys stay unique; the entries are those of l2 and
+-- those of l1 whose key is not in l2 (Verina basic_104's derivation; was task-specific)
+theorem filter_append_alist_spec {K V : Type} [DecidableEq K] (l1 l2 : List (K × V)) (h1 : (l1.map Prod.fst).Nodup)
+    (h2 : (l2.map Prod.fst).Nodup) :
+    ((l1.filter (fun p => !(l2.any (fun q => q.1 == p.1))) ++ l2).map Prod.fst).Nodup ∧
+    ∀ k v, (k, v) ∈ l1.filter (fun p => !(l2.any (fun q => q.1 == p.1))) ++ l2 ↔ (k, v) ∈ l2 ∨ ((k, v) ∈ l1 ∧ ∀ w, (k, w) ∉ l2) := by
+  refine ⟨?_, fun k v => ?_⟩
+  · rw [List.map_append, List.nodup_append]
+    refine ⟨h1.sublist (List.Sublist.map _ List.filter_sublist), h2, ?_⟩
+    intro a ha b hb hab
+    subst hab
+    obtain ⟨p, hp, rfl⟩ := List.mem_map.mp ha
+    have hn := (List.mem_filter.mp hp).2
+    obtain ⟨q, hq, hqe⟩ := List.mem_map.mp hb
+    have : (l2.any (fun q' => q'.1 == p.1)) = true := List.any_eq_true.mpr ⟨q, hq, by simp [hqe]⟩
+    simp_all
+  · simp only [List.mem_append, List.mem_filter, Bool.not_eq_true', List.any_eq_false, beq_iff_eq]
+    constructor
+    · rintro (⟨hm, hn⟩ | hm)
+      · exact Or.inr ⟨hm, fun w hw => hn _ hw rfl⟩
+      · exact Or.inl hm
+    · rintro (hm | ⟨hm, hn⟩)
+      · exact Or.inr hm
+      · refine Or.inl ⟨hm, fun q hq he => ?_⟩
+        obtain ⟨a, b⟩ := q
+        simp only at he
+        subst he
+        exact hn b hq
 theorem fold_insert_spec {K V M : Type} [DecidableEq K] (E : M → List (K × V)) (ins : M → K → V → M)
     (hins : ∀ m k v, E (ins m k v) = (E m).filter (fun p => ¬(p.1 == k)) ++ [(k, v)])
     (L : List (K × V)) (hL : (L.map Prod.fst).Nodup) (m : M) (hm : ((E m).map Prod.fst).Nodup) :

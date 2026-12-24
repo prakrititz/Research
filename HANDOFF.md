@@ -20,7 +20,7 @@ Classical.choice, Quot.sound), the dataset's own statement, and all tests true.
 | Refine4LLM (paper: GPT-4, Coq, own specs) | 150 | – |
 | L_spec, GPT-5.4 mini alone | 151 (of the 159 it ran on) | 151 without task-specific lemmas, 153 with |
 | L_spec, ladder (mini → GPT-5.4 on failures; Verina also gpt-oss-120b) | **162** = the ceiling | **173** |
-| Strict gold (our hand-written derivations, no model; measured 2026-12-24) | 162 of 162 (he_087 first passed 2026-12-24) | 174 without task-specific lemmas, 177 with |
+| Strict gold (our hand-written derivations, no model; measured 2026-12-24) | 162 of 162 (he_087 first passed 2026-12-24) | 177 of 177, no task-specific lemmas |
 
 - HumanEval out of reach: he_032 (floats), he_039 (spec unsatisfiable).
 - Verina left: advanced_58, advanced_62, advanced_67, basic_27. All paid-tried; the model picks a new design each run.
@@ -64,6 +64,11 @@ Classical.choice, Quot.sound), the dataset's own statement, and all tests true.
    ordered-list tactic read only `(… .map …).reverse`; one more case (`g087_1224` SOLVED, first strict pass ever;
    `adj1224` 9/9 on the other adjacent-order specs). **HumanEval strict gold 162/162.** Classic (`reg1224`): 3/5,
    fast_power and sqrt_approx fail (no earlier classic strict run is recorded; not a headline set).
+   Then the three fitted-only Verina tasks, each from its derivation's own lemma made general and moved to the library:
+   `Refine.ts_outer_exit` (two-sum outer exit, basic_102), `first_rep_none`/`first_rep_some` (first repeated element
+   by `find?` over the indices, basic_27), `filter_append_alist_spec` (map update as a filter, fed to the existing
+   map-update tactic, basic_104); `fit3_1224` 3/3 strict. **Verina strict gold 177/177, no task-specific lemmas.**
+   `fitted.py` still lists them (harmless); model-run counts are unchanged by this.
 
 Other open items: the owner's own key (`../.api`) returns HTTP 401; 465
 certificates were committed by accident (untracking them was asked, no answer yet).

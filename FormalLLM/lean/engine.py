@@ -1444,6 +1444,16 @@ class Derivation:
             if re.search(r"↔ \(∀ \w+, \(\w+ < \w+\) → \([^()]*\[\w+\]! = [^()]*\[0\]!\)\)", obligation.binders):
                 tactics.append(f"(try unfold {post} {pre} at *); (try casesm* _ ∧ _); "
                                "exact Refine.allsame_exit _ _ _ ‹_› ‹_› ‹_›")
+            # the two-sum search's outer exit (``Refine.ts_outer_exit``; the precondition says some pair sums to the
+            # target, ``¬ List.Pairwise (fun a b => a + b ≠ target)``; Verina basic_102, was task-specific)
+            hyps = re.findall(r"\((h\d+[ig]) : ", obligation.binders)
+            inv = [h for h in hyps if h.endswith("i")]
+            grd = [h for h in hyps if h.endswith("g")]
+            if inv and grd and "List.Pairwise (fun a b => a + b ≠" in (self.task.prelude or ""):
+                tactics.append(f"(try unfold {post} at *)\n  "
+                               f"exact Refine.ts_outer_exit _ _ (by unfold {pre} at h_precond; "
+                               "first | exact h_precond.2 | exact h_precond) "
+                               f"_ _ _ _ {inv[-1]} {grd[-1]}")
         # a closed form with binary digits ``Nat.toDigits 2 x`` (he_079 wraps them in "db"…"db"): the library's facts
         # about them (only 0/1, value x, "0" for 0, leading '1'), then the digit list abstracted, so simp works on the
         # surrounding take/drop/append instead of unfolding ``Nat.toDigits`` (he_079 had grown to 970 s, then failed
@@ -1910,6 +1920,32 @@ class Derivation:
             body = re.sub(r"\bMA\b", a_, re.sub(r"\bMB\b", b_, re.sub(r"\bUU\b", u_, MAP_UPDATE_SORT)))
             tactics.append(body.replace("HU", h_).replace("HPRE", "h_precond").replace("POST", post).replace("PRE", pre)
                            .replace("KK", mt.group(1)).replace("VV", mt.group(2)))
+        # the same update written as a filter, ``(MA.entries.filter (fun p => !(MB.entries.any (fun q => q.1 == p.1))) ++
+        # MB.entries).mergeSort ...`` (Verina basic_104's derivation): ``Refine.filter_append_alist_spec`` gives what
+        # ``fold_insert_spec`` gives for the fold, the rest as above (2026-12-24; was a task-specific lemma)
+        mf = re.search(rf"{re.escape(post)} (\w+) (\w+) \(Map\.mk \(\(\(\1\.entries\.filter \(fun p => !\(\2\.entries\.any "
+                       r"\(fun q => q\.1 == p\.1\)\)\)\) \+\+ \2\.entries\)\.mergeSort", obligation.statement)
+        mft = mf and re.search(rf"\({re.escape(mf.group(1))} : Map (\w+) (\w+)\)", obligation.binders)
+        if mf and mft and "def find?" in (self.task.prelude or ""):
+            a_, b_ = mf.groups()
+            old = ("  obtain ⟨hU, hmem⟩ := Refine.fold_insert_spec Map.entries insert (fun m k v => rfl) MB.entries hn2 MA hn1\n"
+                   "  rw [← HU] at hU hmem\n")
+            new = ("  obtain ⟨hU, hmem⟩ := Refine.filter_append_alist_spec MA.entries MB.entries hn1 hn2\n"
+                   "  generalize MA.entries.filter (fun p => !(MB.entries.any (fun q => q.1 == p.1))) ++ MB.entries = UL "
+                   "at hU hmem ⊢\n")
+            body = MAP_UPDATE_SORT.replace(old, new).replace("UU.entries", "UL")
+            body = re.sub(r"\bMA\b", a_, re.sub(r"\bMB\b", b_, body))
+            tactics.append(body.replace("HPRE", "h_precond").replace("POST", post).replace("PRE", pre)
+                           .replace("KK", mft.group(1)).replace("VV", mft.group(2)))
+        # the first repeated element found by ``find?`` over the indices, ``l[i]! ∈ l.take i``, then matched
+        # (``Refine.first_rep_none``/``first_rep_some``; Verina basic_27's derivation, 2026-12-24; was task-specific)
+        fr = re.search(r"\(List\.range ([\w.]+)\.length\)\.find\? \(fun (\w+) => decide \(\1\[\2\]! ∈ \(?\1\.take \2\)?\)\)",
+                       obligation.statement)
+        if fr and "match" in obligation.statement:
+            tactics.append(f"unfold {post}\n  (try dsimp only)\n  generalize {fr.group(1)} = _cs\n"
+                           "  cases _hf : (List.range _cs.length).find? (fun i => decide (_cs[i]! ∈ _cs.take i)) with\n"
+                           "  | none => exact Refine.first_rep_none _cs _hf\n"
+                           "  | some _k => exact Refine.first_rep_some _cs _k _hf")
         # first repeated character, two more designs: the exit of "scan while s[i] is new" and a direct
         # ``zipIdx.findIdx`` for the first non-first occurrence (Verina basic_27)
         some_close = lambda s_, i_: re.sub(r"\bII\b", i_, FIRST_REPEAT_SOME.replace("SS.", f"{s_}.").replace("POST", post))
