@@ -1,0 +1,180 @@
+he_071_triangle_area           humaneval_openai-gpt-5.4_ex2cross_he071_1223_joint      n/a (parameter types) eval=None peak=NoneGB
+he_071_triangle_area           humaneval_replay-run_isqrt4b_1223_joint                 n/a (parameter types) eval=None peak=NoneGB
+he_071_triangle_area           humaneval_replay-run_isqrt3b_1223_joint                 n/a (parameter types) eval=None peak=NoneGB
+he_071_triangle_area           humaneval_replay-run_isqrt2_1223_joint                  n/a (parameter types) eval=None peak=NoneGB
+he_025_factorize               humaneval_openai-gpt-5.4_ex2cross_he2f_1223_joint       fast           eval=0.032 peak=3.92GB
+he_071_triangle_area           humaneval_replay-run_isqrt1223c_joint                   n/a (parameter types) eval=None peak=NoneGB
+he_015_string_sequence         humaneval_openai-gpt-5.4_ex2cross_he5_1222_joint        fast           eval=0.026 peak=3.66GB
+he_019_sort_numbers            humaneval_openai-gpt-5.4_ex2cross_he5_1222_joint        fast           eval=0.034 peak=3.67GB
+he_086_anti_shuffle            humaneval_openai-gpt-5.4_ex2cross_he5_1222_joint        fast           eval=0.032 peak=3.66GB
+he_001_separate_paren_groups   humaneval_replay-run_rg54e_1221_joint                   fast           eval=0.022 peak=4.1GB
+he_099_closest_integer         humaneval_replay-run_rg54c_1221_joint                   fast           eval=0.031 peak=3.73GB
+he_059_largest_prime_factor    humaneval_replay-run_rg54_1221_joint                    fast           eval=0.025 peak=3.66GB
+he_111_histogram               humaneval_replay-run_rg54_1221_joint                    fast           eval=0.028 peak=3.66GB
+he_114_min_sub_array_sum       humaneval_replay-run_rg54_1221_joint                    fast           eval=0.023 peak=3.67GB
+he_129_min_path                humaneval_replay-run_rg54_1221_joint                    n/a (parameter types) eval=None peak=NoneGB
+he_009_rolling_max             humaneval_replay-run_mr1220_joint                       fast           eval=0.03 peak=3.67GB
+he_020_find_closest_elements   humaneval_replay-run_mr1220_joint                       n/a (parameter types) eval=None peak=NoneGB
+he_087_get_row                 humaneval_replay-run_mr1220_joint                       n/a (parameter types) eval=None peak=NoneGB
+he_000_has_close_elements      humaneval_openai-gpt-5.4-mini_ex2cross_split            n/a (parameter types) eval=None peak=NoneGB
+he_002_truncate_number         humaneval_openai-gpt-5.4-mini_ex2cross_split            n/a (parameter types) eval=None peak=NoneGB
+he_003_below_zero              humaneval_openai-gpt-5.4-mini_ex2cross_split            fast           eval=0.036 peak=3.66GB
+he_004_mean_absolute_deviation humaneval_openai-gpt-5.4-mini_ex2cross_split            n/a (parameter types) eval=None peak=NoneGB
+he_005_intersperse             humaneval_openai-gpt-5.4-mini_ex2cross_split            fast           eval=0.031 peak=3.67GB
+he_006_parse_nested_parens     humaneval_openai-gpt-5.4-mini_ex2cross_split            fast           eval=0.037 peak=3.72GB
+he_007_filter_by_substring     humaneval_openai-gpt-5.4-mini_ex2cross_split            fast           eval=0.039 peak=3.66GB
+he_008_sum_product             humaneval_openai-gpt-5.4-mini_ex2cross_split            fast           eval=0.038 peak=3.66GB
+he_010_make_palindrome         humaneval_openai-gpt-5.4-mini_ex2cross_split            fast           eval=0.037 peak=3.68GB
+he_012_longest                 humaneval_openai-gpt-5.4-mini_ex2cross_split            fast           eval=0.024 peak=3.66GB
+he_013_gcd                     humaneval_openai-gpt-5.4-mini_ex2cross_split            fast           eval=0.029 peak=3.95GB
+he_014_all_prefixes            humaneval_openai-gpt-5.4-mini_ex2cross_split            fast           eval=0.026 peak=3.66GB
+he_016_count_distinct          humaneval_openai-gpt-5.4-mini_ex2cross_split            fast           eval=0.026 peak=3.65GB
+he_017_parse_music             humaneval_openai-gpt-5.4-mini_ex2cross_split            fast           eval=0.026 peak=3.65GB
+he_018_how_many_times          humaneval_openai-gpt-5.4-mini_ex2cross_split            fast           eval=0.035 peak=3.65GB
+he_021_rescale_to_unit         humaneval_openai-gpt-5.4-mini_ex2cross_split            n/a (parameter types) eval=None peak=NoneGB
+he_022_filter_integers         humaneval_openai-gpt-5.4-mini_ex2cross_split            n/a (parameter types) eval=None peak=NoneGB
+he_023_strlen                  humaneval_openai-gpt-5.4-mini_ex2cross_split            fast           eval=0.035 peak=3.65GB
+he_000_has_close_elements      humaneval_remote-gpt-oss-120b_ex2cross_oss_split1208_sp n/a (parameter types) eval=None peak=NoneGB
+he_002_truncate_number         humaneval_remote-gpt-oss-120b_ex2cross_oss_split1208_sp n/a (parameter types) eval=None peak=NoneGB
+he_004_mean_absolute_deviation humaneval_remote-gpt-oss-120b_ex2cross_oss_split1208_sp n/a (parameter types) eval=None peak=NoneGB
+he_021_rescale_to_unit         humaneval_remote-gpt-oss-120b_ex2cross_oss_split1208_sp n/a (parameter types) eval=None peak=NoneGB
+he_022_filter_integers         humaneval_remote-gpt-oss-120b_ex2cross_oss_split1208_sp n/a (parameter types) eval=None peak=NoneGB
+he_024_largest_divisor         humaneval_remote-gpt-oss-120b_ex2cross_oss_split1208_sp fast           eval=0.028 peak=3.65GB
+he_087_get_row                 humaneval_replay-run_ex2cross_rp087g_1204_joint         n/a (parameter types) eval=None peak=NoneGB
+he_020_find_closest_elements   humaneval_replay-run_ex2cross_rp020g_1204_joint         n/a (parameter types) eval=None peak=NoneGB
+he_020_find_closest_elements   humaneval_replay-run_ex2cross_fitted_rp020_1203_joint   n/a (parameter types) eval=None peak=NoneGB
+he_087_get_row                 humaneval_replay-run_ex2cross_fitted_rp087_1203_joint   n/a (parameter types) eval=None peak=NoneGB
+he_090_next_smallest           humaneval_replay-run_ex2cross_rpmini1203_joint          fast           eval=0.024 peak=3.66GB
+he_103_rounded_avg             humaneval_openai-gpt-5.4-mini_ex2cross_fix1111_joint    fast           eval=0.028 peak=3.67GB
+he_037_sort_even               humaneval_openai-gpt-5.4-mini_ex2cross_fix1110_joint    fast           eval=0.026 peak=3.68GB
+he_044_change_base             humaneval_openai-gpt-5.4-mini_ex2cross_fix1110_joint    fast           eval=0.033 peak=3.67GB
+he_069_search                  humaneval_openai-gpt-5.4-mini_ex2cross_fix1110_joint    fast           eval=0.031 peak=6.16GB
+he_079_decimal_to_binary       humaneval_openai-gpt-5.4-mini_ex2cross_fix1110_joint    fast           eval=0.037 peak=3.67GB
+he_084_solve                   humaneval_openai-gpt-5.4-mini_ex2cross_fix1110_joint    fast           eval=0.032 peak=3.68GB
+he_094_skjkasdkd               humaneval_openai-gpt-5.4-mini_ex2cross_fix1110_joint    fast           eval=0.033 peak=6.17GB
+he_116_sort_array              humaneval_openai-gpt-5.4-mini_ex2cross_fix1110_joint    fast           eval=0.059 peak=3.67GB
+he_118_get_closest_vowel       humaneval_openai-gpt-5.4-mini_ex2cross_fix1110_joint    fast           eval=0.03 peak=4.04GB
+he_136_largest_smallest_integers humaneval_openai-gpt-5.4-mini_ex2cross_fix1110_joint    fast           eval=0.035 peak=3.67GB
+he_149_sorted_list_sum         humaneval_openai-gpt-5.4-mini_ex2cross_fix1110_joint    fast           eval=0.027 peak=3.65GB
+he_000_has_close_elements      humaneval_openai-gpt-5.4-mini_ex2cross_joint            n/a (parameter types) eval=None peak=NoneGB
+he_002_truncate_number         humaneval_openai-gpt-5.4-mini_ex2cross_joint            n/a (parameter types) eval=None peak=NoneGB
+he_004_mean_absolute_deviation humaneval_openai-gpt-5.4-mini_ex2cross_joint            n/a (parameter types) eval=None peak=NoneGB
+he_011_string_xor              humaneval_openai-gpt-5.4-mini_ex2cross_joint            n/a ((deterministic) timeout at `isDefEq`, maximum number of heartbeats (2000000) has) eval=None peak=3.71GB
+he_021_rescale_to_unit         humaneval_openai-gpt-5.4-mini_ex2cross_joint            n/a (parameter types) eval=None peak=NoneGB
+he_022_filter_integers         humaneval_openai-gpt-5.4-mini_ex2cross_joint            n/a (parameter types) eval=None peak=NoneGB
+he_026_remove_duplicates       humaneval_openai-gpt-5.4-mini_ex2cross_joint            fast           eval=0.034 peak=3.66GB
+he_027_flip_case               humaneval_openai-gpt-5.4-mini_ex2cross_joint            fast           eval=0.035 peak=3.67GB
+he_028_concatenate             humaneval_openai-gpt-5.4-mini_ex2cross_joint            fast           eval=0.037 peak=3.66GB
+he_029_filter_by_prefix        humaneval_openai-gpt-5.4-mini_ex2cross_joint            fast           eval=0.031 peak=3.65GB
+he_030_get_positive            humaneval_openai-gpt-5.4-mini_ex2cross_joint            fast           eval=0.005 peak=3.66GB
+he_031_is_prime                humaneval_openai-gpt-5.4-mini_ex2cross_joint            fast           eval=0.028 peak=3.65GB
+he_033_sort_third              humaneval_openai-gpt-5.4-mini_ex2cross_joint            fast           eval=0.036 peak=3.68GB
+he_034_unique                  humaneval_openai-gpt-5.4-mini_ex2cross_joint            fast           eval=0.046 peak=3.65GB
+he_035_max_element             humaneval_openai-gpt-5.4-mini_ex2cross_joint            fast           eval=0.038 peak=3.65GB
+he_036_fizz_buzz               humaneval_openai-gpt-5.4-mini_ex2cross_joint            fast           eval=0.033 peak=3.66GB
+he_038_decode_cyclic           humaneval_openai-gpt-5.4-mini_ex2cross_joint            fast           eval=0.039 peak=3.67GB
+he_040_triples_sum_to_zero     humaneval_openai-gpt-5.4-mini_ex2cross_joint            fast           eval=0.036 peak=3.66GB
+he_041_car_race_collision      humaneval_openai-gpt-5.4-mini_ex2cross_joint            fast           eval=0.033 peak=3.65GB
+he_042_incr_list               humaneval_openai-gpt-5.4-mini_ex2cross_joint            fast           eval=0.026 peak=3.65GB
+he_043_pairs_sum_to_zero       humaneval_openai-gpt-5.4-mini_ex2cross_joint            fast           eval=0.024 peak=3.66GB
+he_045_triangle_area           humaneval_openai-gpt-5.4-mini_ex2cross_joint            n/a (parameter types) eval=None peak=NoneGB
+he_046_fib4                    humaneval_openai-gpt-5.4-mini_ex2cross_joint            fast           eval=0.022 peak=3.68GB
+he_047_median                  humaneval_openai-gpt-5.4-mini_ex2cross_joint            n/a (parameter types) eval=None peak=NoneGB
+he_048_is_palindrome           humaneval_openai-gpt-5.4-mini_ex2cross_joint            fast           eval=0.032 peak=3.65GB
+he_049_modp                    humaneval_openai-gpt-5.4-mini_ex2cross_joint            fast           eval=0.03 peak=3.67GB
+he_050_decode_shift            humaneval_openai-gpt-5.4-mini_ex2cross_joint            fast           eval=0.033 peak=3.71GB
+he_051_remove_vowels           humaneval_openai-gpt-5.4-mini_ex2cross_joint            fast           eval=0.035 peak=3.66GB
+he_052_below_threshold         humaneval_openai-gpt-5.4-mini_ex2cross_joint            fast           eval=0.028 peak=3.65GB
+he_053_add                     humaneval_openai-gpt-5.4-mini_ex2cross_joint            fast           eval=0.031 peak=3.64GB
+he_054_same_chars              humaneval_openai-gpt-5.4-mini_ex2cross_joint            fast           eval=0.037 peak=3.65GB
+he_055_fib                     humaneval_openai-gpt-5.4-mini_ex2cross_joint            fast           eval=0.023 peak=3.67GB
+he_056_correct_bracketing      humaneval_openai-gpt-5.4-mini_ex2cross_joint            fast           eval=0.038 peak=3.73GB
+he_057_monotonic               humaneval_openai-gpt-5.4-mini_ex2cross_joint            fast           eval=0.025 peak=3.65GB
+he_058_common                  humaneval_openai-gpt-5.4-mini_ex2cross_joint            fast           eval=0.03 peak=3.66GB
+he_060_sum_to_n                humaneval_openai-gpt-5.4-mini_ex2cross_joint            fast           eval=0.029 peak=3.66GB
+he_061_correct_bracketing      humaneval_openai-gpt-5.4-mini_ex2cross_joint            fast           eval=0.033 peak=3.71GB
+he_062_derivative              humaneval_openai-gpt-5.4-mini_ex2cross_joint            fast           eval=0.031 peak=3.69GB
+he_063_fibfib                  humaneval_openai-gpt-5.4-mini_ex2cross_joint            fast           eval=0.028 peak=3.69GB
+he_064_vowels_count            humaneval_openai-gpt-5.4-mini_ex2cross_joint            fast           eval=0.024 peak=3.66GB
+he_065_circular_shift          humaneval_openai-gpt-5.4-mini_ex2cross_joint            fast           eval=0.039 peak=3.65GB
+he_066_digit_sum               humaneval_openai-gpt-5.4-mini_ex2cross_joint            fast           eval=0.028 peak=3.65GB
+he_067_fruit_distribution      humaneval_openai-gpt-5.4-mini_ex2cross_joint            fast           eval=0.032 peak=3.65GB
+he_068_pluck                   humaneval_openai-gpt-5.4-mini_ex2cross_joint            fast           eval=0.038 peak=3.67GB
+he_070_strange_sort_list       humaneval_openai-gpt-5.4-mini_ex2cross_joint            fast           eval=0.028 peak=3.65GB
+he_072_will_it_fly             humaneval_openai-gpt-5.4-mini_ex2cross_joint            fast           eval=0.024 peak=3.66GB
+he_073_smallest_change         humaneval_openai-gpt-5.4-mini_ex2cross_joint            fast           eval=0.027 peak=3.65GB
+he_074_total_match             humaneval_openai-gpt-5.4-mini_ex2cross_joint            fast           eval=0.04 peak=3.65GB
+he_075_is_multiply_prime       humaneval_openai-gpt-5.4-mini_ex2cross_joint            fast           eval=0.09 peak=3.65GB
+he_076_is_simple_power         humaneval_openai-gpt-5.4-mini_ex2cross_joint            fast           eval=0.026 peak=3.65GB
+he_077_iscube                  humaneval_openai-gpt-5.4-mini_ex2cross_joint            fast           eval=0.03 peak=3.65GB
+he_078_hex_key                 humaneval_openai-gpt-5.4-mini_ex2cross_joint            fast           eval=0.033 peak=3.65GB
+he_080_is_happy                humaneval_openai-gpt-5.4-mini_ex2cross_joint            fast           eval=0.049 peak=3.65GB
+he_081_numerical_letter_grade  humaneval_openai-gpt-5.4-mini_ex2cross_joint            n/a (parameter types) eval=None peak=NoneGB
+he_082_prime_length            humaneval_openai-gpt-5.4-mini_ex2cross_joint            fast           eval=0.031 peak=3.65GB
+he_083_starts_one_ends         humaneval_openai-gpt-5.4-mini_ex2cross_joint            slow           eval=5.0 peak=3.66GB
+he_085_add_even_at_odd         humaneval_openai-gpt-5.4-mini_ex2cross_joint            fast           eval=0.029 peak=3.66GB
+he_088_sort_array              humaneval_openai-gpt-5.4-mini_ex2cross_joint            fast           eval=0.035 peak=3.66GB
+he_089_encrypt                 humaneval_openai-gpt-5.4-mini_ex2cross_joint            fast           eval=0.028 peak=3.66GB
+he_091_is_bored                humaneval_openai-gpt-5.4-mini_ex2cross_joint            fast           eval=0.041 peak=3.65GB
+he_092_any_int                 humaneval_openai-gpt-5.4-mini_ex2cross_joint            n/a (parameter types) eval=None peak=NoneGB
+he_093_encode                  humaneval_openai-gpt-5.4-mini_ex2cross_joint            fast           eval=0.027 peak=3.66GB
+he_095_check_dict_case         humaneval_openai-gpt-5.4-mini_ex2cross_joint            n/a (parameter types) eval=None peak=NoneGB
+he_096_count_up_to             humaneval_openai-gpt-5.4-mini_ex2cross_joint            fast           eval=0.025 peak=3.65GB
+he_097_multiply                humaneval_openai-gpt-5.4-mini_ex2cross_joint            fast           eval=0.037 peak=3.65GB
+he_098_count_upper             humaneval_openai-gpt-5.4-mini_ex2cross_joint            fast           eval=0.034 peak=3.66GB
+he_100_make_a_pile             humaneval_openai-gpt-5.4-mini_ex2cross_joint            fast           eval=0.037 peak=3.66GB
+he_101_words_string            humaneval_openai-gpt-5.4-mini_ex2cross_joint            fast           eval=0.043 peak=3.65GB
+he_102_choose_num              humaneval_openai-gpt-5.4-mini_ex2cross_joint            fast           eval=0.03 peak=3.65GB
+he_104_unique_digits           humaneval_openai-gpt-5.4-mini_ex2cross_joint            fast           eval=0.03 peak=3.66GB
+he_105_by_length               humaneval_openai-gpt-5.4-mini_ex2cross_joint            fast           eval=0.029 peak=3.66GB
+he_106_f                       humaneval_openai-gpt-5.4-mini_ex2cross_joint            fast           eval=0.025 peak=3.66GB
+he_107_even_odd_palindrome     humaneval_openai-gpt-5.4-mini_ex2cross_joint            fast           eval=0.026 peak=5.5GB
+he_108_count_nums              humaneval_openai-gpt-5.4-mini_ex2cross_joint            fast           eval=0.029 peak=3.67GB
+he_109_move_one_ball           humaneval_openai-gpt-5.4-mini_ex2cross_joint            fast           eval=0.036 peak=3.65GB
+he_110_exchange                humaneval_openai-gpt-5.4-mini_ex2cross_joint            fast           eval=0.033 peak=3.65GB
+he_112_reverse_delete          humaneval_openai-gpt-5.4-mini_ex2cross_joint            fast           eval=0.041 peak=3.65GB
+he_113_odd_count               humaneval_openai-gpt-5.4-mini_ex2cross_joint            fast           eval=0.024 peak=3.67GB
+he_115_max_fill                humaneval_openai-gpt-5.4-mini_ex2cross_joint            n/a (parameter types) eval=None peak=NoneGB
+he_117_select_words            humaneval_openai-gpt-5.4-mini_ex2cross_joint            fast           eval=0.027 peak=3.64GB
+he_119_match_parens            humaneval_openai-gpt-5.4-mini_ex2cross_joint            fast           eval=0.027 peak=3.66GB
+he_120_maximum                 humaneval_openai-gpt-5.4-mini_ex2cross_joint            fast           eval=0.026 peak=3.66GB
+he_121_solution                humaneval_openai-gpt-5.4-mini_ex2cross_joint            fast           eval=0.025 peak=3.66GB
+he_122_add_elements            humaneval_openai-gpt-5.4-mini_ex2cross_joint            fast           eval=0.029 peak=3.65GB
+he_123_get_odd_collatz         humaneval_openai-gpt-5.4-mini_ex2cross_joint            fast           eval=0.043 peak=3.66GB
+he_124_valid_date              humaneval_openai-gpt-5.4-mini_ex2cross_joint            fast           eval=0.03 peak=3.66GB
+he_125_split_words             humaneval_openai-gpt-5.4-mini_ex2cross_joint            fast           eval=0.038 peak=3.66GB
+he_126_is_sorted               humaneval_openai-gpt-5.4-mini_ex2cross_joint            fast           eval=0.004 peak=3.67GB
+he_127_intersection            humaneval_openai-gpt-5.4-mini_ex2cross_joint            n/a (parameter types) eval=None peak=NoneGB
+he_128_prod_signs              humaneval_openai-gpt-5.4-mini_ex2cross_joint            fast           eval=0.041 peak=3.65GB
+he_130_tri                     humaneval_openai-gpt-5.4-mini_ex2cross_joint            fast           eval=0.026 peak=3.68GB
+he_131_digits                  humaneval_openai-gpt-5.4-mini_ex2cross_joint            fast           eval=0.037 peak=3.65GB
+he_132_is_nested               humaneval_openai-gpt-5.4-mini_ex2cross_joint            fast           eval=0.31 peak=3.69GB
+he_133_sum_squares             humaneval_openai-gpt-5.4-mini_ex2cross_joint            n/a (parameter types) eval=None peak=NoneGB
+he_134_check_if_last_char_is_a_letter humaneval_openai-gpt-5.4-mini_ex2cross_joint            fast           eval=0.03 peak=3.65GB
+he_135_can_arrange             humaneval_openai-gpt-5.4-mini_ex2cross_joint            fast           eval=0.004 peak=3.72GB
+he_137_compare_one             humaneval_openai-gpt-5.4-mini_ex2cross_joint            n/a (parameter types) eval=None peak=NoneGB
+he_138_is_equal_to_sum_even    humaneval_openai-gpt-5.4-mini_ex2cross_joint            fast           eval=0.026 peak=3.65GB
+he_139_special_factorial       humaneval_openai-gpt-5.4-mini_ex2cross_joint            fast           eval=0.03 peak=3.67GB
+he_140_fix_spaces              humaneval_openai-gpt-5.4-mini_ex2cross_joint            fast           eval=0.032 peak=3.66GB
+he_141_file_name_check         humaneval_openai-gpt-5.4-mini_ex2cross_joint            fast           eval=0.024 peak=3.65GB
+he_142_sum_squares             humaneval_openai-gpt-5.4-mini_ex2cross_joint            fast           eval=0.038 peak=3.66GB
+he_143_words_in_sentence       humaneval_openai-gpt-5.4-mini_ex2cross_joint            fast           eval=0.04 peak=3.65GB
+he_144_simplify                humaneval_openai-gpt-5.4-mini_ex2cross_joint            fast           eval=0.031 peak=3.66GB
+he_145_order_by_points         humaneval_openai-gpt-5.4-mini_ex2cross_joint            fast           eval=0.032 peak=3.67GB
+he_146_special_filter          humaneval_openai-gpt-5.4-mini_ex2cross_joint            fast           eval=0.024 peak=3.67GB
+he_147_get_max_triples         humaneval_openai-gpt-5.4-mini_ex2cross_joint            fast           eval=0.1 peak=3.66GB
+he_148_bf                      humaneval_openai-gpt-5.4-mini_ex2cross_joint            fast           eval=0.027 peak=3.7GB
+he_150_x_or_y                  humaneval_openai-gpt-5.4-mini_ex2cross_joint            fast           eval=0.022 peak=3.66GB
+he_151_double_the_difference   humaneval_openai-gpt-5.4-mini_ex2cross_joint            n/a (parameter types) eval=None peak=NoneGB
+he_152_compare                 humaneval_openai-gpt-5.4-mini_ex2cross_joint            fast           eval=0.034 peak=3.65GB
+he_153_strongest_extension     humaneval_openai-gpt-5.4-mini_ex2cross_joint            fast           eval=0.028 peak=3.66GB
+he_154_cycpattern_check        humaneval_openai-gpt-5.4-mini_ex2cross_joint            fast           eval=0.027 peak=3.65GB
+he_155_even_odd_count          humaneval_openai-gpt-5.4-mini_ex2cross_joint            fast           eval=0.037 peak=3.66GB
+he_156_int_to_mini_roman       humaneval_openai-gpt-5.4-mini_ex2cross_joint            fast           eval=0.03 peak=3.66GB
+he_157_right_angle_triangle    humaneval_openai-gpt-5.4-mini_ex2cross_joint            fast           eval=0.036 peak=3.65GB
+he_158_find_max                humaneval_openai-gpt-5.4-mini_ex2cross_joint            fast           eval=0.023 peak=3.67GB
+he_159_eat                     humaneval_openai-gpt-5.4-mini_ex2cross_joint            fast           eval=0.028 peak=3.65GB
+he_160_do_algebra              humaneval_openai-gpt-5.4-mini_ex2cross_joint            fast           eval=0.032 peak=3.67GB
+he_161_solve                   humaneval_openai-gpt-5.4-mini_ex2cross_joint            fast           eval=0.023 peak=3.66GB
+he_162_string_to_md5           humaneval_openai-gpt-5.4-mini_ex2cross_joint            fast           eval=0.056 peak=3.67GB
+he_163_generate_integers       humaneval_openai-gpt-5.4-mini_ex2cross_joint            fast           eval=0.024 peak=3.65GB

@@ -1,0 +1,15 @@
+#check @Nat.prime_def_lt''
+#check @Nat.prime_def_lt
+#check @Nat.minFac_dvd
+#check @Nat.minFac_prime
+#check @Nat.minFac_le_of_dvd
+#check @Nat.le_sqrt
+#check @Nat.log_pow
+#check @Nat.pow_le_iff_le_log
+#check @Nat.lt_pow_succ_log_self
+#check @Nat.even_mul_succ_self
+#check @Nat.mem_primeFactorsList
+#check @Nat.primeFactorsList_sorted
+example (n : Nat) : 2 * (n * (n + 1) / 2) = n * (n + 1) := by
+  have := Nat.even_mul_succ_self n
+  omega

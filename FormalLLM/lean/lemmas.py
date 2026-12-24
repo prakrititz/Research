@@ -4515,6 +4515,484 @@ theorem maxProduct_spec (xs : List Int) (hne : xs ≠ []) :
   obtain ⟨x, xs', rfl⟩ := List.exists_cons_of_ne_nil hne
   obtain ⟨h1, _, h3⟩ := maxMinProd_spec xs' x
   exact ⟨h1, fun s hs hn => (h3 s hs hn).2⟩
+
+/-! Efficient algorithms for two HumanEval specifications that enumerate (2026-12-25): the lexicographically least
+walk of `k` cells (every walk is listed by the specification: 4^k of them) by a greedy walk, and the count of the
+n-digit numbers that start or end with 1 (10^n numbers listed) as a closed form. -/
+
+/-- every walk of `k` cells: a start in `cells`, then each next cell one of `step` of the last -/
+def walks {α : Type} [Inhabited α] (cells : List α) (step : α → List α) : Nat → List (List α)
+  | 0 => [[]]
+  | 1 => cells.map (fun c => [c])
+  | k + 2 => (walks cells step (k + 1)).flatMap (fun w => (step w.getLast!).map (fun q => w ++ [q]))
+
+def minOf (l : List Nat) : Nat := l.foldl min (l.headD 0)
+
+theorem minOf_spec (l : List Nat) (h : l ≠ []) : minOf l ∈ l ∧ ∀ x ∈ l, minOf l ≤ x := by
+  obtain ⟨a, t, rfl⟩ := List.exists_cons_of_ne_nil h
+  simp only [minOf, List.headD_cons, List.foldl_cons, Nat.min_self]
+  have key : ∀ (t : List Nat) (b : Nat), (t.foldl min b = b ∨ t.foldl min b ∈ t) ∧
+      t.foldl min b ≤ b ∧ ∀ x ∈ t, t.foldl min b ≤ x := by
+    intro t
+    induction t with
+    | nil => intro b; simp
+    | cons y r ih =>
+      intro b
+      simp only [List.foldl_cons, List.mem_cons, forall_eq_or_imp]
+      obtain ⟨h1, h2, h3⟩ := ih (min b y)
+      refine ⟨?_, by omega, by omega, h3⟩
+      rcases h1 with h1 | h1
+      · rw [h1]; rcases Nat.le_total b y with hb | hb
+        · left; omega
+        · right; left; omega
+      · right; right; exact h1
+  obtain ⟨h1, h2, h3⟩ := key t a
+  refine ⟨?_, ?_⟩
+  · rcases h1 with h1 | h1
+    · rw [h1]; simp
+    · simp [h1]
+  · intro x hx
+    rcases List.mem_cons.mp hx with rfl | hx
+    · exact h2
+    · exact h3 x hx
+
+/-- lexicographic comparison of `a ++ x` and `b ++ y` when `a`, `b` have the same length -/
+theorem lt_append_iff (a b x y : List Nat) (h : a.length = b.length) :
+    a ++ x < b ++ y ↔ a < b ∨ (a = b ∧ x < y) := by
+  induction a generalizing b with
+  | nil =>
+    cases b with
+    | nil => simp [List.not_lt_nil]
+    | cons _ _ => simp at h
+  | cons p a ih =>
+    cases b with
+    | nil => simp at h
+    | cons q b =>
+      simp only [List.length_cons, Nat.add_right_cancel_iff] at h
+      simp only [List.cons_append, List.cons_lt_cons_iff, ih b h, List.cons.injEq]
+      constructor
+      · rintro (h1 | ⟨rfl, h2 | ⟨rfl, h3⟩⟩)
+        · exact Or.inl (Or.inl h1)
+        · exact Or.inl (Or.inr ⟨rfl, h2⟩)
+        · exact Or.inr ⟨⟨rfl, rfl⟩, h3⟩
+      · rintro ((h1 | ⟨rfl, h2⟩) | ⟨⟨rfl, rfl⟩, h3⟩)
+        · exact Or.inl h1
+        · exact Or.inr ⟨rfl, Or.inl h2⟩
+        · exact Or.inr ⟨rfl, Or.inr ⟨rfl, h3⟩⟩
+
+theorem lt_or_gt_of_ne_len (a b : List Nat) (h : a.length = b.length) (hne : a ≠ b) : a < b ∨ b < a := by
+  induction a generalizing b with
+  | nil => cases b with
+    | nil => exact absurd rfl hne
+    | cons _ _ => simp at h
+  | cons p a ih =>
+    cases b with
+    | nil => simp at h
+    | cons q b =>
+      simp only [List.length_cons, Nat.add_right_cancel_iff] at h
+      simp only [List.cons_lt_cons_iff]
+      rcases Nat.lt_trichotomy p q with hpq | rfl | hpq
+      · exact Or.inl (Or.inl hpq)
+      · have : a ≠ b := fun e => hne (by rw [e])
+        rcases ih b h this with h1 | h1
+        · exact Or.inl (Or.inr ⟨rfl, h1⟩)
+        · exact Or.inr (Or.inr ⟨rfl, h1⟩)
+      · exact Or.inr (Or.inl hpq)
+
+theorem lt_asymm_nat (a b : List Nat) (h : a < b) : ¬ b < a := by
+  induction a generalizing b with
+  | nil => intro h'; exact List.not_lt_nil _ h'
+  | cons p a ih =>
+    cases b with
+    | nil => exact absurd h (List.not_lt_nil _)
+    | cons q b =>
+      simp only [List.cons_lt_cons_iff] at h ⊢
+      rcases h with h | ⟨rfl, h⟩
+      · rintro (h' | ⟨h', _⟩) <;> omega
+      · rintro (h' | ⟨_, h'⟩)
+        · omega
+        · exact ih b h h'
+
+theorem walks_length {α : Type} [Inhabited α] (cells : List α) (step : α → List α) :
+    ∀ k, ∀ w ∈ walks cells step k, w.length = k
+  | 0 => by simp [walks]
+  | 1 => by simp [walks]
+  | k + 2 => by
+    intro w hw
+    simp only [walks, List.mem_flatMap, List.mem_map] at hw
+    obtain ⟨v, hv, q, _, rfl⟩ := hw
+    simp [walks_length cells step (k + 1) v hv]
+
+theorem walks_succ {α : Type} [Inhabited α] (cells : List α) (step : α → List α) (j : Nat) (hj : 1 ≤ j) :
+    walks cells step (j + 1) = (walks cells step j).flatMap (fun w => (step w.getLast!).map (fun q => w ++ [q])) := by
+  obtain ⟨i, rfl⟩ : ∃ i, j = i + 1 := ⟨j - 1, by omega⟩
+  rfl
+
+/-- the greedy walk: `S` holds every last cell of a walk whose values are `acc` (the least so far) -/
+def lexWalkGo {α : Type} [DecidableEq α] (step : α → List α) (val : α → Nat) :
+    Nat → List α → List Nat → List Nat
+  | 0, _, acc => acc
+  | k + 1, S, acc =>
+    let cand := (S.flatMap step).dedup
+    let m := minOf (cand.map val)
+    lexWalkGo step val k (cand.filter (fun c => val c = m)) (acc ++ [m])
+
+/-- the lexicographically least list of values along a walk of `k` cells, in about k·|cells| steps -/
+def lexMinWalk {α : Type} [DecidableEq α] (cells : List α) (step : α → List α) (val : α → Nat) (k : Nat) : List Nat :=
+  if k = 0 then [] else
+    let m := minOf (cells.map val)
+    lexWalkGo step val (k - 1) (cells.dedup.filter (fun c => val c = m)) [m]
+
+def WalkInv {α : Type} [Inhabited α] (cells : List α) (step : α → List α) (val : α → Nat)
+    (j : Nat) (S : List α) (acc : List Nat) : Prop :=
+  S ≠ [] ∧ (∀ s ∈ S, s ∈ cells ∧ ∃ w ∈ walks cells step j, w.map val = acc ∧ w.getLast! = s) ∧
+    (∀ w ∈ walks cells step j, w.map val = acc → w.getLast! ∈ S) ∧
+    (∀ w ∈ walks cells step j, ¬ w.map val < acc) ∧ acc.length = j
+
+theorem walkInv_step {α : Type} [Inhabited α] [DecidableEq α] (cells : List α) (step : α → List α) (val : α → Nat)
+    (hstep : ∀ c ∈ cells, step c ≠ [] ∧ ∀ q ∈ step c, q ∈ cells)
+    (j : Nat) (hj : 1 ≤ j) (S : List α) (acc : List Nat) (h : WalkInv cells step val j S acc) :
+    WalkInv cells step val (j + 1)
+      (((S.flatMap step).dedup).filter (fun c => val c = minOf (((S.flatMap step).dedup).map val)))
+      (acc ++ [minOf (((S.flatMap step).dedup).map val)]) := by
+  obtain ⟨hS, hS1, hS2, hS3, hlen⟩ := h
+  set cand := (S.flatMap step).dedup with hcand
+  have hcne : cand ≠ [] := by
+    obtain ⟨s, hs⟩ := List.exists_mem_of_ne_nil S hS
+    obtain ⟨q, hq⟩ := List.exists_mem_of_ne_nil _ (hstep s (hS1 s hs).1).1
+    exact List.ne_nil_of_mem (a := q) (by rw [hcand, List.mem_dedup, List.mem_flatMap]; exact ⟨s, hs, hq⟩)
+  obtain ⟨hm1, hm2⟩ := minOf_spec (cand.map val) (by simpa using hcne)
+  set m := minOf (cand.map val) with hm
+  have hmemc : ∀ q, q ∈ cand ↔ ∃ s ∈ S, q ∈ step s := by
+    intro q; rw [hcand, List.mem_dedup, List.mem_flatMap]
+  unfold WalkInv
+  rw [walks_succ cells step j hj]
+  refine ⟨?_, ?_, ?_, ?_, by simp [hlen]⟩
+  · obtain ⟨c, hc, hcv⟩ := List.mem_map.mp hm1
+    exact List.ne_nil_of_mem (a := c) (List.mem_filter.mpr ⟨hc, by simp [hcv]⟩)
+  · intro s' hs'
+    obtain ⟨hs'c, hs'v⟩ := List.mem_filter.mp hs'
+    obtain ⟨s, hs, hq⟩ := (hmemc s').mp hs'c
+    obtain ⟨hsc, w, hw, hwv, hwl⟩ := hS1 s hs
+    refine ⟨(hstep s hsc).2 s' hq, w ++ [s'], ?_, ?_, ?_⟩
+    · exact List.mem_flatMap.mpr ⟨w, hw, List.mem_map.mpr ⟨s', by rw [hwl]; exact hq, rfl⟩⟩
+    · simp [hwv, of_decide_eq_true hs'v]
+    · simp
+  · intro w' hw' hv
+    obtain ⟨w, hw, q, hq, rfl⟩ := by simpa only [List.mem_flatMap, List.mem_map] using hw'
+    have hwlen := walks_length cells step j w hw
+    simp only [List.map_append, List.map_cons, List.map_nil] at hv
+    obtain ⟨h1, h2⟩ := List.append_inj hv (by simp [hwlen, hlen])
+    have hq' : q ∈ cand := (hmemc q).mpr ⟨_, hS2 w hw h1, hq⟩
+    have hl : (w ++ [q]).getLast! = q := by simp [List.getLast!_eq_getLast?_getD]
+    rw [hl]
+    exact List.mem_filter.mpr ⟨hq', by simp_all⟩
+  · intro w' hw'
+    obtain ⟨w, hw, q, hq, rfl⟩ := by simpa only [List.mem_flatMap, List.mem_map] using hw'
+    have hwlen := walks_length cells step j w hw
+    simp only [List.map_append, List.map_cons, List.map_nil]
+    rw [lt_append_iff _ _ _ _ (by simp [hwlen, hlen])]
+    rintro (h1 | ⟨h1, h2⟩)
+    · exact hS3 w hw h1
+    · have hq' : q ∈ cand := (hmemc q).mpr ⟨_, hS2 w hw h1, hq⟩
+      have := hm2 (val q) (List.mem_map.mpr ⟨q, hq', rfl⟩)
+      simp only [List.cons_lt_cons_iff, List.not_lt_nil, and_false, or_false] at h2
+      omega
+
+theorem lexWalkGo_spec {α : Type} [Inhabited α] [DecidableEq α] (cells : List α) (step : α → List α)
+    (val : α → Nat) (hstep : ∀ c ∈ cells, step c ≠ [] ∧ ∀ q ∈ step c, q ∈ cells) :
+    ∀ k j S acc, 1 ≤ j → WalkInv cells step val j S acc →
+      (∃ w ∈ walks cells step (j + k), w.map val = lexWalkGo step val k S acc) ∧
+        ∀ w ∈ walks cells step (j + k), ¬ w.map val < lexWalkGo step val k S acc := by
+  intro k
+  induction k with
+  | zero =>
+    intro j S acc _ h
+    obtain ⟨hS, hS1, _, hS3, _⟩ := h
+    obtain ⟨s, hs⟩ := List.exists_mem_of_ne_nil S hS
+    obtain ⟨_, w, hw, hwv, _⟩ := hS1 s hs
+    exact ⟨⟨w, hw, hwv⟩, hS3⟩
+  | succ k ih =>
+    intro j S acc hj h
+    have := ih (j + 1) _ _ (by omega) (walkInv_step cells step val hstep j hj S acc h)
+    rw [show j + (k + 1) = j + 1 + k by omega]
+    exact this
+
+/-- the greedy walk is the lexicographically least walk of `k` cells -/
+theorem lexMinWalk_spec {α : Type} [Inhabited α] [DecidableEq α] (cells : List α) (step : α → List α)
+    (val : α → Nat) (hcells : cells ≠ []) (hstep : ∀ c ∈ cells, step c ≠ [] ∧ ∀ q ∈ step c, q ∈ cells)
+    (k : Nat) (hk : 1 ≤ k) :
+    (∃ w ∈ walks cells step k, w.map val = lexMinWalk cells step val k) ∧
+      ∀ w ∈ walks cells step k, ¬ w.map val < lexMinWalk cells step val k := by
+  obtain ⟨hm1, hm2⟩ := minOf_spec (cells.map val) (by simpa using hcells)
+  set m := minOf (cells.map val) with hm
+  have hinv : WalkInv cells step val 1 (cells.dedup.filter (fun c => val c = m)) [m] := by
+    refine ⟨?_, ?_, ?_, ?_, rfl⟩
+    · obtain ⟨c, hc, hcv⟩ := List.mem_map.mp hm1
+      exact List.ne_nil_of_mem (a := c) (List.mem_filter.mpr ⟨List.mem_dedup.mpr hc, by simp [hcv]⟩)
+    · intro s hs
+      obtain ⟨hs1, hs2⟩ := List.mem_filter.mp hs
+      refine ⟨List.mem_dedup.mp hs1, [s], by simp [walks, List.mem_dedup.mp hs1], by simp_all, by simp⟩
+    · intro w hw hv
+      simp only [walks, List.mem_map] at hw
+      obtain ⟨c, hc, rfl⟩ := hw
+      simp only [List.map_cons, List.map_nil, List.cons.injEq, and_true] at hv
+      simp [List.mem_filter, List.mem_dedup, hc, hv]
+    · intro w hw
+      simp only [walks, List.mem_map] at hw
+      obtain ⟨c, hc, rfl⟩ := hw
+      have := hm2 (val c) (List.mem_map.mpr ⟨c, hc, rfl⟩)
+      simp only [List.map_cons, List.map_nil, List.cons_lt_cons_iff, List.not_lt_nil, and_false, or_false]
+      omega
+  have := lexWalkGo_spec cells step val hstep (k - 1) 1 _ _ (le_refl 1) hinv
+  rw [show 1 + (k - 1) = k by omega] at this
+  unfold lexMinWalk
+  rw [if_neg (by omega)]
+  exact this
+
+/-- among the numbers below `a * c`, exactly `c` leave remainder `r` on division by `a` -/
+theorem count_mod_range (a c r : Nat) (hr : r < a) :
+    ((List.range (a * c)).filter (fun m => decide (m % a = r))).length = c := by
+  induction c with
+  | zero => simp
+  | succ c ih =>
+    rw [Nat.mul_succ, List.range_add, List.filter_append, List.length_append, ih, List.filter_map, List.length_map]
+    have : ((List.range a).filter ((fun m => decide (m % a = r)) ∘ (a * c + ·))).length = 1 := by
+      rw [List.filter_congr (q := fun j => decide (j = r))]
+      · rw [List.filter_eq, List.length_replicate, List.count_eq_one_of_mem List.nodup_range (List.mem_range.mpr hr)]
+      · intro j hj
+        have hj := List.mem_range.mp hj
+        simp only [Function.comp, decide_eq_decide]
+        rw [Nat.add_comm, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt hj]
+    rw [this]
+
+/-- the n-digit numbers (n ≥ 2, `M = 10^(n-2)`) that start or end with 1: 18·10^(n-2) of them -/
+theorem count_starts_ends_one (M : Nat) (hM : 1 ≤ M) :
+    ((List.range (10 * (10 * M))).filter
+      (fun m => decide (10 * M ≤ m ∧ (m / (10 * M) = 1 ∨ m % 10 = 1)))).length = 18 * M := by
+  rw [show 10 * (10 * M) = 10 * M + (10 * M + 10 * (8 * M)) by ring, List.range_add, List.range_add,
+    List.map_append, List.map_map, List.filter_append, List.filter_append, List.length_append, List.length_append,
+    List.filter_map, List.filter_map, List.length_map, List.length_map]
+  have h1 : (List.range (10 * M)).filter (fun m => decide (10 * M ≤ m ∧ (m / (10 * M) = 1 ∨ m % 10 = 1))) = [] := by
+    rw [List.filter_eq_nil_iff]; intro m hm; have := List.mem_range.mp hm; simp; omega
+  have h2 : ((List.range (10 * M)).filter
+      ((fun m => decide (10 * M ≤ m ∧ (m / (10 * M) = 1 ∨ m % 10 = 1))) ∘ (10 * M + ·))).length = 10 * M := by
+    rw [List.filter_eq_self.mpr, List.length_range]
+    intro j hj; have := List.mem_range.mp hj
+    simp only [Function.comp, decide_eq_true_eq]
+    refine ⟨by omega, Or.inl ?_⟩
+    rw [Nat.add_comm, Nat.add_div_right _ (by omega), Nat.div_eq_of_lt this]
+  have h3 : ((List.range (10 * (8 * M))).filter
+      ((fun m => decide (10 * M ≤ m ∧ (m / (10 * M) = 1 ∨ m % 10 = 1))) ∘ ((10 * M + ·) ∘ (10 * M + ·)))).length
+        = 8 * M := by
+    rw [List.filter_congr (q := fun j => decide (j % 10 = 1)), count_mod_range 10 (8 * M) 1 (by omega)]
+    intro j hj
+    have := List.mem_range.mp hj
+    simp only [Function.comp, decide_eq_decide]
+    have hd : (10 * M + (10 * M + j)) / (10 * M) ≠ 1 := by
+      intro h
+      have : 2 ≤ (10 * M + (10 * M + j)) / (10 * M) := (Nat.le_div_iff_mul_le (by omega)).mpr (by omega)
+      omega
+    have hm : (10 * M + (10 * M + j)) % 10 = j % 10 := by omega
+    constructor
+    · rintro ⟨_, h | h⟩
+      · exact absurd h hd
+      · omega
+    · intro h; exact ⟨by omega, Or.inr (by omega)⟩
+  rw [h1, h2, h3]; simp; ring
+
+/-- the count of the n-digit numbers that start or end with 1, as a closed form -/
+theorem starts_ends_one (n : Nat) (hn : 1 ≤ n) :
+    ((List.range (10 ^ n)).filter
+      (fun m => decide (10 ^ (n - 1) ≤ m ∧ (m / 10 ^ (n - 1) = 1 ∨ m % 10 = 1)))).length
+      = if n = 1 then 1 else 18 * 10 ^ (n - 2) := by
+  rcases Nat.lt_or_ge n 2 with h | h
+  · obtain rfl : n = 1 := by omega
+    decide
+  · rw [if_neg (by omega)]
+    obtain ⟨k, rfl⟩ : ∃ k, n = k + 2 := ⟨n - 2, by omega⟩
+    have := count_starts_ends_one (10 ^ k) (Nat.one_le_pow _ _ (by norm_num))
+    rw [show 10 ^ (k + 2) = 10 * (10 * 10 ^ k) by ring, show k + 2 - 1 = k + 1 by omega,
+      show 10 ^ (k + 1) = 10 * 10 ^ k by ring, show k + 2 - 2 = k by omega]
+    exact this
+
+/-! Number theory with efficient programs (2026-12-25): HumanEval states primality and divisors by trial division
+up to `n`; `Nat.minFac` and `Nat.primeFactorsList` try divisors up to √n only, and `powMod` squares. -/
+
+/-- primality as trial division by every number below `n` (how HumanEval states it); `decide (Nat.Prime n)` computes
+it with `Nat.minFac`, trying divisors up to √n only -/
+theorem prime_iff_trial (n : Nat) : Nat.Prime n ↔ (n ≥ 2 ∧ ∀ d, d < n → d ≥ 2 → n % d ≠ 0) := by
+  rw [Nat.prime_def_lt]
+  constructor
+  · rintro ⟨h2, h⟩
+    refine ⟨h2, fun d hd hd2 hmod => ?_⟩
+    have := h d hd (Nat.dvd_of_mod_eq_zero hmod)
+    omega
+  · rintro ⟨h2, h⟩
+    refine ⟨h2, fun m hm hdvd => ?_⟩
+    rcases Nat.lt_or_ge m 2 with h' | h'
+    · interval_cases m
+      · rw [Nat.zero_dvd] at hdvd; omega
+      · rfl
+    · exact absurd (Nat.mod_eq_zero_of_dvd hdvd) (h m hm h')
+
+theorem prime_iff_range'_all (n : Nat) (hn : n ≥ 2) :
+    Nat.Prime n ↔ (List.range' 2 (n - 2)).all (fun k => decide (n % k ≠ 0)) = true := by
+  rw [prime_iff_trial, List.all_eq_true]
+  simp only [List.mem_range', decide_eq_true_eq]
+  constructor
+  · rintro ⟨_, h⟩ x ⟨i, hi, rfl⟩
+    exact h _ (by omega) (by omega)
+  · intro h
+    refine ⟨hn, fun d hd hd2 => h d ⟨d - 2, by omega, by omega⟩⟩
+
+/-- the largest proper divisor of `n > 1`: `n / minFac n` (minFac tries divisors up to √n) -/
+theorem div_minFac_largest (n : Nat) (hn : n > 1) :
+    n / n.minFac > 0 ∧ n / n.minFac < n ∧ n % (n / n.minFac) = 0 ∧
+      ∀ d, d < n → n / n.minFac < d → n % d ≠ 0 := by
+  have hp := Nat.minFac_prime (show n ≠ 1 by omega)
+  have hp2 := hp.two_le
+  have hdvd := Nat.minFac_dvd n
+  obtain ⟨q, hq⟩ := hdvd
+  have hpos : 0 < n.minFac := by omega
+  have hqd : n / n.minFac = q := by nth_rewrite 1 [hq]; exact Nat.mul_div_cancel_left q hpos
+  rw [hqd]
+  have hq0 : q > 0 := by
+    rcases Nat.eq_zero_or_pos q with h | h
+    · rw [h, Nat.mul_zero] at hq; omega
+    · exact h
+  refine ⟨hq0, by nlinarith, by rw [hq]; simp, ?_⟩
+  intro d hd hqd' hmod
+  obtain ⟨e, he⟩ := Nat.dvd_of_mod_eq_zero hmod
+  have he2 : e ≥ 2 := by
+    rcases Nat.lt_or_ge e 2 with h | h
+    · interval_cases e <;> simp at he <;> omega
+    · exact h
+  have hle := Nat.minFac_le_of_dvd (n := n) he2 (Dvd.intro_left d he.symm)
+  nlinarith [Nat.mul_le_mul_left d hle, Nat.mul_lt_mul_of_pos_right hqd' hpos]
+
+/-- the largest prime factor of `n > 1`, from its prime factorization (`Nat.primeFactorsList`: about √n steps) -/
+theorem maxPrimeFactor_spec (n : Nat) (hn : n > 1) :
+    Nat.Prime ((Nat.primeFactorsList n).foldl max 0) ∧ (Nat.primeFactorsList n).foldl max 0 ∣ n ∧
+      ∀ q, Nat.Prime q → q ∣ n → q ≤ (Nat.primeFactorsList n).foldl max 0 := by
+  have hne : Nat.primeFactorsList n ≠ [] := by
+    intro h
+    rw [Nat.primeFactorsList_eq_nil] at h
+    omega
+  have key : ∀ (l : List Nat) (b : Nat), (l.foldl max b = b ∨ l.foldl max b ∈ l) ∧ b ≤ l.foldl max b ∧
+      ∀ x ∈ l, x ≤ l.foldl max b := by
+    intro l
+    induction l with
+    | nil => intro b; simp
+    | cons y r ih =>
+      intro b
+      simp only [List.foldl_cons, List.mem_cons, forall_eq_or_imp]
+      obtain ⟨h1, h2, h3⟩ := ih (max b y)
+      refine ⟨?_, by omega, by omega, h3⟩
+      rcases h1 with h1 | h1
+      · rw [h1]; rcases Nat.le_total b y with hb | hb
+        · right; left; omega
+        · left; omega
+      · right; right; exact h1
+  obtain ⟨h1, _, h3⟩ := key (Nat.primeFactorsList n) 0
+  have hmem : (Nat.primeFactorsList n).foldl max 0 ∈ Nat.primeFactorsList n := by
+    rcases h1 with h1 | h1
+    · obtain ⟨x, hx⟩ := List.exists_mem_of_ne_nil _ hne
+      have := h3 x hx
+      have := (Nat.prime_of_mem_primeFactorsList hx).two_le
+      omega
+    · exact h1
+  refine ⟨Nat.prime_of_mem_primeFactorsList hmem, Nat.dvd_of_mem_primeFactorsList hmem, ?_⟩
+  intro q hq hqn
+  exact h3 q ((Nat.mem_primeFactorsList (by omega)).mpr ⟨hq, hqn⟩)
+
+/-- `a` is a product of three primes iff its prime factorization has three entries -/
+theorem three_primes_iff (a : Nat) :
+    (∃ p, p < a + 1 ∧ ∃ q, q < a + 1 ∧ ∃ r, r < a + 1 ∧ p * q * r = a ∧ Nat.Prime p ∧ Nat.Prime q ∧ Nat.Prime r) ↔
+      (Nat.primeFactorsList a).length = 3 := by
+  constructor
+  · rintro ⟨p, _, q, _, r, _, rfl, hp, hq, hr⟩
+    have hperm := Nat.primeFactorsList_unique (n := p * q * r) (l := [p, q, r]) (by simp [Nat.mul_assoc])
+      (by intro x hx; simp at hx; rcases hx with rfl | rfl | rfl <;> assumption)
+    rw [← hperm.length_eq]; rfl
+  · intro h
+    match hl : Nat.primeFactorsList a, h with
+    | [p, q, r], _ =>
+      have ha : a ≠ 0 := by intro h0; rw [h0, Nat.primeFactorsList_zero] at hl; simp at hl
+      have hprod := Nat.prod_primeFactorsList ha
+      rw [hl] at hprod
+      simp only [List.prod_cons, List.prod_nil, Nat.mul_one] at hprod
+      have hp := Nat.prime_of_mem_primeFactorsList (show p ∈ Nat.primeFactorsList a by rw [hl]; simp)
+      have hq := Nat.prime_of_mem_primeFactorsList (show q ∈ Nat.primeFactorsList a by rw [hl]; simp)
+      have hr := Nat.prime_of_mem_primeFactorsList (show r ∈ Nat.primeFactorsList a by rw [hl]; simp)
+      have := hp.two_le; have := hq.two_le; have := hr.two_le
+      have h1 := Nat.mul_le_mul_left p (Nat.mul_le_mul hq.two_le hr.two_le)
+      have h2 := Nat.mul_le_mul_right (q * r) hp.two_le
+      have h3 := Nat.mul_le_mul_left q hr.two_le
+      have h4 := Nat.mul_le_mul_right r hq.two_le
+      refine ⟨p, by omega, q, by omega, r, by omega, by rw [← hprod]; ring, hp, hq, hr⟩
+
+/-- `b ^ e % m` by repeated squaring: about log e steps -/
+def powMod (b e m : Nat) : Nat :=
+  if e = 0 then 1 % m else
+    let h := powMod b (e / 2) m
+    if e % 2 = 0 then h * h % m else h * h % m * b % m
+termination_by e
+decreasing_by omega
+
+theorem powMod_eq (b e m : Nat) : powMod b e m = b ^ e % m := by
+  induction e using Nat.strong_induction_on with
+  | _ e ih =>
+    rw [powMod]
+    split
+    · subst_vars; simp
+    · have h := ih (e / 2) (by omega)
+      simp only [h]
+      rcases Nat.mod_two_eq_zero_or_one e with he | he
+      · rw [if_pos he, ← Nat.mul_mod, ← pow_add, show e / 2 + e / 2 = e by omega]
+      · rw [if_neg (by omega), ← Nat.mul_mod, ← pow_add, Nat.mod_mul_mod, ← pow_succ,
+          show e / 2 + e / 2 + 1 = e by omega]
+
+
+/-! Searches bounded by a root or a logarithm instead of the input (2026-12-25). -/
+
+/-- a cube root need not be searched beyond √m + 1 -/
+theorem cube_search (m : Nat) :
+    (∃ k, k < m + 2 ∧ k ^ 3 = m) ↔ (List.range (Nat.sqrt m + 2)).any (fun k => decide (k ^ 3 = m)) = true := by
+  rw [List.any_eq_true]
+  constructor
+  · rintro ⟨k, _, hk⟩
+    refine ⟨k, List.mem_range.mpr ?_, by simpa using hk⟩
+    rcases Nat.eq_zero_or_pos k with h0 | hpos
+    · omega
+    · have hkk : k * k ≤ m := by
+        calc k * k ≤ k * k * k := Nat.le_mul_of_pos_right _ hpos
+          _ = m := by rw [← hk]; ring
+      have := Nat.le_sqrt.mpr hkk
+      omega
+  · rintro ⟨k, hk, hk3⟩
+    have := List.mem_range.mp hk
+    refine ⟨k, ?_, by simpa using hk3⟩
+    have := Nat.sqrt_le_self m
+    omega
+
+/-- an exponent of 2 need not be searched beyond log₂ n (for any `f` computing powers of 2) -/
+theorem pow2_search (n : Int) (f : Nat → Int) (hf : ∀ x, f x = 2 ^ x) :
+    (∃ x : Nat, f x = n ∧ n > 0) ↔
+      (List.range (Nat.log 2 n.toNat + 1)).any (fun x => decide (f x = n ∧ n > 0)) = true := by
+  constructor
+  · rintro ⟨x, hx, hn⟩
+    rw [List.any_eq_true]
+    refine ⟨x, List.mem_range.mpr ?_, by simpa using ⟨hx, hn⟩⟩
+    rw [hf] at hx
+    have h2 : ((2 ^ x : Nat) : Int) = n := by rw [← hx]; push_cast; ring
+    have h3 : n.toNat = 2 ^ x := by omega
+    have hl : Nat.log 2 n.toNat = x := by rw [h3]; exact Nat.log_pow (by norm_num) x
+    omega
+  · intro h
+    obtain ⟨x, _, hx⟩ := List.any_eq_true.mp h
+    exact ⟨x, by simpa using hx⟩
+
 end Refine
 '''
 

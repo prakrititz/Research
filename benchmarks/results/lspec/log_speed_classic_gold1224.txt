@@ -1,0 +1,5 @@
+classic_fast_power             classic_gold_cls1224b_joint                             fast           eval=0.029 peak=3.67GB
+classic_isqrt                  classic_gold_cls1224_joint                              fast           eval=0.036 peak=3.65GB
+classic_reverse                classic_gold_cls1224_joint                              fast           eval=0.029 peak=3.66GB
+classic_sort_list              classic_gold_cls1224_joint                              fast           eval=0.026 peak=3.65GB
+classic_sqrt_approx            classic_gold_cls1224_joint                              n/a (parameter types) eval=None peak=NoneGB

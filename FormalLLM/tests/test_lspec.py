@@ -638,3 +638,26 @@ def test_efficient_algorithms_names_hint_and_refusal():
     assert engine.lean_args("p a (Refine.lcs a.toList (b.toList)) h", len("p a (Refine.lcs"), 2) == ["a.toList", "(b.toList)"]
     tac = engine.efficient_tactics("f_postcond nums (Refine.lisLength nums) h_precond", "f_postcond", "f_precond", verina)
     assert len(tac) == 1 and "Refine.lisLength_spec nums" in tac[0]
+
+
+def test_search_specifications_hint_and_tactics():
+    """2026-12-25: a specification that searches every number up to the input (trial division, 10^n numbers, every
+    walk) shows the library's efficient functions, and the prover closes the goal for a program that uses them"""
+    from FormalLLM.dsl import prompts
+    from FormalLLM.lean import engine
+    trial = "def p_postcond (n : Nat) (result: Bool) :=\n  result = true ↔ (n ≥ 2 ∧ ∀ d, d < n → d ≥ 2 → n % d ≠ 0)"
+    assert "Nat.minFac" in " ".join(prompts.efficient_hint(trial))
+    assert "Refine.powMod" in " ".join(prompts.efficient_hint("def m_postcond (n p r : Nat) := r = 2 ^ n % p"))
+    assert not prompts.efficient_hint("def g (l : List Int) : Prop := l.length > 0")
+    tac = engine.number_tactics("p_postcond n (decide (Nat.Prime n)) h_precond", "p_postcond", "p_precond", trial)
+    assert tac and "Refine.prime_iff_trial" in tac[-1]
+    assert "Refine.div_minFac_largest n" in engine.number_tactics("d_postcond n (n / Nat.minFac n) h_precond",
+                                                                   "d_postcond", "d_precond", "")[0]
+    assert "Refine.powMod_eq" in engine.number_tactics("m_postcond n p (Refine.powMod 2 n p) h_precond",
+                                                        "m_postcond", "m_precond", "")[0]
+    assert not engine.number_tactics("q_postcond n (n + 1) h_precond", "q_postcond", "q_precond", trial)
+    count = ("def s_postcond (n : Nat) (result: Nat) :=\n  result = ((List.range (10 ^ n)).filter (fun m => "
+             "10 ^ (n - 1) ≤ m ∧ (m / 10 ^ (n - 1) = 1 ∨ m % 10 = 1))).length")
+    tac = engine.closed_form_tactics("s_postcond n (if n = 1 then 1 else 18 * 10 ^ (n - 2)) h_precond", "s_postcond",
+                                     "s_precond", count)
+    assert len(tac) == 1 and "Refine.starts_ends_one n" in tac[0]

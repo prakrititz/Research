@@ -1,0 +1,17 @@
+theorem t83 (n : Nat) (h_precond : startsOneEnds_precond n) :
+    startsOneEnds_postcond n (if n = 1 then 1 else 18 * 10 ^ (n - 2)) h_precond := by
+  (try unfold startsOneEnds_precond at *)
+  unfold startsOneEnds_postcond
+  rw [Refine.starts_ends_one n (by omega)]
+theorem t83b (n : Nat) (h_precond : startsOneEnds_precond n) (h : n = 1) :
+    startsOneEnds_postcond n 1 h_precond := by
+  (try unfold startsOneEnds_precond at *)
+  unfold startsOneEnds_postcond
+  rw [Refine.starts_ends_one n (by omega)]
+  simp_all
+theorem t83c (n : Nat) (h_precond : startsOneEnds_precond n) (h : ¬ n = 1) :
+    startsOneEnds_postcond n (18 * 10 ^ (n - 2)) h_precond := by
+  (try unfold startsOneEnds_precond at *)
+  unfold startsOneEnds_postcond
+  rw [Refine.starts_ends_one n (by omega)]
+  simp_all

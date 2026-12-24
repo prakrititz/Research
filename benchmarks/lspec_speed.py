@@ -29,14 +29,16 @@ sys.path.insert(0, ROOT)
 LSPEC = os.path.join(ROOT, "benchmarks", "results", "lspec")
 
 
-def values(typ: str, n: int, seed: int):
-    """Lean source of a pseudo-random value of type ``typ`` with ``n`` elements (or equal to ``n``); None if unknown."""
+def values(typ: str, n: int, seed: int, number=None):
+    """Lean source of a pseudo-random value of type ``typ`` with ``n`` elements (or equal to ``number``, default ``n``);
+    None if unknown."""
+    num = n if number is None else number
     ints = [((i * 7919 + seed * 104729 + 13) % 101) - 50 for i in range(n)]
     t = typ.strip()
     if t in ("Nat", "ℕ"):
-        return str(n)
+        return str(num)
     if t in ("Int", "ℤ"):
-        return str(n)
+        return str(num)
     m = re.fullmatch(r"(List|Array) (Int|ℤ|Nat|ℕ|Char|String|Bool)", t)
     if t == "String" or (m and m.group(2) == "Char"):
         chars = "".join("abcde"[(i * 31 + seed * 7) % 5] for i in range(n))
@@ -58,10 +60,10 @@ def values(typ: str, n: int, seed: int):
     return f"#[{body}]" if t.startswith("Array") else f"[{body}]"
 
 
-def speed_file(task, source: str, n: int, limit: float):
+def speed_file(task, source: str, n: int, limit: float, number=None):
     args = []
     for k, (name, typ) in enumerate(task.params):
-        v = values(typ, n, k + 1)
+        v = values(typ, n, k + 1, number)
         if v is None:
             return None
         args.append(f"({v} : {typ})")
@@ -165,6 +167,9 @@ def main():
     ap.add_argument("--baseline", nargs="*", help="plain-call results (benchmarks/results/<dataset>/baseline_*.jsonl): "
                     "test their programs that passed every test (with --only: of those tasks)")
     ap.add_argument("--size", type=int, default=60)
+    ap.add_argument("--number", type=int, default=None,
+                    help="value of Nat and Int parameters (default: --size); a large one (10^9) shows a loop over every "
+                         "value up to the input (pseudo-polynomial: fast for 60, slow for 10^9)")
     ap.add_argument("--limit", type=float, default=5.0, help="seconds the evaluation may take")
     ap.add_argument("--max-gb", type=float, default=9.0, help="memory the Lean process may hold (Mathlib loaded: ~4 GB)")
     ap.add_argument("--total", type=float, default=1200.0, help="seconds for the whole file (compile and evaluation)")
@@ -212,8 +217,8 @@ def main():
             if (task_id, rel) in done or (task_id, "*") in done:
                 continue
             task = ds.load(task_id)
-            text = speed_file(task, open(cert, encoding="utf8").read(), args.size, args.limit)
-            row = {"id": task_id, "run": run, "file": os.path.relpath(cert, ROOT).replace("\\", "/"), "size": args.size,
+            text = speed_file(task, open(cert, encoding="utf8").read(), args.size, args.limit, args.number)
+            row = {"id": task_id, "run": run, "file": os.path.relpath(cert, ROOT).replace("\\", "/"), "size": args.size, "number": args.number,
                    "limit": args.limit}
             if text is None:
                 row.update(verdict="n/a (parameter types)", params=task.params)

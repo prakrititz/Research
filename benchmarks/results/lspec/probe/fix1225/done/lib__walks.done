@@ -1,0 +1,234 @@
+
+namespace Refine
+
+/-- every walk of `k` cells: a start in `cells`, then each next cell one of `step` of the last -/
+def walks {α : Type} [Inhabited α] (cells : List α) (step : α → List α) : Nat → List (List α)
+  | 0 => [[]]
+  | 1 => cells.map (fun c => [c])
+  | k + 2 => (walks cells step (k + 1)).flatMap (fun w => (step w.getLast!).map (fun q => w ++ [q]))
+
+def minOf (l : List Nat) : Nat := l.foldl min (l.headD 0)
+
+theorem minOf_spec (l : List Nat) (h : l ≠ []) : minOf l ∈ l ∧ ∀ x ∈ l, minOf l ≤ x := by
+  obtain ⟨a, t, rfl⟩ := List.exists_cons_of_ne_nil h
+  simp only [minOf, List.headD_cons, List.foldl_cons, Nat.min_self]
+  have key : ∀ (t : List Nat) (b : Nat), (t.foldl min b = b ∨ t.foldl min b ∈ t) ∧
+      t.foldl min b ≤ b ∧ ∀ x ∈ t, t.foldl min b ≤ x := by
+    intro t
+    induction t with
+    | nil => intro b; simp
+    | cons y r ih =>
+      intro b
+      simp only [List.foldl_cons, List.mem_cons, forall_eq_or_imp]
+      obtain ⟨h1, h2, h3⟩ := ih (min b y)
+      refine ⟨?_, by omega, by omega, h3⟩
+      rcases h1 with h1 | h1
+      · rw [h1]; rcases Nat.le_total b y with hb | hb
+        · left; omega
+        · right; left; omega
+      · right; right; exact h1
+  obtain ⟨h1, h2, h3⟩ := key t a
+  refine ⟨?_, ?_⟩
+  · rcases h1 with h1 | h1
+    · rw [h1]; simp
+    · simp [h1]
+  · intro x hx
+    rcases List.mem_cons.mp hx with rfl | hx
+    · exact h2
+    · exact h3 x hx
+
+/-- lexicographic comparison of `a ++ x` and `b ++ y` when `a`, `b` have the same length -/
+theorem lt_append_iff (a b x y : List Nat) (h : a.length = b.length) :
+    a ++ x < b ++ y ↔ a < b ∨ (a = b ∧ x < y) := by
+  induction a generalizing b with
+  | nil =>
+    cases b with
+    | nil => simp [List.not_lt_nil]
+    | cons _ _ => simp at h
+  | cons p a ih =>
+    cases b with
+    | nil => simp at h
+    | cons q b =>
+      simp only [List.length_cons, Nat.add_right_cancel_iff] at h
+      simp only [List.cons_append, List.cons_lt_cons_iff, ih b h, List.cons.injEq]
+      constructor
+      · rintro (h1 | ⟨rfl, h2 | ⟨rfl, h3⟩⟩)
+        · exact Or.inl (Or.inl h1)
+        · exact Or.inl (Or.inr ⟨rfl, h2⟩)
+        · exact Or.inr ⟨⟨rfl, rfl⟩, h3⟩
+      · rintro ((h1 | ⟨rfl, h2⟩) | ⟨⟨rfl, rfl⟩, h3⟩)
+        · exact Or.inl h1
+        · exact Or.inr ⟨rfl, Or.inl h2⟩
+        · exact Or.inr ⟨rfl, Or.inr ⟨rfl, h3⟩⟩
+
+theorem lt_or_gt_of_ne_len (a b : List Nat) (h : a.length = b.length) (hne : a ≠ b) : a < b ∨ b < a := by
+  induction a generalizing b with
+  | nil => cases b with
+    | nil => exact absurd rfl hne
+    | cons _ _ => simp at h
+  | cons p a ih =>
+    cases b with
+    | nil => simp at h
+    | cons q b =>
+      simp only [List.length_cons, Nat.add_right_cancel_iff] at h
+      simp only [List.cons_lt_cons_iff]
+      rcases Nat.lt_trichotomy p q with hpq | rfl | hpq
+      · exact Or.inl (Or.inl hpq)
+      · have : a ≠ b := fun e => hne (by rw [e])
+        rcases ih b h this with h1 | h1
+        · exact Or.inl (Or.inr ⟨rfl, h1⟩)
+        · exact Or.inr (Or.inr ⟨rfl, h1⟩)
+      · exact Or.inr (Or.inl hpq)
+
+theorem lt_asymm_nat (a b : List Nat) (h : a < b) : ¬ b < a := by
+  induction a generalizing b with
+  | nil => intro h'; exact List.not_lt_nil _ h'
+  | cons p a ih =>
+    cases b with
+    | nil => exact absurd h (List.not_lt_nil _)
+    | cons q b =>
+      simp only [List.cons_lt_cons_iff] at h ⊢
+      rcases h with h | ⟨rfl, h⟩
+      · rintro (h' | ⟨h', _⟩) <;> omega
+      · rintro (h' | ⟨_, h'⟩)
+        · omega
+        · exact ih b h h'
+
+theorem walks_length {α : Type} [Inhabited α] (cells : List α) (step : α → List α) :
+    ∀ k, ∀ w ∈ walks cells step k, w.length = k
+  | 0 => by simp [walks]
+  | 1 => by simp [walks]
+  | k + 2 => by
+    intro w hw
+    simp only [walks, List.mem_flatMap, List.mem_map] at hw
+    obtain ⟨v, hv, q, _, rfl⟩ := hw
+    simp [walks_length cells step (k + 1) v hv]
+
+theorem walks_succ {α : Type} [Inhabited α] (cells : List α) (step : α → List α) (j : Nat) (hj : 1 ≤ j) :
+    walks cells step (j + 1) = (walks cells step j).flatMap (fun w => (step w.getLast!).map (fun q => w ++ [q])) := by
+  obtain ⟨i, rfl⟩ : ∃ i, j = i + 1 := ⟨j - 1, by omega⟩
+  rfl
+
+/-- the greedy walk: `S` holds every last cell of a walk whose values are `acc` (the least so far) -/
+def lexWalkGo {α : Type} [DecidableEq α] (step : α → List α) (val : α → Nat) :
+    Nat → List α → List Nat → List Nat
+  | 0, _, acc => acc
+  | k + 1, S, acc =>
+    let cand := (S.flatMap step).dedup
+    let m := minOf (cand.map val)
+    lexWalkGo step val k (cand.filter (fun c => val c = m)) (acc ++ [m])
+
+/-- the lexicographically least list of values along a walk of `k` cells, in about k·|cells| steps -/
+def lexMinWalk {α : Type} [DecidableEq α] (cells : List α) (step : α → List α) (val : α → Nat) (k : Nat) : List Nat :=
+  if k = 0 then [] else
+    let m := minOf (cells.map val)
+    lexWalkGo step val (k - 1) (cells.dedup.filter (fun c => val c = m)) [m]
+
+def WalkInv {α : Type} [Inhabited α] (cells : List α) (step : α → List α) (val : α → Nat)
+    (j : Nat) (S : List α) (acc : List Nat) : Prop :=
+  S ≠ [] ∧ (∀ s ∈ S, s ∈ cells ∧ ∃ w ∈ walks cells step j, w.map val = acc ∧ w.getLast! = s) ∧
+    (∀ w ∈ walks cells step j, w.map val = acc → w.getLast! ∈ S) ∧
+    (∀ w ∈ walks cells step j, ¬ w.map val < acc) ∧ acc.length = j
+
+theorem walkInv_step {α : Type} [Inhabited α] [DecidableEq α] (cells : List α) (step : α → List α) (val : α → Nat)
+    (hstep : ∀ c ∈ cells, step c ≠ [] ∧ ∀ q ∈ step c, q ∈ cells)
+    (j : Nat) (hj : 1 ≤ j) (S : List α) (acc : List Nat) (h : WalkInv cells step val j S acc) :
+    WalkInv cells step val (j + 1)
+      (((S.flatMap step).dedup).filter (fun c => val c = minOf (((S.flatMap step).dedup).map val)))
+      (acc ++ [minOf (((S.flatMap step).dedup).map val)]) := by
+  obtain ⟨hS, hS1, hS2, hS3, hlen⟩ := h
+  set cand := (S.flatMap step).dedup with hcand
+  have hcne : cand ≠ [] := by
+    obtain ⟨s, hs⟩ := List.exists_mem_of_ne_nil S hS
+    obtain ⟨q, hq⟩ := List.exists_mem_of_ne_nil _ (hstep s (hS1 s hs).1).1
+    exact List.ne_nil_of_mem (a := q) (by rw [hcand, List.mem_dedup, List.mem_flatMap]; exact ⟨s, hs, hq⟩)
+  obtain ⟨hm1, hm2⟩ := minOf_spec (cand.map val) (by simpa using hcne)
+  set m := minOf (cand.map val) with hm
+  have hmemc : ∀ q, q ∈ cand ↔ ∃ s ∈ S, q ∈ step s := by
+    intro q; rw [hcand, List.mem_dedup, List.mem_flatMap]
+  unfold WalkInv
+  rw [walks_succ cells step j hj]
+  refine ⟨?_, ?_, ?_, ?_, by simp [hlen]⟩
+  · obtain ⟨c, hc, hcv⟩ := List.mem_map.mp hm1
+    exact List.ne_nil_of_mem (a := c) (List.mem_filter.mpr ⟨hc, by simp [hcv]⟩)
+  · intro s' hs'
+    obtain ⟨hs'c, hs'v⟩ := List.mem_filter.mp hs'
+    obtain ⟨s, hs, hq⟩ := (hmemc s').mp hs'c
+    obtain ⟨hsc, w, hw, hwv, hwl⟩ := hS1 s hs
+    refine ⟨(hstep s hsc).2 s' hq, w ++ [s'], ?_, ?_, ?_⟩
+    · exact List.mem_flatMap.mpr ⟨w, hw, List.mem_map.mpr ⟨s', by rw [hwl]; exact hq, rfl⟩⟩
+    · simp [hwv, of_decide_eq_true hs'v]
+    · simp
+  · intro w' hw' hv
+    obtain ⟨w, hw, q, hq, rfl⟩ := by simpa only [List.mem_flatMap, List.mem_map] using hw'
+    have hwlen := walks_length cells step j w hw
+    simp only [List.map_append, List.map_cons, List.map_nil] at hv
+    obtain ⟨h1, h2⟩ := List.append_inj hv (by simp [hwlen, hlen])
+    have hq' : q ∈ cand := (hmemc q).mpr ⟨_, hS2 w hw h1, hq⟩
+    have hl : (w ++ [q]).getLast! = q := by simp [List.getLast!_eq_getLast?_getD]
+    rw [hl]
+    exact List.mem_filter.mpr ⟨hq', by simp_all⟩
+  · intro w' hw'
+    obtain ⟨w, hw, q, hq, rfl⟩ := by simpa only [List.mem_flatMap, List.mem_map] using hw'
+    have hwlen := walks_length cells step j w hw
+    simp only [List.map_append, List.map_cons, List.map_nil]
+    rw [lt_append_iff _ _ _ _ (by simp [hwlen, hlen])]
+    rintro (h1 | ⟨h1, h2⟩)
+    · exact hS3 w hw h1
+    · have hq' : q ∈ cand := (hmemc q).mpr ⟨_, hS2 w hw h1, hq⟩
+      have := hm2 (val q) (List.mem_map.mpr ⟨q, hq', rfl⟩)
+      simp only [List.cons_lt_cons_iff, List.not_lt_nil, and_false, or_false] at h2
+      omega
+
+theorem lexWalkGo_spec {α : Type} [Inhabited α] [DecidableEq α] (cells : List α) (step : α → List α)
+    (val : α → Nat) (hstep : ∀ c ∈ cells, step c ≠ [] ∧ ∀ q ∈ step c, q ∈ cells) :
+    ∀ k j S acc, 1 ≤ j → WalkInv cells step val j S acc →
+      (∃ w ∈ walks cells step (j + k), w.map val = lexWalkGo step val k S acc) ∧
+        ∀ w ∈ walks cells step (j + k), ¬ w.map val < lexWalkGo step val k S acc := by
+  intro k
+  induction k with
+  | zero =>
+    intro j S acc _ h
+    obtain ⟨hS, hS1, _, hS3, _⟩ := h
+    obtain ⟨s, hs⟩ := List.exists_mem_of_ne_nil S hS
+    obtain ⟨_, w, hw, hwv, _⟩ := hS1 s hs
+    exact ⟨⟨w, hw, hwv⟩, hS3⟩
+  | succ k ih =>
+    intro j S acc hj h
+    have := ih (j + 1) _ _ (by omega) (walkInv_step cells step val hstep j hj S acc h)
+    rw [show j + (k + 1) = j + 1 + k by omega]
+    exact this
+
+/-- the greedy walk is the lexicographically least walk of `k` cells -/
+theorem lexMinWalk_spec {α : Type} [Inhabited α] [DecidableEq α] (cells : List α) (step : α → List α)
+    (val : α → Nat) (hcells : cells ≠ []) (hstep : ∀ c ∈ cells, step c ≠ [] ∧ ∀ q ∈ step c, q ∈ cells)
+    (k : Nat) (hk : 1 ≤ k) :
+    (∃ w ∈ walks cells step k, w.map val = lexMinWalk cells step val k) ∧
+      ∀ w ∈ walks cells step k, ¬ w.map val < lexMinWalk cells step val k := by
+  obtain ⟨hm1, hm2⟩ := minOf_spec (cells.map val) (by simpa using hcells)
+  set m := minOf (cells.map val) with hm
+  have hinv : WalkInv cells step val 1 (cells.dedup.filter (fun c => val c = m)) [m] := by
+    refine ⟨?_, ?_, ?_, ?_, rfl⟩
+    · obtain ⟨c, hc, hcv⟩ := List.mem_map.mp hm1
+      exact List.ne_nil_of_mem (a := c) (List.mem_filter.mpr ⟨List.mem_dedup.mpr hc, by simp [hcv]⟩)
+    · intro s hs
+      obtain ⟨hs1, hs2⟩ := List.mem_filter.mp hs
+      refine ⟨List.mem_dedup.mp hs1, [s], by simp [walks, List.mem_dedup.mp hs1], by simp_all, by simp⟩
+    · intro w hw hv
+      simp only [walks, List.mem_map] at hw
+      obtain ⟨c, hc, rfl⟩ := hw
+      simp only [List.map_cons, List.map_nil, List.cons.injEq, and_true] at hv
+      simp [List.mem_filter, List.mem_dedup, hc, hv]
+    · intro w hw
+      simp only [walks, List.mem_map] at hw
+      obtain ⟨c, hc, rfl⟩ := hw
+      have := hm2 (val c) (List.mem_map.mpr ⟨c, hc, rfl⟩)
+      simp only [List.map_cons, List.map_nil, List.cons_lt_cons_iff, List.not_lt_nil, and_false, or_false]
+      omega
+  have := lexWalkGo_spec cells step val hstep (k - 1) 1 _ _ (le_refl 1) hinv
+  rw [show 1 + (k - 1) = k by omega] at this
+  unfold lexMinWalk
+  rw [if_neg (by omega)]
+  exact this
+
+end Refine

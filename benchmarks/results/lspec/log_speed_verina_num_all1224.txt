@@ -1,0 +1,70 @@
+verina_basic_51                verina_openai-gpt-5.4-mini_ex2cross_mini13_1223_joint   fast           eval=0.03 peak=3.84GB
+verina_basic_69                verina_openai-gpt-5.4-mini_ex2cross_mini13_1223_joint   fast           eval=0.025 peak=3.66GB
+verina_advanced_72             verina_openai-gpt-5.4-mini_ex2cross_mini38_1223_joint   fast           eval=0.039 peak=3.66GB
+verina_advanced_52             verina_replay-run_mrp3_1221_joint                       slow           eval=5.0 peak=8.76GB
+verina_advanced_76             verina_replay-run_mrp1_1221_joint                       fast           eval=0.033 peak=3.68GB
+verina_basic_43                verina_replay-run_mrp1_1221_joint                       slow           eval=5.0 peak=3.69GB
+verina_advanced_41             verina_openai-gpt-5.4-mini_ex2cross_mini78_1221_joint   fast           eval=0.024 peak=3.65GB
+verina_advanced_64             verina_openai-gpt-5.4-mini_ex2cross_mini78_1221_joint   fast           eval=0.031 peak=3.66GB
+verina_advanced_69             verina_openai-gpt-5.4-mini_ex2cross_mini78_1221_joint   fast           eval=0.027 peak=3.84GB
+verina_advanced_9              verina_openai-gpt-5.4-mini_ex2cross_mini78_1221_joint   slow           eval=5.0 peak=8.55GB
+verina_basic_1                 verina_openai-gpt-5.4-mini_ex2cross_mini78_1221_joint   fast           eval=0.036 peak=3.66GB
+verina_basic_10                verina_openai-gpt-5.4-mini_ex2cross_mini78_1221_joint   fast           eval=0.033 peak=3.66GB
+verina_basic_100               verina_openai-gpt-5.4-mini_ex2cross_mini78_1221_joint   fast           eval=0.031 peak=3.65GB
+verina_basic_101               verina_openai-gpt-5.4-mini_ex2cross_mini78_1221_joint   fast           eval=0.005 peak=3.65GB
+verina_basic_107               verina_openai-gpt-5.4-mini_ex2cross_mini78_1221_joint   fast           eval=0.034 peak=3.65GB
+verina_basic_11                verina_openai-gpt-5.4-mini_ex2cross_mini78_1221_joint   fast           eval=0.037 peak=3.65GB
+verina_basic_12                verina_openai-gpt-5.4-mini_ex2cross_mini78_1221_joint   fast           eval=0.035 peak=3.66GB
+verina_basic_18                verina_openai-gpt-5.4-mini_ex2cross_mini78_1221_joint   fast           eval=0.025 peak=3.66GB
+verina_basic_26                verina_openai-gpt-5.4-mini_ex2cross_mini78_1221_joint   fast           eval=0.028 peak=3.66GB
+verina_basic_28                verina_openai-gpt-5.4-mini_ex2cross_mini78_1221_joint   slow           eval=5.0 peak=3.68GB
+verina_basic_29                verina_openai-gpt-5.4-mini_ex2cross_mini78_1221_joint   fast           eval=0.033 peak=3.65GB
+verina_basic_3                 verina_openai-gpt-5.4-mini_ex2cross_mini78_1221_joint   fast           eval=0.034 peak=3.66GB
+verina_basic_37                verina_openai-gpt-5.4-mini_ex2cross_mini78_1221_joint   fast           eval=0.035 peak=3.83GB
+verina_basic_39                verina_openai-gpt-5.4-mini_ex2cross_mini78_1221_joint   fast           eval=0.037 peak=3.67GB
+verina_basic_4                 verina_openai-gpt-5.4-mini_ex2cross_mini78_1221_joint   fast           eval=0.024 peak=3.67GB
+verina_basic_46                verina_openai-gpt-5.4-mini_ex2cross_mini78_1221_joint   fast           eval=0.027 peak=3.84GB
+verina_basic_5                 verina_openai-gpt-5.4-mini_ex2cross_mini78_1221_joint   fast           eval=0.023 peak=3.65GB
+verina_basic_50                verina_openai-gpt-5.4-mini_ex2cross_mini78_1221_joint   fast           eval=0.027 peak=3.65GB
+verina_advanced_79             verina_replay-run_fitted_mr1220_joint                   fast           eval=0.037 peak=3.7GB
+verina_advanced_23             verina_replay-run_mr1220_joint                          slow (memory)  eval=None peak=9.11GB
+verina_advanced_29             verina_replay-run_mr1220_joint                          fast           eval=0.182 peak=3.68GB
+verina_basic_102               verina_replay-run_fx1219g_joint                         fast           eval=0.025 peak=3.88GB
+verina_advanced_78             verina_replay-run_fx1219d_joint                         fast           eval=0.027 peak=3.69GB
+verina_advanced_80             verina_replay-run_fx1219d_joint                         fast           eval=0.025 peak=3.75GB
+verina_advanced_52             verina_openai-gpt-5.4_ex2cross_fitted_fx1218_joint      slow (memory)  eval=None peak=9.14GB
+verina_advanced_10             verina_replay-run_fx1219b_joint                         fast           eval=0.031 peak=3.68GB
+verina_advanced_71             verina_replay-run_i2d_joint                             fast           eval=0.031 peak=3.73GB
+verina_advanced_23             verina_openai-gpt-oss-120b_ex2cross_v2_joint            slow (memory)  eval=None peak=9.08GB
+verina_advanced_9              verina_openai-gpt-oss-120b_ex2cross_v2_joint            slow (memory)  eval=None peak=9.22GB
+verina_basic_28                verina_openai-gpt-oss-120b_ex2cross_v2_joint            slow (memory)  eval=None peak=9.13GB
+verina_basic_53                verina_openai-gpt-5.4-mini_ex2cross_v2new1130_joint     slow           eval=5.0 peak=3.66GB
+verina_basic_55                verina_openai-gpt-5.4-mini_ex2cross_v2new1130_joint     fast           eval=0.036 peak=3.66GB
+verina_basic_56                verina_openai-gpt-5.4-mini_ex2cross_v2new1130_joint     fast           eval=0.04 peak=3.67GB
+verina_basic_59                verina_openai-gpt-5.4-mini_ex2cross_v2new1130_joint     fast           eval=0.034 peak=3.65GB
+verina_basic_6                 verina_openai-gpt-5.4-mini_ex2cross_v2new1130_joint     fast           eval=0.037 peak=3.65GB
+verina_basic_62                verina_openai-gpt-5.4-mini_ex2cross_v2new1130_joint     fast           eval=0.023 peak=3.66GB
+verina_basic_64                verina_openai-gpt-5.4-mini_ex2cross_v2new1130_joint     fast           eval=0.035 peak=3.69GB
+verina_basic_65                verina_openai-gpt-5.4-mini_ex2cross_v2new1130_joint     fast           eval=0.029 peak=3.66GB
+verina_basic_66                verina_openai-gpt-5.4-mini_ex2cross_v2new1130_joint     fast           eval=0.002 peak=3.66GB
+verina_basic_68                verina_openai-gpt-5.4-mini_ex2cross_v2new1130_joint     fast           eval=0.027 peak=3.66GB
+verina_basic_7                 verina_openai-gpt-5.4-mini_ex2cross_v2new1130_joint     fast           eval=0.038 peak=3.65GB
+verina_basic_72                verina_openai-gpt-5.4-mini_ex2cross_v2new1130_joint     fast           eval=0.033 peak=3.65GB
+verina_basic_76                verina_openai-gpt-5.4-mini_ex2cross_v2new1130_joint     fast           eval=0.03 peak=3.65GB
+verina_basic_78                verina_openai-gpt-5.4-mini_ex2cross_v2new1130_joint     fast           eval=0.034 peak=3.65GB
+verina_basic_8                 verina_openai-gpt-5.4-mini_ex2cross_v2new1130_joint     fast           eval=0.028 peak=3.65GB
+verina_basic_80                verina_openai-gpt-5.4-mini_ex2cross_v2new1130_joint     fast           eval=0.025 peak=3.67GB
+verina_basic_81                verina_openai-gpt-5.4-mini_ex2cross_v2new1130_joint     fast           eval=0.031 peak=3.67GB
+verina_basic_84                verina_openai-gpt-5.4-mini_ex2cross_v2new1130_joint     fast           eval=0.026 peak=3.66GB
+verina_basic_91                verina_openai-gpt-5.4-mini_ex2cross_v2new1130_joint     fast           eval=0.029 peak=3.66GB
+verina_basic_92                verina_openai-gpt-5.4-mini_ex2cross_v2new1130_joint     fast           eval=0.042 peak=3.67GB
+verina_basic_95                verina_openai-gpt-5.4-mini_ex2cross_v2new1130_joint     fast           eval=0.033 peak=3.66GB
+verina_basic_96                verina_openai-gpt-5.4-mini_ex2cross_v2new1130_joint     fast           eval=0.027 peak=3.66GB
+verina_basic_97                verina_openai-gpt-5.4-mini_ex2cross_v2new1130_joint     n/a (no result) eval=None peak=3.66GB
+verina_basic_98                verina_openai-gpt-5.4-mini_ex2cross_v2new1130_joint     fast           eval=0.06 peak=3.65GB
+verina_basic_99                verina_openai-gpt-5.4-mini_ex2cross_v2new1130_joint     fast           eval=0.023 peak=3.65GB
+verina_basic_43                verina_openai-gpt-5.4-mini_ex2cross_fitted_v2fit1129_jo slow           eval=5.0 peak=3.69GB
+verina_advanced_52             verina_replay-run_ex2cross_synth4_joint                 slow (memory)  eval=None peak=9.16GB
+verina_advanced_14             verina_openai-gpt-5.4-mini_ex2cross_v2_joint            slow (memory)  eval=None peak=9.41GB
+verina_advanced_18             verina_openai-gpt-5.4-mini_ex2cross_v2_joint            fast           eval=0.032 peak=3.67GB
+verina_advanced_20             verina_openai-gpt-5.4-mini_ex2cross_v2retry_joint       fast           eval=0.031 peak=3.66GB

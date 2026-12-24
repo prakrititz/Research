@@ -1,0 +1,70 @@
+
+namespace Refine
+
+/-- among the numbers below `a * c`, exactly `c` leave remainder `r` on division by `a` -/
+theorem count_mod_range (a c r : Nat) (hr : r < a) :
+    ((List.range (a * c)).filter (fun m => decide (m % a = r))).length = c := by
+  induction c with
+  | zero => simp
+  | succ c ih =>
+    rw [Nat.mul_succ, List.range_add, List.filter_append, List.length_append, ih, List.filter_map, List.length_map]
+    have : ((List.range a).filter ((fun m => decide (m % a = r)) ∘ (a * c + ·))).length = 1 := by
+      rw [List.filter_congr (q := fun j => decide (j = r))]
+      · rw [List.filter_eq, List.length_replicate, List.count_eq_one_of_mem List.nodup_range (List.mem_range.mpr hr)]
+      · intro j hj
+        have hj := List.mem_range.mp hj
+        simp only [Function.comp, decide_eq_decide]
+        rw [Nat.add_comm, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt hj]
+    rw [this]
+
+/-- the n-digit numbers (n ≥ 2, `M = 10^(n-2)`) that start or end with 1: 18·10^(n-2) of them -/
+theorem count_starts_ends_one (M : Nat) (hM : 1 ≤ M) :
+    ((List.range (10 * (10 * M))).filter
+      (fun m => decide (10 * M ≤ m ∧ (m / (10 * M) = 1 ∨ m % 10 = 1)))).length = 18 * M := by
+  rw [show 10 * (10 * M) = 10 * M + (10 * M + 10 * (8 * M)) by ring, List.range_add, List.range_add,
+    List.map_append, List.map_map, List.filter_append, List.filter_append, List.length_append, List.length_append,
+    List.filter_map, List.filter_map, List.length_map, List.length_map]
+  have h1 : (List.range (10 * M)).filter (fun m => decide (10 * M ≤ m ∧ (m / (10 * M) = 1 ∨ m % 10 = 1))) = [] := by
+    rw [List.filter_eq_nil_iff]; intro m hm; have := List.mem_range.mp hm; simp; omega
+  have h2 : ((List.range (10 * M)).filter
+      ((fun m => decide (10 * M ≤ m ∧ (m / (10 * M) = 1 ∨ m % 10 = 1))) ∘ (10 * M + ·))).length = 10 * M := by
+    rw [List.filter_eq_self.mpr, List.length_range]
+    intro j hj; have := List.mem_range.mp hj
+    simp only [Function.comp, decide_eq_true_eq]
+    refine ⟨by omega, Or.inl ?_⟩
+    rw [Nat.add_comm, Nat.add_div_right _ (by omega), Nat.div_eq_of_lt this]
+  have h3 : ((List.range (10 * (8 * M))).filter
+      ((fun m => decide (10 * M ≤ m ∧ (m / (10 * M) = 1 ∨ m % 10 = 1))) ∘ ((10 * M + ·) ∘ (10 * M + ·)))).length
+        = 8 * M := by
+    rw [List.filter_congr (q := fun j => decide (j % 10 = 1)), count_mod_range 10 (8 * M) 1 (by omega)]
+    intro j hj
+    have := List.mem_range.mp hj
+    simp only [Function.comp, decide_eq_decide]
+    have hd : (10 * M + (10 * M + j)) / (10 * M) ≠ 1 := by
+      intro h
+      have : 2 ≤ (10 * M + (10 * M + j)) / (10 * M) := (Nat.le_div_iff_mul_le (by omega)).mpr (by omega)
+      omega
+    have hm : (10 * M + (10 * M + j)) % 10 = j % 10 := by omega
+    constructor
+    · rintro ⟨_, h | h⟩
+      · exact absurd h hd
+      · omega
+    · intro h; exact ⟨by omega, Or.inr (by omega)⟩
+  rw [h1, h2, h3]; simp; ring
+
+/-- the count of the n-digit numbers that start or end with 1, as a closed form -/
+theorem starts_ends_one (n : Nat) (hn : 1 ≤ n) :
+    ((List.range (10 ^ n)).filter
+      (fun m => decide (10 ^ (n - 1) ≤ m ∧ (m / 10 ^ (n - 1) = 1 ∨ m % 10 = 1)))).length
+      = if n = 1 then 1 else 18 * 10 ^ (n - 2) := by
+  rcases Nat.lt_or_ge n 2 with h | h
+  · obtain rfl : n = 1 := by omega
+    decide
+  · rw [if_neg (by omega)]
+    obtain ⟨k, rfl⟩ : ∃ k, n = k + 2 := ⟨n - 2, by omega⟩
+    have := count_starts_ends_one (10 ^ k) (Nat.one_le_pow _ _ (by norm_num))
+    rw [show 10 ^ (k + 2) = 10 * (10 * 10 ^ k) by ring, show k + 2 - 1 = k + 1 by omega,
+      show 10 ^ (k + 1) = 10 * 10 ^ k by ring, show k + 2 - 2 = k by omega]
+    exact this
+
+end Refine

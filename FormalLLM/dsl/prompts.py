@@ -64,8 +64,33 @@ EFFICIENT_FACT = ("Computed as written, a property over every subsequence takes 
                   "(n steps).")
 
 
+#: specifications that state a value by a search over every number up to the input (or below 10^n, or over every walk):
+#: computed as written, the program takes as many steps as that value (2026-12-25: 20 HumanEval and Verina programs,
+#: our own derivations included, were proved correct and ran for hours on large inputs). Each with the library's
+#: efficient functions (proved correct in ``lemmas.py``; the prover closes these goals with them)
+SEARCH_FACTS = [
+    (re.compile(r"% \w+ ≠ 0|Nat\.Prime|∣ \w+"),
+     "Primes and divisors: `is_prime(n)` and `Nat.minFac(n)` (the least prime factor of `n`) try divisors up to "
+     "√n only; `Nat.primeFactorsList(n)` is the prime factorization (in increasing order); the largest proper divisor "
+     "of `n > 1` is `n / Nat.minFac(n)`. A loop over every number below `n` takes `n` steps."),
+    (re.compile(r"\^ \w+ % \w+"),
+     "`Refine.powMod(b, e, m)` is `b ** e % m` by repeated squaring (log e steps)."),
+    (re.compile(r"List\.range \(\d+ \^ "),
+     "Listing every number below `10 ** n` (or `2 ** n`) takes that many steps: count them with a closed form."),
+    (re.compile(r"Nat → List \(List \(Nat × Nat\)\)"),
+     "`Refine.lexMinWalk(cells, step, val, k)` is the lexicographically least list of values `val` along a walk of "
+     "`k` cells (a start in `cells`, each next cell in `step(last)`), found greedily (about k·|cells| steps), not "
+     "by listing every walk."),
+    (re.compile(r"< \w+\.natAbs \+ \d|\(∃ \w+ ?: ?Nat, \w+ ?= ?\d ?\^ ?\w+\)|∃ \(x : Nat\), \(pow"),
+     "A search for an exponent or a root need not go up to the input: `k ** e = m` with `k >= 2` gives "
+     "`e <= Nat.log(2, m)`, and `k ** 3 = m` gives `k <= isqrt(m) + 1`."),
+]
+
+
 def efficient_hint(prelude: str) -> List[str]:
-    return ["", "Efficiency: " + EFFICIENT_FACT] if ENUMERATES.search(prelude or "") else []
+    facts = [EFFICIENT_FACT] if ENUMERATES.search(prelude or "") else []
+    facts += [fact for pattern, fact in SEARCH_FACTS if pattern.search(prelude or "")]
+    return ["", "Efficiency: " + " ".join(facts)] if facts else []
 
 
 def _examples(shown: List[str]) -> List[str]:

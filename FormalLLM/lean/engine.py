@@ -164,6 +164,103 @@ def lean_args(text: str, start: int, count: int) -> Optional[List[str]]:
     return out
 
 
+#: a specification that counts the n-digit numbers starting or ending with 1 by listing all 10^n numbers (HumanEval
+#: he_083): ``Refine.starts_ends_one`` gives the closed form, 1 or 18·10^(n-2) (2026-12-25)
+STARTS_ENDS_ONE = re.compile(r"\(List\.range \(10 \^ (\w+)\)\)\.filter \(fun (\w+) => 10 \^ \(\1 - 1\) ≤ \2 ∧ "
+                             r"\(\2 / 10 \^ \(\1 - 1\) = 1 ∨ \2 % 10 = 1\)\)")
+#: the specification's own walks on a grid (HumanEval he_129: ``walksOf``, ``gridCells``, ``stepsFrom``): every walk
+#: of k cells, 4^k of them; ``Refine.lexMinWalk`` is the greedy walk, proved the least by ``Refine.lexMinWalk_spec``
+GRID_WALKS = re.compile(r"def (\w+) \(n : Nat\) : Nat → List \(List \(Nat × Nat\)\)\s*\| 0 => \[\[\]\]\s*"
+                        r"\| 1 => \((\w+) n\)\.map \(fun c => \[c\]\)\s*"
+                        r"\| k \+ 2 => \(\1 n \(k \+ 1\)\)\.flatMap \(fun w => \((\w+) n w\.getLast!\)\.map")
+
+
+def closed_form_tactics(statement: str, post: str, pre: str, prelude: str) -> List[str]:
+    """Close a goal whose specification enumerates, for a program that computes the same value efficiently: the count
+    of the n-digit numbers starting or ending with 1 as a closed form, the least grid walk as the greedy walk."""
+    tactics = []
+    if not statement.startswith(post):
+        return tactics
+    m = STARTS_ENDS_ONE.search(prelude or "")
+    if m:
+        tactics.append(f"(try unfold {pre} at *)\n  have _hc := Refine.starts_ends_one {m.group(1)} (by omega)\n"
+                       f"  simp only [{post}]\n  first | omega | (split at _hc <;> simp_all <;> omega) | (simp_all; done)")
+    g = GRID_WALKS.search(prelude or "")
+    if g and "Refine.lexMinWalk" in statement:
+        walks, cells, steps = g.group(1), g.group(2), g.group(3)
+        tactics.append(
+            f"(try unfold {pre} at *)\n"
+            f"  have _hw : ∀ n k, {walks} n k = Refine.walks ({cells} n) ({steps} n) k := by\n"
+            "    intro n k\n    induction k with\n    | zero => rfl\n    | succ k ih =>\n      cases k with\n"
+            f"      | zero => rfl\n      | succ k => simp only [{walks}, Refine.walks, ih]\n"
+            f"  have _hs : ∀ n, 2 ≤ n → ∀ c ∈ {cells} n, {steps} n c ≠ [] ∧ ∀ q ∈ {steps} n c, q ∈ {cells} n := by\n"
+            "    intro n hn c hc\n    refine ⟨?_, fun q hq => (List.mem_filter.mp hq).1⟩\n    obtain ⟨i, j⟩ := c\n"
+            f"    simp only [{cells}, List.mem_flatMap, List.mem_map, List.mem_range, Prod.mk.injEq] at hc\n"
+            "    obtain ⟨a, ha, b, hb, rfl, rfl⟩ := hc\n    rcases Nat.lt_or_ge (b + 1) n with h | h\n"
+            "    · exact List.ne_nil_of_mem (a := (a, b + 1))\n"
+            f"        (List.mem_filter.mpr ⟨by simp [{cells}]; omega, by simp⟩)\n"
+            "    · exact List.ne_nil_of_mem (a := (a, b - 1))\n"
+            f"        (List.mem_filter.mpr ⟨by simp [{cells}]; omega, by simp; omega⟩)\n"
+            f"  have _hc : ∀ n, 1 ≤ n → {cells} n ≠ [] := by\n"
+            f"    intro n hn\n    exact List.ne_nil_of_mem (a := (0, 0)) (by simp [{cells}]; omega)\n"
+            f"  unfold {post}\n  simp only [_hw]\n  casesm* _ ∧ _\n"
+            "  exact Refine.lexMinWalk_spec _ _ _ (_hc _ (by omega)) (_hs _ (by omega)) _ (by omega)")
+    return tactics
+
+
+def number_tactics(statement: str, post: str, pre: str, prelude: str) -> List[str]:
+    """Close a number-theory specification stated by trial division up to ``n`` (HumanEval, Verina) for a program
+    that computes it in about √n or log n steps: ``decide (Nat.Prime n)`` and ``Nat.minFac`` (divisors up to √n),
+    ``Nat.primeFactorsList``, ``Refine.powMod`` (repeated squaring), and closed forms divided by a constant
+    (2026-12-25)."""
+    start = f"(try unfold {post} {pre} at *)\n  (try casesm* _ ∧ _)\n  "
+    tactics = []
+    if "Nat.Prime" in statement and not statement.startswith(post):
+        # a bind's property of the primality test (``(fun p => p = true ↔ primeSpec n) (decide (Nat.Prime n))``)
+        tactics.append(start + "(try beta_reduce)\n  (try simp only [primeSpec] at *)\n"
+                       "  simp only [decide_eq_true_eq, Refine.prime_iff_trial] at *")
+    if not statement.startswith(post):
+        return tactics
+    if "Nat.sqrt" in statement and "^ 3" in statement:       # a cube root searched up to √m + 1 (he_077)
+        tactics.append(start + "first | exact (Refine.cube_search _).symm | exact Refine.cube_search _ | "
+                       "(simp only [← Refine.cube_search] at *; done)")
+    m = re.search(r"Nat\.log 2 \(?(\w+)\.toNat", statement)
+    if m and re.search(r"def pow \(base : Int\) \(exp : Nat\) : Int", prelude or ""):
+        # an exponent of 2 searched up to log₂ n, with the specification's own `pow` (verina_advanced_23)
+        tactics.append(f"(try unfold {pre} at *)\n"
+                       "  have _hp : ∀ x : Nat, _root_.pow 2 x = (2 : Int) ^ x := by\n    intro x\n    induction x with\n"
+                       "    | zero => simp [_root_.pow]\n    | succ k ih => simp [_root_.pow, ih, pow_succ]; ring\n"
+                       f"  have _hs := Refine.pow2_search {m.group(1)} (_root_.pow 2) _hp\n  unfold {post}\n"
+                       "  split_ifs with hb\n  · exact _hs.mpr hb\n  · intro hex; exact hb (_hs.mp hex)")
+    if "Nat.Prime" in statement:
+        if "List.range' 2" in (prelude or ""):
+            m = re.search(r"decide \(Nat\.Prime (\w+)\)", statement)
+            if m:
+                tactics.append(start + f"simp only [decide_eq_true_eq]\n  rw [Refine.prime_iff_range'_all {m.group(1)} (by omega)]\n"
+                               "  refine ⟨id, fun h => ?_⟩\n"
+                               "  simpa [List.all_eq_true, List.any_eq_true, and_assoc] using h")
+        tactics.append(start + "(try simp only [primeSpec] at *)\n  simp only [decide_eq_true_eq, Refine.prime_iff_trial] at *\n"
+                       "  (try simp_all)")
+    m = re.search(r"\(?(\w+) / (?:Nat\.minFac \1|\1\.minFac)\b", statement)
+    if m:
+        tactics.append(start + f"exact Refine.div_minFac_largest {m.group(1)} (by omega)")
+    m = re.search(r"\(?(?:Nat\.primeFactorsList (\w+)|(\w+)\.primeFactorsList)\)?\.foldl max 0", statement)
+    if m:
+        x = m.group(1) or m.group(2)
+        tactics.append(start + f"obtain ⟨_h1, _h2, _h3⟩ := Refine.maxPrimeFactor_spec {x} (by omega)\n"
+                       "  first | exact ⟨_h1, _h2, fun q _ hq hd => _h3 q hq hd⟩ | exact ⟨_h1, _h2, _h3⟩ | grind")
+    if "primeFactorsList" in statement and "length = 3" in statement:
+        tactics.append(start + "simp only [decide_eq_true_eq] at *\n"
+                       "  first | exact (Refine.three_primes_iff _).symm | exact Refine.three_primes_iff _ | "
+                       "(simp only [Refine.three_primes_iff] at *; done)")
+    if "Refine.powMod" in statement:
+        tactics.append(start + "simp only [Refine.powMod_eq] at *\n  first | rfl | (simp_all; done) | omega")
+    if re.search(r"\) / \d+\)? h_precond$|\) / \d+\)$", statement):
+        tactics.append(start + "first | exact Nat.mul_div_cancel' (Nat.even_mul_succ_self _).two_dvd | (simp; done) | "
+                       "(rw [Nat.mul_div_cancel' (Nat.even_mul_succ_self _).two_dvd])")
+    return tactics
+
+
 def efficient_tactics(statement: str, post: str, pre: str, prelude: str) -> List[str]:
     """Close "the result is the best over every subsequence" for a program that calls the library's algorithm."""
     tactics = []
@@ -1427,6 +1524,8 @@ class Derivation:
         # with ``max?`` only in the goal (advanced_30's brute force) is not this shape, and it cost ~25 s per failure
         # a program that calls one of the library's efficient algorithms (``EFFICIENT_SPECS``): first, quick
         tactics += efficient_tactics(obligation.statement, post, pre, self.task.prelude)
+        tactics += closed_form_tactics(obligation.statement, post, pre, self.task.prelude)
+        tactics += number_tactics(obligation.statement, post, pre, self.task.prelude)
         both = obligation.binders + " " + obligation.statement
         # the exit of a loop that filters a prefix (``acc.toList = (l.take i).filter p``, ``¬ i < ...``): the whole list
         # filtered; membership, counts and order of what the filter keeps (verina_basic_34). And the exit of a scan

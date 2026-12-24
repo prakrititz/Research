@@ -1,0 +1,1 @@
+{"id": "he_083_starts_one_ends", "run": "humaneval_gold_eff1225_joint", "file": "benchmarks/results/lspec/verified/humaneval_gold_eff1225_joint/he_083_starts_one_ends.lean", "size": 60, "number": 1000000000, "limit": 5.0, "verdict": "slow", "eval_seconds": 5.0, "peak_gb": 6.46, "total_seconds": 64.6}

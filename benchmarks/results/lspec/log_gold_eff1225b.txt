@@ -1,0 +1,32 @@
+start Fri Dec 25 02:47:01 IST 2026 prover 9abe2b4 + working tree
+he_024_largest_divisor             0 CERTIFIED verified=True  calls= 1  295.0s 
+he_031_is_prime                    0 CERTIFIED verified=True  calls= 1   20.4s 
+he_049_modp                        0 CERTIFIED verified=True  calls= 1   17.8s 
+he_059_largest_prime_factor        0 CERTIFIED verified=True  calls= 1   28.7s 
+he_060_sum_to_n                    0 CERTIFIED verified=True  calls= 1   16.1s 
+he_075_is_multiply_prime           0 CERTIFIED verified=True  calls= 1   19.7s 
+he_077_iscube                      0 EXHAUSTED verified=False calls= 1   69.6s goal 1 failed 1 times
+he_083_starts_one_ends             0 CERTIFIED verified=True  calls= 1  801.3s 
+he_150_x_or_y                      0 EXHAUSTED verified=False calls= 2   83.1s goal 2 failed 1 times
+he_024_largest_divisor             0 SOLVED    file check 271.1s
+he_031_is_prime                    0 SOLVED    file check 45.4s
+he_049_modp                        0 SOLVED    file check 46.6s
+he_059_largest_prime_factor        0 SOLVED    file check 41.7s
+he_060_sum_to_n                    0 SOLVED    file check 42.6s
+he_075_is_multiply_prime           0 SOLVED    file check 42.6s
+he_083_starts_one_ends             0 SOLVED    file check 41.3s
+fresh-process checks done
+humaneval gold joint: 7/9 tasks solved (verified certificate); 0 errors
+verina_advanced_14                 0 CERTIFIED verified=True  calls= 1  164.6s 
+verina_advanced_23                 0 EXHAUSTED verified=False calls= 1   80.4s goal 1 failed 1 times
+verina_basic_28                    0 CERTIFIED verified=True  calls= 1   23.3s 
+verina_basic_43                    0 EXHAUSTED verified=False calls= 1  106.3s goal 1 failed 1 times
+verina_basic_53                    0 CERTIFIED verified=True  calls= 1   16.0s 
+verina_basic_7                     0 CERTIFIED verified=True  calls= 1    9.2s 
+verina_advanced_14                 0 SOLVED    file check 203.8s
+verina_basic_28                    0 SOLVED    file check 41.7s
+verina_basic_53                    0 SOLVED    file check 42.5s
+verina_basic_7                     0 SOLVED    file check 42.8s
+fresh-process checks done
+verina gold joint: 4/6 tasks solved (verified certificate); 0 errors
+DONE Fri Dec 25 03:36:25 IST 2026

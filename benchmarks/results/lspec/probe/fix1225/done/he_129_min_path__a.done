@@ -1,0 +1,29 @@
+theorem t129 (grid : List (List Nat)) (k : Nat) (h_precond : minPath_precond grid k) :
+    minPath_postcond grid k (Refine.lexMinWalk (gridCells grid.length) (stepsFrom grid.length) (cellAt grid) k) h_precond := by
+  (try unfold minPath_precond at *)
+  have _hw : ∀ n k, walksOf n k = Refine.walks (gridCells n) (stepsFrom n) k := by
+    intro n k
+    induction k with
+    | zero => rfl
+    | succ k ih =>
+      cases k with
+      | zero => rfl
+      | succ k => simp only [walksOf, Refine.walks, ih]
+  have _hs : ∀ n, 2 ≤ n → ∀ c ∈ gridCells n, stepsFrom n c ≠ [] ∧ ∀ q ∈ stepsFrom n c, q ∈ gridCells n := by
+    intro n hn c hc
+    refine ⟨?_, fun q hq => (List.mem_filter.mp hq).1⟩
+    obtain ⟨i, j⟩ := c
+    simp only [gridCells, List.mem_flatMap, List.mem_map, List.mem_range, Prod.mk.injEq] at hc
+    obtain ⟨a, ha, b, hb, rfl, rfl⟩ := hc
+    rcases Nat.lt_or_ge (b + 1) n with h | h
+    · exact List.ne_nil_of_mem (a := (a, b + 1))
+        (List.mem_filter.mpr ⟨by simp [gridCells]; omega, by simp⟩)
+    · exact List.ne_nil_of_mem (a := (a, b - 1))
+        (List.mem_filter.mpr ⟨by simp [gridCells]; omega, by simp; omega⟩)
+  have _hc : ∀ n, 1 ≤ n → gridCells n ≠ [] := by
+    intro n hn
+    exact List.ne_nil_of_mem (a := (0, 0)) (by simp [gridCells]; omega)
+  unfold minPath_postcond
+  simp only [_hw]
+  casesm* _ ∧ _
+  exact Refine.lexMinWalk_spec _ _ _ (_hc _ (by omega)) (_hs _ (by omega)) _ (by omega)

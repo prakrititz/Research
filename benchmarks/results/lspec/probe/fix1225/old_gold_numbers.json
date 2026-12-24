@@ -1,0 +1,395 @@
+{
+ "he_031_is_prime": {
+  "law": "cases",
+  "cond": "n < 2",
+  "children": [
+   {
+    "law": "term",
+    "expr": "false",
+    "children": []
+   },
+   {
+    "law": "loop",
+    "state": [
+     [
+      "d",
+      "Nat"
+     ],
+     [
+      "ok",
+      "Bool"
+     ]
+    ],
+    "init": [
+     "2",
+     "true"
+    ],
+    "invariant": "2 ≤ d ∧ d ≤ n ∧ (ok = true ↔ ∀ k, k < d → k ≥ 2 → n % k ≠ 0)",
+    "guard": "d < n",
+    "variant": "n - d",
+    "result": "ok",
+    "children": [
+     {
+      "law": "term",
+      "expr": "(d + 1, ok && decide (n % d ≠ 0))",
+      "children": []
+     }
+    ]
+   }
+  ]
+ },
+ "he_150_x_or_y": {
+  "law": "bind",
+  "var": "p",
+  "type": "Bool",
+  "prop": "p = true ↔ primeSpec n",
+  "children": [
+   {
+    "law": "cases",
+    "cond": "n < 2",
+    "children": [
+     {
+      "law": "term",
+      "expr": "false",
+      "children": []
+     },
+     {
+      "law": "loop",
+      "state": [
+       [
+        "d",
+        "Nat"
+       ],
+       [
+        "ok",
+        "Bool"
+       ]
+      ],
+      "init": [
+       "2",
+       "true"
+      ],
+      "invariant": "2 ≤ d ∧ d ≤ n ∧ (ok = true ↔ ∀ k, k < d → k ≥ 2 → n % k ≠ 0)",
+      "guard": "d < n",
+      "variant": "n - d",
+      "result": "ok",
+      "children": [
+       {
+        "law": "term",
+        "expr": "(d + 1, ok && decide (n % d ≠ 0))",
+        "children": []
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "law": "cases",
+    "cond": "p = true",
+    "children": [
+     {
+      "law": "term",
+      "expr": "x",
+      "children": []
+     },
+     {
+      "law": "term",
+      "expr": "y",
+      "children": []
+     }
+    ]
+   }
+  ]
+ },
+ "he_024_largest_divisor": {
+  "law": "loop",
+  "state": [
+   [
+    "d",
+    "Nat"
+   ]
+  ],
+  "init": [
+   "n - 1"
+  ],
+  "invariant": "1 ≤ d ∧ d < n ∧ ∀ k, k < n → d < k → n % k ≠ 0",
+  "guard": "n % d ≠ 0",
+  "variant": "d",
+  "result": "d",
+  "children": [
+   {
+    "law": "term",
+    "expr": "d - 1",
+    "children": []
+   }
+  ]
+ },
+ "he_059_largest_prime_factor": {
+  "law": "loop",
+  "state": [
+   [
+    "q",
+    "Nat"
+   ]
+  ],
+  "init": [
+   "n"
+  ],
+  "invariant": "1 ≤ q ∧ q ≤ n ∧ ∀ r, r < n + 1 → q < r → Nat.Prime r → r ∣ n → False",
+  "guard": "1 < q ∧ ¬ (Nat.Prime q ∧ n % q = 0)",
+  "variant": "q",
+  "result": "q",
+  "children": [
+   {
+    "law": "term",
+    "expr": "q - 1",
+    "children": []
+   }
+  ],
+  "lemmas": [
+   {
+    "name": "lpf_exit",
+    "statement": "∀ (n q : Nat), n > 1 → (1 ≤ q ∧ q ≤ n ∧ ∀ r, r < n + 1 → q < r → Nat.Prime r → r ∣ n → False) → ¬ (1 < q ∧ ¬ (Nat.Prime q ∧ n % q = 0)) → (Nat.Prime q ∧ q ∣ n ∧ ∀ q2, q2 < n + 1 → Nat.Prime q2 → q2 ∣ n → q2 ≤ q)",
+    "proof": "by\n  intro n q hn h hg\n  obtain ⟨p, hp, hpd⟩ := Nat.exists_prime_and_dvd (show n ≠ 1 by omega)\n  have hpn : p ≤ n := Nat.le_of_dvd (by omega) hpd\n  by_cases h1 : 1 < q\n  · have hpq : Nat.Prime q ∧ n % q = 0 := by\n      by_contra hc\n      exact hg ⟨h1, hc⟩\n    refine ⟨hpq.1, Nat.dvd_of_mod_eq_zero hpq.2, ?_⟩\n    intro r hr hrp hrd\n    by_contra hlt\n    exact h.2.2 r hr (by omega) hrp hrd\n  · exfalso\n    exact h.2.2 p (by omega) (by have := hp.two_le; omega) hp hpd"
+   },
+   {
+    "name": "lpf_step",
+    "statement": "∀ (n q : Nat), (1 ≤ q ∧ q ≤ n ∧ ∀ r, r < n + 1 → q < r → Nat.Prime r → r ∣ n → False) → (1 < q ∧ ¬ (Nat.Prime q ∧ n % q = 0)) → (1 ≤ q - 1 ∧ q - 1 ≤ n ∧ ∀ r, r < n + 1 → q - 1 < r → Nat.Prime r → r ∣ n → False)",
+    "proof": "by\n  intro n q h hg\n  refine ⟨by omega, by omega, ?_⟩\n  intro r hr hqr hrp hrd\n  by_cases hrq : r = q\n  · subst hrq\n    exact hg.2 ⟨hrp, Nat.mod_eq_zero_of_dvd hrd⟩\n  · exact h.2.2 r hr (by omega) hrp hrd"
+   }
+  ]
+ },
+ "he_075_is_multiply_prime": {
+  "law": "term",
+  "expr": "decide (∃ p, p < a + 1 ∧ ∃ q, q < a + 1 ∧ ∃ r, r < a + 1 ∧ p * q * r = a ∧ Nat.Prime p ∧ Nat.Prime q ∧ Nat.Prime r)",
+  "children": []
+ },
+ "he_049_modp": {
+  "law": "loop",
+  "state": [
+   [
+    "i",
+    "Nat"
+   ],
+   [
+    "acc",
+    "Nat"
+   ]
+  ],
+  "init": [
+   "0",
+   "1 % p"
+  ],
+  "invariant": "i ≤ n ∧ acc = 2 ^ i % p",
+  "guard": "i < n",
+  "variant": "n - i",
+  "result": "acc",
+  "children": [
+   {
+    "law": "term",
+    "expr": "(i + 1, acc * 2 % p)",
+    "children": []
+   }
+  ],
+  "lemmas": [
+   {
+    "name": "pow_mod_step",
+    "statement": "∀ (i p : Nat), 2 ^ (i + 1) % p = 2 ^ i % p * 2 % p",
+    "proof": "by intro i p\n  rw [Nat.pow_succ, Nat.mod_mul_mod]"
+   }
+  ]
+ },
+ "he_060_sum_to_n": {
+  "law": "loop",
+  "state": [
+   [
+    "i",
+    "Nat"
+   ],
+   [
+    "s",
+    "Nat"
+   ]
+  ],
+  "init": [
+   "0",
+   "0"
+  ],
+  "invariant": "s * 2 = i * (i + 1) ∧ i ≤ n",
+  "guard": "i < n",
+  "variant": "n - i",
+  "result": "s",
+  "children": [
+   {
+    "law": "term",
+    "expr": "(i + 1, s + (i + 1))",
+    "children": []
+   }
+  ]
+ },
+ "he_077_iscube": {
+  "law": "loop",
+  "state": [
+   [
+    "i",
+    "Nat"
+   ],
+   [
+    "f",
+    "Bool"
+   ]
+  ],
+  "init": [
+   "0",
+   "false"
+  ],
+  "invariant": "i ≤ a.natAbs + 2 ∧ (f = true ↔ ∃ k, k < i ∧ k ^ 3 = a.natAbs)",
+  "guard": "i < a.natAbs + 2",
+  "variant": "a.natAbs + 2 - i",
+  "result": "f",
+  "children": [
+   {
+    "law": "term",
+    "expr": "(i + 1, f || decide (i ^ 3 = a.natAbs))",
+    "children": []
+   }
+  ]
+ },
+ "verina_basic_28": {
+  "law": "term",
+  "expr": "(List.range' 2 (n - 2)).all (fun k => n % k != 0)",
+  "children": []
+ },
+ "verina_basic_53": {
+  "law": "loop",
+  "state": [
+   [
+    "i",
+    "Nat"
+   ],
+   [
+    "s",
+    "Nat"
+   ]
+  ],
+  "init": [
+   "0",
+   "0"
+  ],
+  "invariant": "s * 2 = i * (i + 1) ∧ i ≤ N",
+  "guard": "i < N",
+  "variant": "N - i",
+  "result": "s",
+  "children": [
+   {
+    "law": "term",
+    "expr": "(i + 1, s + (i + 1))",
+    "children": []
+   }
+  ]
+ },
+ "verina_basic_7": {
+  "law": "loop",
+  "state": [
+   [
+    "i",
+    "Nat"
+   ],
+   [
+    "acc",
+    "Nat"
+   ]
+  ],
+  "init": [
+   "0",
+   "0"
+  ],
+  "invariant": "i ≤ n ∧ 3 * acc = i * (2 * i - 1) * (2 * i + 1)",
+  "guard": "i < n",
+  "variant": "n - i",
+  "result": "acc",
+  "children": [
+   {
+    "law": "term",
+    "expr": "(i + 1, acc + (2 * i + 1) * (2 * i + 1))",
+    "children": []
+   }
+  ],
+  "lemmas": [
+   {
+    "name": "step7",
+    "statement": "∀ (i acc : Nat), 3*acc = i*(2*i-1)*(2*i+1) → 3*(acc + (2*i+1)*(2*i+1)) = (i+1)*(2*(i+1)-1)*(2*(i+1)+1)",
+    "proof": "by intro i acc h\n  rcases i with _|i\n  · simp at h ⊢; omega\n  · have e1 : 2*(i+1)-1 = 2*i+1 := by omega\n    have e2 : 2*(i+1+1)-1 = 2*i+3 := by omega\n    rw [e1] at h; rw [e2]\n    nlinarith [h]"
+   }
+  ]
+ },
+ "verina_basic_43": {
+  "law": "loop",
+  "state": [
+   [
+    "i",
+    "Nat"
+   ],
+   [
+    "acc",
+    "Nat"
+   ]
+  ],
+  "init": [
+   "0",
+   "0"
+  ],
+  "invariant": "i ≤ n ∧ 15 * acc = i * (2 * i + 1) * (7 + 24 * i^3 - 12 * i^2 - 14 * i)",
+  "guard": "i < n",
+  "variant": "n - i",
+  "result": "acc",
+  "children": [
+   {
+    "law": "term",
+    "expr": "(i + 1, acc + (2 * i + 1)^4)",
+    "children": []
+   }
+  ],
+  "lemmas": [
+   {
+    "name": "step43",
+    "statement": "∀ (i acc : Nat), 15*acc = i*(2*i+1)*(7+24*i^3-12*i^2-14*i) → 15*(acc + (2*i+1)^4) = (i+1)*(2*(i+1)+1)*(7+24*(i+1)^3-12*(i+1)^2-14*(i+1))",
+    "proof": "by intro i acc h\n  have key : ∀ j : Nat, 12*j^2+14*j ≤ 7+24*j^3 := by\n    intro j; rcases j with _|j\n    · simp\n    · ring_nf; omega\n  have e : ∀ j : Nat, ((7+24*j^3-12*j^2-14*j : Nat) : Int) = 7+24*(j:Int)^3-12*(j:Int)^2-14*(j:Int) := by\n    intro j\n    have := key j\n    have h1 : 12*j^2 ≤ 7+24*j^3 := by omega\n    rw [Nat.cast_sub (by omega), Nat.cast_sub h1]; push_cast; ring\n  have hz : (15:Int)*acc = i*(2*i+1)*(7+24*(i:Int)^3-12*(i:Int)^2-14*(i:Int)) := by\n    have := congrArg (fun x : Nat => (x : Int)) h\n    simp only [Nat.cast_mul, Nat.cast_ofNat, e] at this\n    push_cast at this\n    exact this\n  have goal : ((15*(acc + (2*i+1)^4) : Nat) : Int) = (((i+1)*(2*(i+1)+1)*(7+24*(i+1)^3-12*(i+1)^2-14*(i+1)) : Nat) : Int) := by\n    have e1 := e (i+1)\n    push_cast at e1 ⊢\n    rw [e1]\n    push_cast\n    nlinarith [hz]\n  exact_mod_cast goal"
+   }
+  ]
+ },
+ "verina_advanced_14": {
+  "law": "term",
+  "expr": "(List.range (n + 1)).any (fun m => decide (n = 4 ^ m))",
+  "children": [],
+  "lemmas": [
+   {
+    "name": "pow4_iff",
+    "statement": "∀ (n : Nat), (∃ m : Nat, n = 4 ^ m) ↔ (List.range (n + 1)).any (fun m => decide (n = 4 ^ m)) = true",
+    "proof": "by intro n\n  constructor\n  · rintro ⟨m, hm⟩\n    rw [List.any_eq_true]\n    have hlt : m < 4 ^ m := Nat.lt_pow_self (by omega)\n    refine ⟨m, List.mem_range.mpr (by omega), by simpa using hm⟩\n  · intro h\n    obtain ⟨m, _, hm⟩ := List.any_eq_true.mp h\n    exact ⟨m, by simpa using hm⟩"
+   },
+   {
+    "name": "pow4_ok",
+    "statement": "∀ (n : Nat) (h : ifPowerOfFour_precond n), ifPowerOfFour_postcond n ((List.range (n + 1)).any (fun m => decide (n = 4 ^ m))) h",
+    "proof": "by intro n h\n  unfold ifPowerOfFour_postcond\n  exact (pow4_iff n).symm"
+   }
+  ]
+ },
+ "verina_advanced_23": {
+  "law": "term",
+  "expr": "(List.range (n.toNat + 1)).any (fun x => decide (_root_.pow 2 x = n ∧ n > 0))",
+  "children": [],
+  "lemmas": [
+   {
+    "name": "pow2_iff",
+    "statement": "∀ (n : Int), (∃ x : Nat, _root_.pow 2 x = n ∧ n > 0) ↔ (List.range (n.toNat + 1)).any (fun x => decide (_root_.pow 2 x = n ∧ n > 0)) = true",
+    "proof": "by intro n\n  have hp : ∀ x : Nat, _root_.pow 2 x = (2 : Int) ^ x := by\n    intro x\n    induction x with\n    | zero => simp [_root_.pow]\n    | succ k ih => simp [_root_.pow, ih, pow_succ]; ring\n  constructor\n  · rintro ⟨x, hx, hn⟩\n    rw [List.any_eq_true]\n    refine ⟨x, List.mem_range.mpr ?_, by simpa using ⟨hx, hn⟩⟩\n    have h1 : x < 2 ^ x := Nat.lt_pow_self (by omega)\n    rw [hp] at hx\n    have h2 : ((2 ^ x : Nat) : Int) = n := by rw [← hx]; push_cast; ring\n    omega\n  · intro h\n    obtain ⟨x, _, hx⟩ := List.any_eq_true.mp h\n    exact ⟨x, by simpa using hx⟩"
+   },
+   {
+    "name": "pow2_ok",
+    "statement": "∀ (n : Int) (h : isPowerOfTwo_precond n), isPowerOfTwo_postcond n ((List.range (n.toNat + 1)).any (fun x => decide (_root_.pow 2 x = n ∧ n > 0))) h",
+    "proof": "by intro n h\n  unfold isPowerOfTwo_postcond\n  split_ifs with hb\n  · exact (pow2_iff n).mpr hb\n  · intro hex; exact hb ((pow2_iff n).mp hex)"
+   }
+  ]
+ }
+}
