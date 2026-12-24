@@ -1,0 +1,15 @@
+START Thu Dec 24 09:25:49 IST 2026 prover 2822b2df7f72c31ee3fcced23efe3c1ed412b3c7
+verina_advanced_58                 0 EXHAUSTED verified=False calls=30  834.6s out of model calls
+verina_advanced_62                 0 EXHAUSTED verified=False calls=20  455.2s goal 8 failed 4 times
+verina_advanced_67                 0 EXHAUSTED verified=False calls=20 1315.8s goal 4 failed 4 times
+verina_basic_27                    0 EXHAUSTED verified=False calls=22  727.0s goal 4 failed 4 times
+verina replay-run:benchmarks/results/lspec/run_verina_openai-gpt-5.4_ex2cross_fitted_g54_1218_joint.jsonl joint: 0/4 tasks solved (verified certificate); 0 errors
+verina_basic_27                    0 EXHAUSTED verified=False calls=30  914.2s out of model calls
+verina replay-run:benchmarks/results/lspec/run_verina_openai-gpt-5.4_ex2cross_fitted_fx1220d_joint.jsonl joint: 0/1 tasks solved (verified certificate); 0 errors
+verina_advanced_58                 0 EXHAUSTED verified=False calls=17  450.6s goal 1 failed 4 times
+verina_advanced_62                 0 EXHAUSTED verified=False calls= 4   49.2s goal 1 failed 4 times
+verina_advanced_67                 0 EXHAUSTED verified=False calls= 9  876.9s goal 1 failed 4 times
+verina replay-run:benchmarks/results/lspec/run_verina_openai-gpt-5.4-mini_ex2cross_mini38_1223_joint.jsonl joint: 0/3 tasks solved (verified certificate); 0 errors
+verina_basic_27                    0 EXHAUSTED verified=False calls=21 2756.6s goal 8 failed 4 times
+verina replay-run:benchmarks/results/lspec/run_verina_openai-gpt-5.4-mini_ex2cross_mini13_1223_joint.jsonl joint: 0/1 tasks solved (verified certificate); 0 errors
+DONE Thu Dec 24 11:48:30 IST 2026

@@ -73,6 +73,10 @@ Classical.choice, Quot.sound), the dataset's own statement, and all tests true.
    2q, then `linear_combination` with the invariant; the variant `⌊A / d⌋₊ + 1 - k` decreasing via `Nat.le_floor` and
    `(X - 1/2)^2 ≥ 0` from the guard `X * X ≤ N`): `cls1224` + `cls1224b` **classic 5/5**; `half1224` 10/10 on every gold
    tree with a parity hypothesis and `/ 2`. **Strict gold is now full on all three sets: 162 + 177 + 5.**
+   Free replay (`replay4_1224.sh`, prover 2822b2d, no --fitted) of the latest saved replies for the 4 Verina tasks no
+   model has solved (GPT-5.4 g54_1218 and fx1220d, mini mini38/mini13): 0 solved. Their failures are model designs
+   (advanced_58: checks x+6, x+7, ... one by one; advanced_62: nested let rec, once unparseable; basic_27: a scan whose
+   steps do not hold), not missing derivations: our own derivations of all 4 prove.
 
 Other open items: the owner's own key (`../.api`) returns HTTP 401; 465
 certificates were committed by accident (untracking them was asked, no answer yet).
