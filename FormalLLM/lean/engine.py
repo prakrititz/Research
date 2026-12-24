@@ -1110,6 +1110,8 @@ def _ordered_tactic(post: str, pre: str, elem: str, rel: str, result: str) -> st
             "       · first\n"
             f"         | (rw [List.pairwise_reverse, List.pairwise_map]; exact (List.pairwise_lt_range.filter _).imp {within})\n"
             f"         | (rw [List.pairwise_map]; exact (List.pairwise_lt_range.filter _).imp {within})\n"
+            # reversed before the map, ``(l.filter q).reverse.map f`` (he_087's gold derivation, 2026-12-24)
+            f"         | (rw [List.pairwise_map, List.pairwise_reverse]; exact (List.pairwise_lt_range.filter _).imp {within})\n"
             f"         | (rw [List.pairwise_map]; exact List.pairwise_lt_range.imp {within})\n"
             "         | (rw [List.pairwise_map, List.pairwise_filter, ← List.pairwise_reverse]\n"
             "            exact List.pairwise_lt_range.imp (fun h _ _ => by first | omega | simp_all))\n"
