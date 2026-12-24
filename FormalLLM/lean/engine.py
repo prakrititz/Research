@@ -221,6 +221,8 @@ def number_tactics(statement: str, post: str, pre: str, prelude: str) -> List[st
                        "  simp only [decide_eq_true_eq, Refine.prime_iff_trial] at *")
     if not statement.startswith(post):
         return tactics
+    if re.search(r"Nat\.log 2 \(?\w+\.natAbs\)? \+ 3", statement):   # an exponent searched up to log₂ |x| + 2 (he_076)
+        tactics.append(start + "rw [Refine.pow_search_int]\n  simp [List.any_eq_true]")
     if "Nat.sqrt" in statement and "^ 3" in statement:       # a cube root searched up to √m + 1 (he_077)
         tactics.append(start + "first | exact (Refine.cube_search _).symm | exact Refine.cube_search _ | "
                        "(simp only [← Refine.cube_search] at *; done)")
