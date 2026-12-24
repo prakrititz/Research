@@ -1426,6 +1426,22 @@ class Derivation:
         # a program that calls one of the library's efficient algorithms (``EFFICIENT_SPECS``): first, quick
         tactics += efficient_tactics(obligation.statement, post, pre, self.task.prelude)
         both = obligation.binders + " " + obligation.statement
+        # the exit of a loop that filters a prefix (``acc.toList = (l.take i).filter p``, ``¬ i < ...``): the whole list
+        # filtered; membership, counts and order of what the filter keeps (verina_basic_34). And the exit of a scan
+        # "ok iff every element so far equals the first" (``Refine.allsame_exit``, verina_basic_38). Both had passed
+        # strict gold only through ``exact?``/``grind +suggestions`` search, which a larger library made time out
+        # (regression found 2026-12-24); quick (under a second), so they go first
+        if obligation.statement.startswith(post) and "¬" in obligation.binders:
+            if re.search(r"\.take \w+\)\.filter ", obligation.binders):
+                tactics.append(f"(try unfold {post} {pre} at *); (try casesm* _ ∧ _); "
+                               "(try rw [List.take_of_length_le (by simp; omega)] at *); "
+                               "(try simp only [← Array.all_toList, List.all_eq_true, decide_eq_true_eq, List.mem_filter, *]); "
+                               "(repeat' apply And.intro) <;> (try intros) <;> (try casesm* _ ∧ _) <;> "
+                               "first | (exact Refine.idxOf_filter_le _ _ _ _ ‹_› ‹_›) | "
+                               "grind [List.count_filter, Refine.idxOf_filter_le]")
+            if re.search(r"↔ \(∀ \w+, \(\w+ < \w+\) → \([^()]*\[\w+\]! = [^()]*\[0\]!\)\)", obligation.binders):
+                tactics.append(f"(try unfold {post} {pre} at *); (try casesm* _ ∧ _); "
+                               "exact Refine.allsame_exit _ _ _ ‹_› ‹_› ‹_›")
         if (re.search(r"\.take \(\w+ \+ 1\)", both) or ".min?.get!" in obligation.binders
                 or ".max?.get!" in obligation.binders):
             tactics.append(start + PREFIX_STEP)

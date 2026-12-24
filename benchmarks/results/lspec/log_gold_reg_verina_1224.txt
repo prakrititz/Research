@@ -1,0 +1,353 @@
+start Thu Dec 24 01:48:04 IST 2026 prover 6cff63a
+verina_advanced_1                  0 CERTIFIED verified=True  calls= 1  144.4s 
+verina_advanced_10                 0 CERTIFIED verified=True  calls= 1   25.6s 
+verina_advanced_11                 0 CERTIFIED verified=True  calls= 1   17.7s 
+verina_advanced_12                 0 CERTIFIED verified=True  calls= 1   15.5s 
+verina_advanced_13                 0 CERTIFIED verified=True  calls= 1   28.7s 
+verina_advanced_14                 0 CERTIFIED verified=True  calls= 1   10.4s 
+verina_advanced_15                 0 CERTIFIED verified=True  calls= 1    5.4s 
+verina_advanced_16                 0 CERTIFIED verified=True  calls= 1    5.5s 
+verina_advanced_17                 0 CERTIFIED verified=True  calls= 1    5.4s 
+verina_advanced_18                 0 CERTIFIED verified=True  calls= 1    6.5s 
+verina_advanced_19                 0 CERTIFIED verified=True  calls= 1    6.9s 
+verina_advanced_2                  0 CERTIFIED verified=True  calls= 1    6.2s 
+verina_advanced_20                 0 CERTIFIED verified=True  calls= 1   34.1s 
+verina_advanced_21                 0 CERTIFIED verified=True  calls= 1    4.8s 
+verina_advanced_22                 0 CERTIFIED verified=True  calls= 1    5.2s 
+verina_advanced_23                 0 CERTIFIED verified=True  calls= 1   18.9s 
+verina_advanced_24                 0 CERTIFIED verified=True  calls= 1    6.1s 
+verina_advanced_25                 0 CERTIFIED verified=True  calls= 1    6.5s 
+verina_advanced_26                 0 CERTIFIED verified=True  calls= 1    7.5s 
+verina_advanced_27                 0 CERTIFIED verified=True  calls= 1    6.2s 
+verina_advanced_28                 0 CERTIFIED verified=True  calls= 3   45.4s 
+verina_advanced_29                 0 CERTIFIED verified=True  calls= 3   24.2s 
+verina_advanced_3                  0 CERTIFIED verified=True  calls= 1    6.6s 
+verina_advanced_30                 0 CERTIFIED verified=True  calls= 1  401.1s 
+verina_advanced_31                 0 CERTIFIED verified=True  calls= 1    7.0s 
+verina_advanced_32                 0 CERTIFIED verified=True  calls= 1    6.6s 
+verina_advanced_33                 0 CERTIFIED verified=True  calls= 1    6.4s 
+verina_advanced_34                 0 CERTIFIED verified=True  calls= 1    7.1s 
+verina_advanced_35                 0 CERTIFIED verified=True  calls= 1   17.4s 
+verina_advanced_36                 0 CERTIFIED verified=True  calls= 1   10.6s 
+verina_advanced_37                 0 CERTIFIED verified=True  calls= 1   42.4s 
+verina_advanced_38                 0 CERTIFIED verified=True  calls= 1   27.2s 
+verina_advanced_39                 0 CERTIFIED verified=True  calls= 2    7.6s 
+verina_advanced_4                  0 CERTIFIED verified=True  calls= 1    6.8s 
+verina_advanced_40                 0 CERTIFIED verified=True  calls= 2    8.3s 
+verina_advanced_41                 0 CERTIFIED verified=True  calls= 7    7.0s 
+verina_advanced_42                 0 CERTIFIED verified=True  calls= 1  682.7s 
+verina_advanced_43                 0 CERTIFIED verified=True  calls= 1    6.9s 
+verina_advanced_44                 0 CERTIFIED verified=True  calls= 3  114.7s 
+verina_advanced_45                 0 CERTIFIED verified=True  calls= 3   21.1s 
+verina_advanced_46                 0 CERTIFIED verified=True  calls= 1   18.2s 
+verina_advanced_48                 0 CERTIFIED verified=True  calls= 1    6.0s 
+verina_advanced_49                 0 CERTIFIED verified=True  calls= 1    6.0s 
+verina_advanced_5                  0 CERTIFIED verified=True  calls= 1   57.6s 
+verina_advanced_50                 0 CERTIFIED verified=True  calls= 1    6.3s 
+verina_advanced_51                 0 CERTIFIED verified=True  calls= 1    6.3s 
+verina_advanced_52                 0 CERTIFIED verified=True  calls= 2   68.1s 
+verina_advanced_53                 0 CERTIFIED verified=True  calls= 4    6.8s 
+verina_advanced_54                 0 CERTIFIED verified=True  calls= 1   23.5s 
+verina_advanced_55                 0 CERTIFIED verified=True  calls= 1   17.8s 
+verina_advanced_56                 0 CERTIFIED verified=True  calls= 1   25.6s 
+verina_advanced_57                 0 CERTIFIED verified=True  calls= 1   35.0s 
+verina_advanced_58                 0 CERTIFIED verified=True  calls= 2   37.6s 
+verina_advanced_59                 0 CERTIFIED verified=True  calls= 1    5.2s 
+verina_advanced_6                  0 CERTIFIED verified=True  calls= 1    6.2s 
+verina_advanced_60                 0 CERTIFIED verified=True  calls= 1    5.3s 
+verina_advanced_61                 0 CERTIFIED verified=True  calls= 1    6.5s 
+verina_advanced_62                 0 CERTIFIED verified=True  calls= 1   15.4s 
+verina_advanced_63                 0 CERTIFIED verified=True  calls= 1    5.2s 
+verina_advanced_64                 0 CERTIFIED verified=True  calls= 1    5.3s 
+verina_advanced_65                 0 CERTIFIED verified=True  calls= 1    5.0s 
+verina_advanced_66                 0 CERTIFIED verified=True  calls= 1    4.9s 
+verina_advanced_67                 0 CERTIFIED verified=True  calls= 2   84.8s 
+verina_advanced_69                 0 CERTIFIED verified=True  calls= 2    6.3s 
+verina_advanced_7                  0 CERTIFIED verified=True  calls= 1    5.3s 
+verina_advanced_70                 0 CERTIFIED verified=True  calls= 3    6.2s 
+verina_advanced_71                 0 CERTIFIED verified=True  calls= 1  260.0s 
+verina_advanced_72                 0 CERTIFIED verified=True  calls=11   14.0s 
+verina_advanced_73                 0 CERTIFIED verified=True  calls= 2   37.2s 
+verina_advanced_74                 0 CERTIFIED verified=True  calls= 1    4.7s 
+verina_advanced_75                 0 CERTIFIED verified=True  calls= 1   32.4s 
+verina_advanced_76                 0 CERTIFIED verified=True  calls= 1   18.4s 
+verina_advanced_77                 0 CERTIFIED verified=True  calls= 1    5.8s 
+verina_advanced_78                 0 CERTIFIED verified=True  calls= 5   44.9s 
+verina_advanced_79                 0 CERTIFIED verified=True  calls= 5   43.1s 
+verina_advanced_8                  0 CERTIFIED verified=True  calls= 2  114.0s 
+verina_advanced_80                 0 CERTIFIED verified=True  calls= 5   18.6s 
+verina_advanced_81                 0 CERTIFIED verified=True  calls= 1    5.9s 
+verina_advanced_9                  0 CERTIFIED verified=True  calls= 1    7.0s 
+verina_basic_1                     0 CERTIFIED verified=True  calls= 1    5.1s 
+verina_basic_10                    0 CERTIFIED verified=True  calls= 2    6.4s 
+verina_basic_100                   0 CERTIFIED verified=True  calls= 1    4.8s 
+verina_basic_101                   0 CERTIFIED verified=True  calls= 1    5.2s 
+verina_basic_102                   0 EXHAUSTED verified=False calls= 1  220.4s goal 1 failed 1 times
+verina_basic_103                   0 CERTIFIED verified=True  calls= 1    5.9s 
+verina_basic_104                   0 EXHAUSTED verified=False calls= 1   71.2s goal 1 failed 1 times
+verina_basic_105                   0 CERTIFIED verified=True  calls= 2    6.8s 
+verina_basic_106                   0 CERTIFIED verified=True  calls= 2    6.7s 
+verina_basic_107                   0 CERTIFIED verified=True  calls= 1    4.7s 
+verina_basic_108                   0 CERTIFIED verified=True  calls= 4   25.6s 
+verina_basic_11                    0 CERTIFIED verified=True  calls= 1    5.1s 
+verina_basic_12                    0 CERTIFIED verified=True  calls= 1    4.8s 
+verina_basic_13                    0 CERTIFIED verified=True  calls= 2    7.5s 
+verina_basic_14                    0 CERTIFIED verified=True  calls= 1    4.9s 
+verina_basic_15                    0 CERTIFIED verified=True  calls= 2    7.4s 
+verina_basic_16                    0 CERTIFIED verified=True  calls= 2    9.4s 
+verina_basic_17                    0 CERTIFIED verified=True  calls= 2   10.8s 
+verina_basic_18                    0 CERTIFIED verified=True  calls= 1    5.4s 
+verina_basic_19                    0 CERTIFIED verified=True  calls= 2    7.8s 
+verina_basic_2                     0 CERTIFIED verified=True  calls= 4    8.3s 
+verina_basic_20                    0 CERTIFIED verified=True  calls= 1    5.4s 
+verina_basic_21                    0 CERTIFIED verified=True  calls= 2    6.6s 
+verina_basic_22                    0 CERTIFIED verified=True  calls= 1   45.6s 
+verina_basic_24                    0 CERTIFIED verified=True  calls= 7   67.7s 
+verina_basic_26                    0 CERTIFIED verified=True  calls= 1    5.9s 
+verina_basic_27                    0 EXHAUSTED verified=False calls= 1   63.7s goal 1 failed 1 times
+verina_basic_28                    0 CERTIFIED verified=True  calls= 1    5.0s 
+verina_basic_29                    0 CERTIFIED verified=True  calls= 2    6.9s 
+verina_basic_3                     0 CERTIFIED verified=True  calls= 1    9.0s 
+verina_basic_30                    0 CERTIFIED verified=True  calls= 2    6.5s 
+verina_basic_31                    0 CERTIFIED verified=True  calls= 2    9.3s 
+verina_basic_32                    0 CERTIFIED verified=True  calls= 1    6.4s 
+verina_basic_33                    0 CERTIFIED verified=True  calls= 2   30.2s 
+verina_basic_34                    0 EXHAUSTED verified=False calls= 1  122.1s goal 1 failed 1 times
+verina_basic_35                    0 CERTIFIED verified=True  calls= 1    9.8s 
+verina_basic_36                    0 CERTIFIED verified=True  calls= 2    9.9s 
+verina_basic_37                    0 CERTIFIED verified=True  calls= 2    5.9s 
+verina_basic_38                    0 EXHAUSTED verified=False calls= 1   73.2s goal 1 failed 1 times
+verina_basic_39                    0 CERTIFIED verified=True  calls= 3   19.5s 
+verina_basic_4                     0 CERTIFIED verified=True  calls= 1   12.0s 
+verina_basic_40                    0 CERTIFIED verified=True  calls= 5   92.3s 
+verina_basic_41                    0 CERTIFIED verified=True  calls= 2   15.9s 
+verina_basic_42                    0 CERTIFIED verified=True  calls= 1    6.1s 
+verina_basic_43                    0 CERTIFIED verified=True  calls= 2   28.8s 
+verina_basic_44                    0 CERTIFIED verified=True  calls= 2    8.7s 
+verina_basic_45                    0 CERTIFIED verified=True  calls= 1    6.6s 
+verina_basic_46                    0 CERTIFIED verified=True  calls= 2   26.2s 
+verina_basic_47                    0 CERTIFIED verified=True  calls= 2   62.5s 
+verina_basic_48                    0 CERTIFIED verified=True  calls= 4    7.2s 
+verina_basic_49                    0 CERTIFIED verified=True  calls= 6    8.1s 
+verina_basic_5                     0 CERTIFIED verified=True  calls= 1    4.9s 
+verina_basic_50                    0 CERTIFIED verified=True  calls= 3    5.1s 
+verina_basic_51                    0 CERTIFIED verified=True  calls= 2   52.6s 
+verina_basic_53                    0 CERTIFIED verified=True  calls= 2    5.9s 
+verina_basic_54                    0 CERTIFIED verified=True  calls= 5   12.5s 
+verina_basic_55                    0 CERTIFIED verified=True  calls= 1    4.7s 
+verina_basic_56                    0 CERTIFIED verified=True  calls= 2    7.6s 
+verina_basic_58                    0 CERTIFIED verified=True  calls= 2    6.3s 
+verina_basic_59                    0 CERTIFIED verified=True  calls= 1    5.1s 
+verina_basic_6                     0 CERTIFIED verified=True  calls= 5    5.9s 
+verina_basic_60                    0 CERTIFIED verified=True  calls= 2   33.5s 
+verina_basic_62                    0 CERTIFIED verified=True  calls= 2    6.7s 
+verina_basic_64                    0 CERTIFIED verified=True  calls= 2    8.6s 
+verina_basic_65                    0 CERTIFIED verified=True  calls= 2    5.5s 
+verina_basic_66                    0 CERTIFIED verified=True  calls= 1    9.2s 
+verina_basic_67                    0 CERTIFIED verified=True  calls= 2    6.0s 
+verina_basic_68                    0 CERTIFIED verified=True  calls= 2    5.9s 
+verina_basic_69                    0 CERTIFIED verified=True  calls= 2    5.9s 
+verina_basic_7                     0 CERTIFIED verified=True  calls= 2   16.0s 
+verina_basic_70                    0 CERTIFIED verified=True  calls= 2    6.0s 
+verina_basic_71                    0 CERTIFIED verified=True  calls= 2   12.8s 
+verina_basic_72                    0 CERTIFIED verified=True  calls= 1    5.1s 
+verina_basic_73                    0 CERTIFIED verified=True  calls= 2    6.1s 
+verina_basic_76                    0 CERTIFIED verified=True  calls= 3    5.2s 
+verina_basic_77                    0 CERTIFIED verified=True  calls= 1    6.0s 
+verina_basic_78                    0 CERTIFIED verified=True  calls= 1    5.1s 
+verina_basic_8                     0 CERTIFIED verified=True  calls= 3    5.6s 
+verina_basic_80                    0 CERTIFIED verified=True  calls= 1    6.0s 
+verina_basic_81                    0 CERTIFIED verified=True  calls= 3   12.8s 
+verina_basic_82                    0 CERTIFIED verified=True  calls= 2    6.4s 
+verina_basic_83                    0 CERTIFIED verified=True  calls= 2    6.7s 
+verina_basic_84                    0 CERTIFIED verified=True  calls= 2    6.4s 
+verina_basic_85                    0 CERTIFIED verified=True  calls= 2    6.4s 
+verina_basic_87                    0 CERTIFIED verified=True  calls= 1    6.2s 
+verina_basic_88                    0 CERTIFIED verified=True  calls= 2    6.3s 
+verina_basic_89                    0 CERTIFIED verified=True  calls= 2   63.4s 
+verina_basic_9                     0 CERTIFIED verified=True  calls= 5    8.4s 
+verina_basic_90                    0 CERTIFIED verified=True  calls= 5  138.8s 
+verina_basic_91                    0 CERTIFIED verified=True  calls= 1    9.4s 
+verina_basic_92                    0 CERTIFIED verified=True  calls= 1    9.4s 
+verina_basic_93                    0 CERTIFIED verified=True  calls= 1    9.5s 
+verina_basic_94                    0 CERTIFIED verified=True  calls= 1    4.8s 
+verina_basic_95                    0 CERTIFIED verified=True  calls= 1    6.1s 
+verina_basic_96                    0 CERTIFIED verified=True  calls= 1    9.3s 
+verina_basic_97                    0 CERTIFIED verified=True  calls= 1    5.1s 
+verina_basic_98                    0 CERTIFIED verified=True  calls= 1    4.9s 
+verina_basic_99                    0 CERTIFIED verified=True  calls= 1    4.8s 
+verina_advanced_1                  0 SOLVED    file check 211.9s
+verina_advanced_10                 0 SOLVED    file check 28.9s
+verina_advanced_11                 0 SOLVED    file check 24.3s
+verina_advanced_12                 0 SOLVED    file check 24.7s
+verina_advanced_13                 0 SOLVED    file check 24.2s
+verina_advanced_14                 0 SOLVED    file check 25.8s
+verina_advanced_15                 0 SOLVED    file check 24.1s
+verina_advanced_16                 0 SOLVED    file check 24.0s
+verina_advanced_17                 0 SOLVED    file check 24.7s
+verina_advanced_18                 0 SOLVED    file check 24.6s
+verina_advanced_19                 0 SOLVED    file check 24.2s
+verina_advanced_2                  0 SOLVED    file check 24.5s
+verina_advanced_20                 0 SOLVED    file check 45.2s
+verina_advanced_21                 0 SOLVED    file check 23.8s
+verina_advanced_22                 0 SOLVED    file check 24.3s
+verina_advanced_23                 0 SOLVED    file check 24.7s
+verina_advanced_24                 0 SOLVED    file check 25.1s
+verina_advanced_25                 0 SOLVED    file check 23.8s
+verina_advanced_26                 0 SOLVED    file check 24.3s
+verina_advanced_27                 0 SOLVED    file check 24.2s
+verina_advanced_28                 0 SOLVED    file check 27.6s
+verina_advanced_29                 0 SOLVED    file check 25.2s
+verina_advanced_3                  0 SOLVED    file check 24.7s
+verina_advanced_30                 0 SOLVED    file check 24.4s
+verina_advanced_31                 0 SOLVED    file check 23.9s
+verina_advanced_32                 0 SOLVED    file check 24.8s
+verina_advanced_33                 0 SOLVED    file check 24.6s
+verina_advanced_34                 0 SOLVED    file check 24.1s
+verina_advanced_35                 0 SOLVED    file check 24.2s
+verina_advanced_36                 0 SOLVED    file check 24.2s
+verina_advanced_37                 0 SOLVED    file check 39.8s
+verina_advanced_38                 0 SOLVED    file check 24.0s
+verina_advanced_39                 0 SOLVED    file check 24.5s
+verina_advanced_4                  0 SOLVED    file check 24.1s
+verina_advanced_40                 0 SOLVED    file check 24.7s
+verina_advanced_41                 0 SOLVED    file check 23.9s
+verina_advanced_42                 0 SOLVED    file check 24.8s
+verina_advanced_43                 0 SOLVED    file check 24.5s
+verina_advanced_44                 0 SOLVED    file check 24.7s
+verina_advanced_45                 0 SOLVED    file check 25.2s
+verina_advanced_46                 0 SOLVED    file check 24.4s
+verina_advanced_48                 0 SOLVED    file check 24.3s
+verina_advanced_49                 0 SOLVED    file check 25.7s
+verina_advanced_5                  0 SOLVED    file check 25.0s
+verina_advanced_50                 0 SOLVED    file check 25.0s
+verina_advanced_51                 0 SOLVED    file check 24.1s
+verina_advanced_52                 0 SOLVED    file check 24.7s
+verina_advanced_53                 0 SOLVED    file check 24.3s
+verina_advanced_54                 0 SOLVED    file check 24.4s
+verina_advanced_55                 0 SOLVED    file check 24.1s
+verina_advanced_56                 0 SOLVED    file check 24.2s
+verina_advanced_57                 0 SOLVED    file check 24.6s
+verina_advanced_58                 0 SOLVED    file check 26.8s
+verina_advanced_59                 0 SOLVED    file check 23.4s
+verina_advanced_6                  0 SOLVED    file check 24.7s
+verina_advanced_60                 0 SOLVED    file check 24.2s
+verina_advanced_61                 0 SOLVED    file check 24.3s
+verina_advanced_62                 0 SOLVED    file check 25.1s
+verina_advanced_63                 0 SOLVED    file check 23.8s
+verina_advanced_64                 0 SOLVED    file check 23.6s
+verina_advanced_65                 0 SOLVED    file check 23.5s
+verina_advanced_66                 0 SOLVED    file check 23.9s
+verina_advanced_67                 0 SOLVED    file check 25.3s
+verina_advanced_69                 0 SOLVED    file check 24.6s
+verina_advanced_7                  0 SOLVED    file check 24.2s
+verina_advanced_70                 0 SOLVED    file check 24.0s
+verina_advanced_71                 0 SOLVED    file check 25.2s
+verina_advanced_72                 0 SOLVED    file check 26.8s
+verina_advanced_73                 0 SOLVED    file check 29.0s
+verina_advanced_74                 0 SOLVED    file check 23.8s
+verina_advanced_75                 0 SOLVED    file check 26.2s
+verina_advanced_76                 0 SOLVED    file check 24.1s
+verina_advanced_77                 0 SOLVED    file check 23.8s
+verina_advanced_78                 0 SOLVED    file check 28.0s
+verina_advanced_79                 0 SOLVED    file check 27.1s
+verina_advanced_8                  0 SOLVED    file check 25.4s
+verina_advanced_80                 0 SOLVED    file check 29.4s
+verina_advanced_81                 0 SOLVED    file check 24.5s
+verina_advanced_9                  0 SOLVED    file check 24.7s
+verina_basic_1                     0 SOLVED    file check 24.7s
+verina_basic_10                    0 SOLVED    file check 24.4s
+verina_basic_100                   0 SOLVED    file check 24.0s
+verina_basic_101                   0 SOLVED    file check 24.1s
+verina_basic_103                   0 SOLVED    file check 24.4s
+verina_basic_105                   0 SOLVED    file check 24.4s
+verina_basic_106                   0 SOLVED    file check 24.1s
+verina_basic_107                   0 SOLVED    file check 23.8s
+verina_basic_108                   0 SOLVED    file check 26.6s
+verina_basic_11                    0 SOLVED    file check 23.9s
+verina_basic_12                    0 SOLVED    file check 24.5s
+verina_basic_13                    0 SOLVED    file check 23.9s
+verina_basic_14                    0 SOLVED    file check 24.1s
+verina_basic_15                    0 SOLVED    file check 24.5s
+verina_basic_16                    0 SOLVED    file check 24.8s
+verina_basic_17                    0 SOLVED    file check 25.1s
+verina_basic_18                    0 SOLVED    file check 23.8s
+verina_basic_19                    0 SOLVED    file check 24.2s
+verina_basic_2                     0 SOLVED    file check 24.7s
+verina_basic_20                    0 SOLVED    file check 24.3s
+verina_basic_21                    0 SOLVED    file check 24.3s
+verina_basic_22                    0 SOLVED    file check 24.7s
+verina_basic_24                    0 SOLVED    file check 24.5s
+verina_basic_26                    0 SOLVED    file check 24.4s
+verina_basic_28                    0 SOLVED    file check 23.7s
+verina_basic_29                    0 SOLVED    file check 24.0s
+verina_basic_3                     0 SOLVED    file check 26.0s
+verina_basic_30                    0 SOLVED    file check 25.0s
+verina_basic_31                    0 SOLVED    file check 25.3s
+verina_basic_32                    0 SOLVED    file check 24.8s
+verina_basic_33                    0 SOLVED    file check 27.1s
+verina_basic_35                    0 SOLVED    file check 26.2s
+verina_basic_36                    0 SOLVED    file check 25.2s
+verina_basic_37                    0 SOLVED    file check 24.0s
+verina_basic_39                    0 SOLVED    file check 24.2s
+verina_basic_4                     0 SOLVED    file check 24.8s
+verina_basic_40                    0 SOLVED    file check 29.1s
+verina_basic_41                    0 SOLVED    file check 25.2s
+verina_basic_42                    0 SOLVED    file check 23.7s
+verina_basic_43                    0 SOLVED    file check 26.4s
+verina_basic_44                    0 SOLVED    file check 25.1s
+verina_basic_45                    0 SOLVED    file check 24.1s
+verina_basic_46                    0 SOLVED    file check 25.5s
+verina_basic_47                    0 SOLVED    file check 27.1s
+verina_basic_48                    0 SOLVED    file check 24.5s
+verina_basic_49                    0 SOLVED    file check 23.8s
+verina_basic_5                     0 SOLVED    file check 23.9s
+verina_basic_50                    0 SOLVED    file check 23.5s
+verina_basic_51                    0 SOLVED    file check 39.4s
+verina_basic_53                    0 SOLVED    file check 23.6s
+verina_basic_54                    0 SOLVED    file check 26.3s
+verina_basic_55                    0 SOLVED    file check 24.3s
+verina_basic_56                    0 SOLVED    file check 24.4s
+verina_basic_58                    0 SOLVED    file check 23.9s
+verina_basic_59                    0 SOLVED    file check 23.6s
+verina_basic_6                     0 SOLVED    file check 23.9s
+verina_basic_60                    0 SOLVED    file check 25.3s
+verina_basic_62                    0 SOLVED    file check 24.0s
+verina_basic_64                    0 SOLVED    file check 24.6s
+verina_basic_65                    0 SOLVED    file check 23.9s
+verina_basic_66                    0 SOLVED    file check 26.5s
+verina_basic_67                    0 SOLVED    file check 24.8s
+verina_basic_68                    0 SOLVED    file check 24.3s
+verina_basic_69                    0 SOLVED    file check 23.6s
+verina_basic_7                     0 SOLVED    file check 25.4s
+verina_basic_70                    0 SOLVED    file check 24.0s
+verina_basic_71                    0 SOLVED    file check 27.8s
+verina_basic_72                    0 SOLVED    file check 23.6s
+verina_basic_73                    0 SOLVED    file check 24.0s
+verina_basic_76                    0 SOLVED    file check 24.0s
+verina_basic_77                    0 SOLVED    file check 26.0s
+verina_basic_78                    0 SOLVED    file check 24.0s
+verina_basic_8                     0 SOLVED    file check 24.4s
+verina_basic_80                    0 SOLVED    file check 24.0s
+verina_basic_81                    0 SOLVED    file check 23.9s
+verina_basic_82                    0 SOLVED    file check 24.3s
+verina_basic_83                    0 SOLVED    file check 24.0s
+verina_basic_84                    0 SOLVED    file check 24.9s
+verina_basic_85                    0 SOLVED    file check 24.8s
+verina_basic_87                    0 SOLVED    file check 25.1s
+verina_basic_88                    0 SOLVED    file check 24.2s
+verina_basic_89                    0 SOLVED    file check 30.0s
+verina_basic_9                     0 SOLVED    file check 25.0s
+verina_basic_90                    0 SOLVED    file check 26.4s
+verina_basic_91                    0 SOLVED    file check 24.7s
+verina_basic_92                    0 SOLVED    file check 24.2s
+verina_basic_93                    0 SOLVED    file check 24.3s
+verina_basic_94                    0 SOLVED    file check 23.6s
+verina_basic_95                    0 SOLVED    file check 23.9s
+verina_basic_96                    0 SOLVED    file check 23.9s
+verina_basic_97                    0 SOLVED    file check 24.5s
+verina_basic_98                    0 SOLVED    file check 24.0s
+verina_basic_99                    0 SOLVED    file check 24.4s
+fresh-process checks done
+verina gold joint: 172/177 tasks solved (verified certificate); 0 errors
+DONE verina Thu Dec 24 04:22:09 IST 2026

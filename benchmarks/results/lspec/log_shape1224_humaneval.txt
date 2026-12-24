@@ -1,0 +1,27 @@
+he_007_filter_by_substring         0 CERTIFIED verified=True  calls= 2  120.8s 
+he_026_remove_duplicates           0 CERTIFIED verified=True  calls= 2    8.2s 
+he_029_filter_by_prefix            0 CERTIFIED verified=True  calls= 2    8.1s 
+he_030_get_positive                0 CERTIFIED verified=True  calls= 2    8.2s 
+he_051_remove_vowels               0 CERTIFIED verified=True  calls= 2  128.8s 
+he_064_vowels_count                0 CERTIFIED verified=True  calls= 2   11.8s 
+he_066_digit_sum                   0 CERTIFIED verified=True  calls= 2    8.1s 
+he_078_hex_key                     0 CERTIFIED verified=True  calls= 2    9.6s 
+he_108_count_nums                  0 CERTIFIED verified=True  calls= 2    9.9s 
+he_122_add_elements                0 CERTIFIED verified=True  calls= 1    5.3s 
+he_146_special_filter              0 CERTIFIED verified=True  calls= 2   12.9s 
+he_155_even_odd_count              0 CERTIFIED verified=True  calls= 4   14.3s 
+he_007_filter_by_substring         0 SOLVED    file check 198.3s
+he_026_remove_duplicates           0 SOLVED    file check 25.4s
+he_029_filter_by_prefix            0 SOLVED    file check 25.4s
+he_030_get_positive                0 SOLVED    file check 24.3s
+he_051_remove_vowels               0 SOLVED    file check 57.4s
+he_064_vowels_count                0 SOLVED    file check 26.2s
+he_066_digit_sum                   0 SOLVED    file check 25.2s
+he_078_hex_key                     0 SOLVED    file check 25.9s
+he_108_count_nums                  0 SOLVED    file check 26.0s
+he_122_add_elements                0 SOLVED    file check 24.2s
+he_146_special_filter              0 SOLVED    file check 27.3s
+he_155_even_odd_count              0 SOLVED    file check 27.2s
+fresh-process checks done
+humaneval gold joint: 12/12 tasks solved (verified certificate); 0 errors
+DONE humaneval

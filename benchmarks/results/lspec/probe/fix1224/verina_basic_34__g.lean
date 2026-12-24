@@ -1,0 +1,3 @@
+theorem probe (arr : Array Int) (i : Nat) (acc : Array Int) (h_precond : findEvenNumbers_precond arr) (h1i : ((i ≤ arr.size) ∧ (acc.toList = ((arr.toList.take i).filter isEven)))) (h1g : ¬ (i < arr.size)) :
+    findEvenNumbers_postcond arr (acc) h_precond := by
+  (try unfold findEvenNumbers_postcond findEvenNumbers_precond at *); (try casesm* _ ∧ _); (try rw [List.take_of_length_le (by simp; omega)] at *); (try simp only [← Array.all_toList, List.all_eq_true, decide_eq_true_eq, List.mem_filter, *]); (repeat' apply And.intro) <;> (try intros) <;> (try casesm* _ ∧ _) <;> first | (exact Refine.idxOf_filter_le _ _ _ _ ‹_› ‹_›) | grind [List.count_filter, Refine.idxOf_filter_le]

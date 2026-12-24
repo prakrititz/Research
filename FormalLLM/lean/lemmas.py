@@ -1180,6 +1180,20 @@ theorem pairwise_eq_of_all_eq_head_arr {α : Type} [Inhabited α] (a : Array α)
   have hi' : i < a.size := by simpa using hi
   have hj' : j < a.size := by simpa using hj
   rw [toList_getElem_bang a i hi', toList_getElem_bang a j hj', h i hi', h j hj']
+-- the exit of a scan "ok iff every element so far equals the first": ok gives all pairs equal, not ok an element that
+-- differs from the first (verina_basic_38; its strict gold had passed only by `exact?`/`grind +suggestions` search)
+theorem allsame_exit {α : Type} [Inhabited α] [DecidableEq α] (l : List α) (ok : Bool) (i : Nat) (hi : i ≤ l.length)
+    (hg : ¬ i < l.length) (h : ok = true ↔ ∀ k, k < i → l[k]! = l[0]!) :
+    (ok = true → List.Pairwise (· = ·) l) ∧ (¬ ok = true → l ≠ [] ∧ l.any (fun x => decide (x ≠ l[0]!)) = true) := by
+  have hn : i = l.length := by omega
+  subst hn
+  refine ⟨fun h' => pairwise_eq_of_all_eq_head _ (h.mp h'), fun h' => ?_⟩
+  have hn : ¬ ∀ k, k < l.length → l[k]! = l[0]! := fun h'' => h' (h.mpr h'')
+  push_neg at hn
+  obtain ⟨k, hk, hne⟩ := hn
+  refine ⟨fun h0 => by simp [h0] at hk, ?_⟩
+  rw [List.any_eq_true]
+  exact ⟨l[k]!, by rw [getElem!_pos _ k hk]; exact List.getElem_mem hk, by simpa using hne⟩
 
 -- the search for a square root went past it (verina_basic_48's exit: `∀ j < i, j * j ≠ n`, `¬ i * i ≤ n`)
 theorem not_exists_sq_of_bounds (n i : Nat) (h1 : ∀ j, j < i → j * j ≠ n) (h2 : n < i * i) : ¬ ∃ k, k * k = n := by
