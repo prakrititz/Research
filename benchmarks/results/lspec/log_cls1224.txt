@@ -1,0 +1,11 @@
+classic_fast_power                 0 EXHAUSTED verified=False calls= 4  253.4s goal 4 failed 1 times
+classic_isqrt                      0 CERTIFIED verified=True  calls= 2    5.9s 
+classic_reverse                    0 CERTIFIED verified=True  calls= 2    7.1s 
+classic_sort_list                  0 CERTIFIED verified=True  calls= 1    8.0s 
+classic_sqrt_approx                0 CERTIFIED verified=True  calls= 2    8.2s 
+classic_isqrt                      0 SOLVED    file check 34.0s
+classic_reverse                    0 SOLVED    file check 24.5s
+classic_sort_list                  0 SOLVED    file check 25.9s
+classic_sqrt_approx                0 SOLVED    file check 25.3s
+fresh-process checks done
+classic gold joint: 4/5 tasks solved (verified certificate); 0 errors

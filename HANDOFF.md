@@ -69,6 +69,10 @@ Classical.choice, Quot.sound), the dataset's own statement, and all tests true.
    by `find?` over the indices, basic_27), `filter_append_alist_spec` (map update as a filter, fed to the existing
    map-update tactic, basic_104); `fit3_1224` 3/3 strict. **Verina strict gold 177/177, no task-specific lemmas.**
    `fitted.py` still lists them (harmless); model-run counts are unchanged by this.
+   Classic: two arithmetic shape tactics (a halving loop step from `k % 2 = 1` / `¬ (k % 2 = 1)`, k written as 2q+1 or
+   2q, then `linear_combination` with the invariant; the variant `⌊A / d⌋₊ + 1 - k` decreasing via `Nat.le_floor` and
+   `(X - 1/2)^2 ≥ 0` from the guard `X * X ≤ N`): `cls1224` + `cls1224b` **classic 5/5**; `half1224` 10/10 on every gold
+   tree with a parity hypothesis and `/ 2`. **Strict gold is now full on all three sets: 162 + 177 + 5.**
 
 Other open items: the owner's own key (`../.api`) returns HTTP 401; 465
 certificates were committed by accident (untracking them was asked, no answer yet).

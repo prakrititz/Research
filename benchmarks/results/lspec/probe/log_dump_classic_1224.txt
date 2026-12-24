@@ -1,0 +1,4 @@
+  wrote benchmarks\results\lspec\probe\classic_fast_power__obl3_0.lean
+classic_fast_power: EXHAUSTED goal 3 failed 1 times
+  wrote benchmarks\results\lspec\probe\classic_sqrt_approx__obl2_0.lean
+classic_sqrt_approx: EXHAUSTED goal 2 failed 1 times

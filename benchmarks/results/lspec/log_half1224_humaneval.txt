@@ -1,0 +1,18 @@
+he_037_sort_even                   0 CERTIFIED verified=True  calls= 1  135.7s 
+he_047_median                      0 CERTIFIED verified=True  calls= 3    5.6s 
+he_070_strange_sort_list           0 CERTIFIED verified=True  calls= 3    5.6s 
+he_079_decimal_to_binary           0 CERTIFIED verified=True  calls= 1   20.0s 
+he_084_solve                       0 CERTIFIED verified=True  calls= 1   24.5s 
+he_103_rounded_avg                 0 CERTIFIED verified=True  calls= 3  208.9s 
+he_106_f                           0 CERTIFIED verified=True  calls= 2    7.9s 
+he_130_tri                         0 CERTIFIED verified=True  calls= 2   14.2s 
+he_037_sort_even                   0 SOLVED    file check 45.1s
+he_047_median                      0 SOLVED    file check 25.5s
+he_070_strange_sort_list           0 SOLVED    file check 24.8s
+he_079_decimal_to_binary           0 SOLVED    file check 24.0s
+he_084_solve                       0 SOLVED    file check 26.0s
+he_103_rounded_avg                 0 SOLVED    file check 51.9s
+he_106_f                           0 SOLVED    file check 24.7s
+he_130_tri                         0 SOLVED    file check 27.1s
+fresh-process checks done
+humaneval gold joint: 8/8 tasks solved (verified certificate); 0 errors

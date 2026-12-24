@@ -1,0 +1,2 @@
+  wrote benchmarks\results\lspec\probe\classic_fast_power__obl4_0.lean
+classic_fast_power: EXHAUSTED goal 4 failed 1 times

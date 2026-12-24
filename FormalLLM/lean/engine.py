@@ -1454,6 +1454,28 @@ class Derivation:
                                f"exact Refine.ts_outer_exit _ _ (by unfold {pre} at h_precond; "
                                "first | exact h_precond.2 | exact h_precond) "
                                f"_ _ _ _ {inv[-1]} {grd[-1]}")
+        # a halving loop step (``k % 2 = 1`` or ``= 0`` known, ``k / 2`` in the next state; classic fast_power): k written
+        # as 2q + 1 or 2q, the invariant's equation then by ``linear_combination``/``ring``; the variant by omega
+        # (the else branch states the parity negated: ``¬ ((k % 2) = 1)``)
+        par = re.search(r"(¬ )?\(\((\w+) % 2\) = ([01])\)\)", obligation.binders)
+        invs = re.findall(r"\((h\d+i) : ", obligation.binders)
+        if par and invs and f"{par.group(2)} / 2" in obligation.statement:
+            k_, odd = par.group(2), (par.group(3) == "1") != bool(par.group(1))
+            form = "2 * q + 1" if odd else "2 * q"
+            tactics.append("(try dsimp only)\n  refine ⟨?_, by omega⟩\n  "
+                           f"obtain ⟨_q, _hq⟩ : ∃ q, {k_} = {form} := ⟨{k_} / 2, by omega⟩\n  subst _hq\n  "
+                           f"rw [show ({form.replace('q', '_q')}) / 2 = _q by omega]\n  "
+                           f"first | linear_combination {invs[-1]} | (rw [← {invs[-1]}]; ring) | (simp_all [pow_succ, pow_mul]; ring)")
+        # the variant ``⌊A / d⌋₊ + 1 - k`` decreases on ``k + 1`` (classic sqrt_approx: the guard ``X * X ≤ N`` with
+        # ``X = (k + 1) * e``): ``k + 1 ≤ ⌊A / d⌋₊`` by ``Nat.le_floor``, clearing d, and ``(X - 1/2)^2 ≥ 0``
+        fl = re.search(r"\(⌊([^⌊⌋]+) / (\w+)⌋₊ \+ 1\) - (\w+)\)$", obligation.statement)
+        sq = re.search(r"\((\(.+?\)) \* \1\) ≤ ", obligation.binders)
+        if fl and sq:
+            a_, d_, k_ = fl.groups()
+            tactics.append(f"(try unfold {pre} at h_precond); (try casesm* _ ∧ _)\n  (try dsimp only)\n  "
+                           "refine ⟨by push_cast; first | assumption | linarith, ?_⟩\n  "
+                           f"have _hfl : {k_} + 1 ≤ ⌊{a_} / {d_}⌋₊ := Nat.le_floor (by\n    push_cast\n    "
+                           f"rw [le_div_iff₀ (by assumption)]\n    nlinarith [sq_nonneg ({sq.group(1)} - 1 / 2)])\n  omega")
         # a closed form with binary digits ``Nat.toDigits 2 x`` (he_079 wraps them in "db"…"db"): the library's facts
         # about them (only 0/1, value x, "0" for 0, leading '1'), then the digit list abstracted, so simp works on the
         # surrounding take/drop/append instead of unfolding ``Nat.toDigits`` (he_079 had grown to 970 s, then failed

@@ -1,0 +1,4 @@
+classic_fast_power                 0 CERTIFIED verified=True  calls= 4  116.5s 
+classic_fast_power                 0 SOLVED    file check 31.8s
+fresh-process checks done
+classic gold joint: 1/1 tasks solved (verified certificate); 0 errors
