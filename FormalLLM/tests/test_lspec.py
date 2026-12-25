@@ -661,3 +661,29 @@ def test_search_specifications_hint_and_tactics():
     tac = engine.closed_form_tactics("s_postcond n (if n = 1 then 1 else 18 * 10 ^ (n - 2)) h_precond", "s_postcond",
                                      "s_precond", count)
     assert len(tac) == 1 and "Refine.starts_ends_one n" in tac[0]
+
+
+def test_value_search_refused_on_search_specifications():
+    """2026-12-25: on a specification stated by a search up to an input number, a program that decides that search
+    (or loops a yes/no answer up to the input) is refused; efficient programs and output-building loops are not"""
+    from types import SimpleNamespace
+    from FormalLLM.lean import lspec_agent
+    task = SimpleNamespace(params=[("n", "Nat")], prelude=(
+        "def p_postcond (n : Nat) (result: Bool) :=\n  result = true ↔ (n ≥ 2 ∧ ∀ d, d < n → d ≥ 2 → n % d ≠ 0)\n"
+        "def primeSpec (n : Nat) : Prop := n ≥ 2 ∧ ∀ d, d < n → d ≥ 2 → n % d ≠ 0"))
+    goal = SimpleNamespace(ctx=None)
+    refused = [{"law": "term", "expr": "decide (n ≥ 2 ∧ ∀ d, d < n → d ≥ 2 → n % d ≠ 0)"},
+               {"law": "term", "expr": "(List.range (n + 1)).any (fun m => n = 4 ^ m)"},
+               {"law": "cases", "cond": "primeSpec n"},
+               {"law": "loop", "state": [["i", "Nat"], ["f", "Bool"]], "init": ["0", "false"], "invariant": "True",
+                "guard": "i < n", "variant": "n - i", "result": "f"}]
+    allowed = [{"law": "term", "expr": "decide (Nat.Prime n)"}, {"law": "term", "expr": "n / Nat.minFac n"},
+               {"law": "term", "expr": "(List.range (Nat.log 4 n + 1)).any (fun m => n = 4 ^ m)"},
+               {"law": "loop", "state": [["i", "Nat"], ["acc", "List Nat"]], "init": ["0", "[]"], "invariant": "True",
+                "guard": "i < n", "variant": "n - i", "result": "acc"}]
+    for step in refused:
+        assert lspec_agent.value_search(step, goal, task), step
+    for step in allowed:
+        assert not lspec_agent.value_search(step, goal, task), step
+    plain = SimpleNamespace(params=[("n", "Nat")], prelude="def s_postcond (n : Nat) (result: Nat) := 2 * result = n * (n + 1)")
+    assert not lspec_agent.value_search(refused[3], goal, plain)

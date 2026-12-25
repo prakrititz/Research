@@ -394,6 +394,49 @@ def exponential_code(written: dict, goal) -> bool:
     return bool(EXPONENTIAL.search(code))
 
 
+#: a search up to an input number, on a specification that states its value by such a search (``prompts.SEARCH_FACTS``):
+#: `any`/`all`/`find?` over `List.range (n + c)`, a decided bounded quantifier `∀ d, d < n → ...` (written out or through
+#: a definition of the specification), or a yes/no loop counting up to the input. It takes as many steps as the input's
+#: value (2026-12-25: GPT-5.4 mini wrote 9 such programs of 14 verified, with the hint shown). Loops that build an
+#: output (a list of every prime below n) are not refused: their cost is the output's
+def _bound(x: str) -> str:
+    return rf"\(?{re.escape(x)}(?:\.toNat|\.natAbs)?\)?(?: \+ \d+)?\)?"
+
+
+def value_search(written: dict, goal, task) -> Optional[str]:
+    prelude = getattr(task, "prelude", "") or ""
+    facts = [fact for pattern, fact in prompts.SEARCH_FACTS if pattern.search(prelude)]
+    if not facts:
+        return None
+    numbers = [name for name, typ in getattr(task, "params", []) if typ.strip() in ("Nat", "ℕ", "Int", "ℤ")]
+    if not numbers:
+        return None
+    try:
+        lean = steps.to_engine(written, scope_of(goal), steps.string_vars(goal.ctx))
+    except Exception:
+        lean = written
+    code = " ".join(json.dumps(v, ensure_ascii=False) if not isinstance(v, str) else v
+                    for k, v in lean.items() if k not in _NOT_CODE)
+    # definitions of the specification that are themselves such a search (``primeSpec n``: ∀ d, d < n → ...)
+    searching = [m.group(1) for m in re.finditer(r"def (\w+) \(([\w']+) : (?:Nat|Int|ℕ|ℤ)\)[^:]*: Prop :=([^\n]*)", prelude)
+                 if re.search(rf"[∀∃] \w+,? \(?\w+ < {re.escape(m.group(2))}\b", m.group(3))]
+    for x in numbers:
+        bound = _bound(x)
+        hit = (re.search(rf"\(List\.range \(?{bound}\)\.(?:any|all|find\?)", code)
+               or re.search(rf"[∀∃] \w+,? \(?\(?\w+ < {bound}", code)
+               or any(re.search(rf"\b{re.escape(f)} \(?{re.escape(x)}\b", code) for f in searching))
+        if not hit and lean.get("law") == "loop":
+            variant = str(lean.get("variant", ""))
+            types = {str(v[0]): str(v[1]) for v in lean.get("state", []) if isinstance(v, (list, tuple)) and len(v) >= 2}
+            result = str(lean.get("result", ""))
+            if re.fullmatch(rf"\(?{bound} - \w+\)?", variant.strip()) and types.get(result.strip()) == "Bool":
+                hit = True
+        if hit:
+            return (f"Refused: this program searches every number up to the input `{x}`, which takes as many steps as "
+                    f"`{x}` (it may be 10^9). " + " ".join(facts))
+    return None
+
+
 def ladder_refusal(count: int) -> str:
     return (f"Refused: {count} `cases` above this goal already split on the same condition with other constants. This "
             "enumerates values one constant at a time, and it cannot finish when the input's range is unbounded. Write "
@@ -587,6 +630,8 @@ class LSpecAgent:
             refusal = SQRT_REFUSAL
         elif self.refuse_exponential and exponential_code(written, goal):
             refusal = EXPONENTIAL_REFUSAL
+        elif self.refuse_exponential and value_search(written, goal, d.task):
+            refusal = value_search(written, goal, d.task)
         elif written.get("law") == "cases" and isinstance(written.get("cond"), str):
             known = known_condition(goal, written["cond"])
             try:
