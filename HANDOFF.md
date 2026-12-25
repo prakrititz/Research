@@ -48,6 +48,20 @@ Classical.choice, Quot.sound), the dataset's own statement, and all tests true.
      Plain calls (`speed_verina_eff11_plain2.jsonl`): GPT-5.4 passes tests on 7, all slow; mini passes 9, only
      advanced_34 efficient (it uses the leaked reference helper). `speed_verina_eff11_plain.jsonl` is an earlier, wrong
      build of the plain programs (missing compat prelude and helpers): ignore it.
+2b. **No brute force, part 2 (2026-12-25).** Owner: "We dont want to do brute force". `lspec_speed.py --number
+   1000000000` (Nat/Int inputs set to 10^9) exposes loops up to the input value; classified every slow program by hand
+   (`speed_numtasks_{humaneval,verina}.txt`).
+   - Gold trees made efficient (strict gold, no fitted): he_024, 031, 049, 059, 060, 075, 076, 077, 083, 129, 150;
+     Verina basic_7, 28, 53, advanced_14, 23. Sources: `benchmarks/datasets/lean_oracle_he_c.py`,
+     `verina_oracle_ag.py` (loaded last; `exports/all_derivations.json` matches). Old trees: `probe/fix1225/old_gold_*.json`.
+   - Library (`lemmas.py`): `walks`/`lexMinWalk_spec`, `starts_ends_one`, `prime_iff_trial`, `div_minFac_largest`,
+     `maxPrimeFactor_spec`, `lastPrimeFactor_eq`, `three_primes_iff`, `powMod_eq`, `cube_search`, `pow_search_int(_le)`,
+     `exists_pow_iff_range`. Engine: `closed_form_tactics`, `number_tactics`.
+   - Model side: `prompts.SEARCH_FACTS` hint; `lspec_agent.value_search` refuses a step that searches up to an input value
+     (also through a variable bound to it). Mini runs eff15/eff9/eff4 (prof key, $0.92 total) plus free replays.
+     Efficient verified model programs: he_024, 031, 049, 075, 076, 083, 129, 150, basic_28, advanced_14.
+   - Still brute force: basic_43 (closed form needs a mod-15 proof), he_147 (n^3), advanced_58 (unsolved);
+     model he_059, he_077, he_060, basic_53, advanced_23 (see below for the latest status).
 3. **GPT-4 on the exact current framework and the latest prover** (for a fair comparison with Refine4LLM, which used
    GPT-4). Prepared, **not launched (needs the owner's go)**: `benchmarks/results/lspec/gpt4_run_PREP.sh`. The original
    gpt-4 / gpt-4-turbo are not served on our keys (checked 2026-12-24), so the stand-in is gpt-4o (default) or gpt-4.1.

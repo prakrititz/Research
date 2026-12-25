@@ -172,6 +172,12 @@ never writes a proof.
   library now has polynomial algorithms for the three problems, each proved by induction to satisfy the specification;
   brute-force steps are refused. Re-run on 2026-12-24: all 11 verified again, now with the efficient algorithms. See
   `HANDOFF.md`.
+- **No brute force, part 2 (2026-12-25):** a sweep with large numbers (10^9) found programs that search every value up
+  to the input (primes, divisors, powers, cube roots, sums) or every candidate (he_083: all 10^n numbers; he_129: all grid
+  walks). 16 gold derivations now compute directly (Nat.Prime, Nat.minFac, primeFactorsList, repeated squaring, closed
+  forms, exponent search bounded by log2, a lexicographic-minimum walk), each backed by a library lemma; on such specs
+  the model gets a hint and a step that searches up to an input value is refused. Left as brute force: verina_basic_43,
+  he_147 (n^3 triples), verina_advanced_58. Details in `HANDOFF.md` §3.
 - **Comparison with Refine4LLM:** our numbers use GPT-5.4, a much stronger model than the paper's GPT-4. A run with a
   GPT-4-class model on the same framework is prepared (`benchmarks/results/lspec/gpt4_run_PREP.sh`).
 - **Models and spend.** Every paid run had a hard `--max-usd` cap. gpt-oss-120b is self-hosted and free.
