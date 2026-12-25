@@ -1,0 +1,9 @@
+  wrote benchmarks\results\lspec\probe\he_150_x_or_y__r0_obl2_0.lean
+  wrote benchmarks\results\lspec\probe\he_150_x_or_y__r1_obl2_0.lean
+he_150_x_or_y: EXHAUSTED goal 1 failed 4 times
+  wrote benchmarks\results\lspec\probe\he_077_iscube__r2_obl1_3.lean
+  wrote benchmarks\results\lspec\probe\he_077_iscube__r3_obl1_3.lean
+he_077_iscube: EXHAUSTED goal 1 failed 4 times
+  wrote benchmarks\results\lspec\probe\he_076_is_simple_power__r4_obl1_0.lean
+  wrote benchmarks\results\lspec\probe\he_076_is_simple_power__r5_obl1_0.lean
+he_076_is_simple_power: EXHAUSTED goal 1 failed 4 times

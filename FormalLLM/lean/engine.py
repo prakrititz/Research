@@ -208,7 +208,7 @@ def closed_form_tactics(statement: str, post: str, pre: str, prelude: str) -> Li
     return tactics
 
 
-def number_tactics(statement: str, post: str, pre: str, prelude: str) -> List[str]:
+def number_tactics(statement: str, post: str, pre: str, prelude: str, binders: str = "") -> List[str]:
     """Close a number-theory specification stated by trial division up to ``n`` (HumanEval, Verina) for a program
     that computes it in about √n or log n steps: ``decide (Nat.Prime n)`` and ``Nat.minFac`` (divisors up to √n),
     ``Nat.primeFactorsList``, ``Refine.powMod`` (repeated squaring), and closed forms divided by a constant
@@ -221,6 +221,22 @@ def number_tactics(statement: str, post: str, pre: str, prelude: str) -> List[st
                        "  simp only [decide_eq_true_eq, Refine.prime_iff_trial] at *")
     if not statement.startswith(post):
         return tactics
+    if "Nat.Prime" in binders and "Nat.Prime" not in statement:
+        # a case on the primality test (``h1 : Nat.Prime n``) against a specification stated by trial division (he_150)
+        tactics.append(start + "(try simp only [primeSpec] at *)\n  simp only [Refine.prime_iff_trial] at *\n  (try simp_all)")
+    if "Nat.log 2" in statement and "natAbs" in statement and "∃" in statement:
+        # an exponent searched up to a logarithmic bound written another way (he_076: log₂ (|x| + 1) + 2)
+        tactics.append(f"(try unfold {post} {pre} at *)\n  by_cases _hx : x = 1\n  · simp [_hx]\n"
+                       "  · simp only [_hx, if_false, decide_eq_true_eq, false_or, Bool.false_or]\n"
+                       "    rw [← Refine.pow_search_int_le]\n"
+                       "    all_goals first | omega | (left; exact _hx) | (have := Nat.log_mono_right (b := 2) "
+                       "(show x.natAbs ≤ x.natAbs + 1 by omega); omega) | (have := Refine.log2_le_self (x.natAbs + 1); omega)")
+    e = re.search(r"∃ \w+ ?: ?Nat, (\w+) ?= ?(\d+) ?\^ ?\w+", prelude or "")
+    if e and "Nat.log" in statement and ".any" in statement:
+        # "n is a power of b" by a search below a logarithmic bound (verina_advanced_14: `Nat.log 2 n + 1`, base 4)
+        tactics.append(start + f"rw [Refine.exists_pow_iff_range {e.group(2)} {e.group(1)} _ (by norm_num)]\n"
+                       "  first | omega | exact Nat.lt_succ_self _ | "
+                       "exact Nat.lt_succ_of_le (Nat.log_anti_left (by norm_num) (by norm_num))")
     if re.search(r"Nat\.log 2 \(?\w+\.natAbs\)? \+ 3", statement):   # an exponent searched up to log₂ |x| + 2 (he_076)
         tactics.append(start + "rw [Refine.pow_search_int]\n  simp [List.any_eq_true]")
     if "Nat.sqrt" in statement and "^ 3" in statement:       # a cube root searched up to √m + 1 (he_077)
@@ -1527,7 +1543,7 @@ class Derivation:
         # a program that calls one of the library's efficient algorithms (``EFFICIENT_SPECS``): first, quick
         tactics += efficient_tactics(obligation.statement, post, pre, self.task.prelude)
         tactics += closed_form_tactics(obligation.statement, post, pre, self.task.prelude)
-        tactics += number_tactics(obligation.statement, post, pre, self.task.prelude)
+        tactics += number_tactics(obligation.statement, post, pre, self.task.prelude, obligation.binders)
         both = obligation.binders + " " + obligation.statement
         # the exit of a loop that filters a prefix (``acc.toList = (l.take i).filter p``, ``¬ i < ...``): the whole list
         # filtered; membership, counts and order of what the filter keeps (verina_basic_34). And the exit of a scan

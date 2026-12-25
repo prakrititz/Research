@@ -396,9 +396,9 @@ def exponential_code(written: dict, goal) -> bool:
 
 #: a search up to an input number, on a specification that states its value by such a search (``prompts.SEARCH_FACTS``):
 #: `any`/`all`/`find?` over `List.range (n + c)`, a decided bounded quantifier `∀ d, d < n → ...` (written out or through
-#: a definition of the specification), or a yes/no loop counting up to the input. It takes as many steps as the input's
-#: value (2026-12-25: GPT-5.4 mini wrote 9 such programs of 14 verified, with the hint shown). Loops that build an
-#: output (a list of every prime below n) are not refused: their cost is the output's
+#: a definition of the specification), or a loop counting up to the input whose result is a yes/no or a number. It
+#: takes as many steps as the input's value (2026-12-25: GPT-5.4 mini wrote 9 such programs of 14 verified, with the
+#: hint shown). Loops that build an output (a list of every prime below n) are not refused: their cost is the output's
 def _bound(x: str) -> str:
     return rf"\(?{re.escape(x)}(?:\.toNat|\.natAbs)?\)?(?: \+ \d+)?\)?"
 
@@ -429,7 +429,7 @@ def value_search(written: dict, goal, task) -> Optional[str]:
             variant = str(lean.get("variant", ""))
             types = {str(v[0]): str(v[1]) for v in lean.get("state", []) if isinstance(v, (list, tuple)) and len(v) >= 2}
             result = str(lean.get("result", ""))
-            if re.fullmatch(rf"\(?{bound} - \w+\)?", variant.strip()) and types.get(result.strip()) == "Bool":
+            if re.fullmatch(rf"\(?{bound} - \w+\)?", variant.strip()) and types.get(result.strip()) in ("Bool", "Nat", "Int", "ℕ", "ℤ"):
                 hit = True
         if hit:
             return (f"Refused: this program searches every number up to the input `{x}`, which takes as many steps as "
