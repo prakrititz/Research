@@ -411,6 +411,12 @@ def value_search(written: dict, goal, task) -> Optional[str]:
     numbers = [name for name, typ in getattr(task, "params", []) if typ.strip() in ("Nat", "ℕ", "Int", "ℤ")]
     if not numbers:
         return None
+    # a variable bound to an input number (``m = a.natAbs``: GPT-5.4 mini, he_077, 2026-12-25) searches it as well
+    for _, hyp in getattr(goal, "hyps", None) or []:
+        for x in list(numbers):
+            m = re.fullmatch(rf"\(?(\w+) = \(?{re.escape(x)}(?:\.natAbs|\.toNat)?\)?\)?", str(hyp).strip())
+            if m and m.group(1) not in numbers:
+                numbers.append(m.group(1))
     try:
         lean = steps.to_engine(written, scope_of(goal), steps.string_vars(goal.ctx))
     except Exception:

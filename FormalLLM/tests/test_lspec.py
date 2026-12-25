@@ -685,5 +685,9 @@ def test_value_search_refused_on_search_specifications():
         assert lspec_agent.value_search(step, goal, task), step
     for step in allowed:
         assert not lspec_agent.value_search(step, goal, task), step
+    bound = SimpleNamespace(ctx=[("n", "Nat"), ("m", "Nat")], hyps=[("h1", "m = n")])
+    assert lspec_agent.value_search({"law": "term", "expr": "decide (∃ k, k < m + 2 ∧ k ^ 3 = m)"}, bound, task)
+    assert not lspec_agent.value_search({"law": "term", "expr": "decide (∃ k, k < m + 2 ∧ k ^ 3 = m)"},
+                                        SimpleNamespace(ctx=[("m", "Nat")], hyps=[("h1", "m = Nat.sqrt n")]), task)
     plain = SimpleNamespace(params=[("n", "Nat")], prelude="def s_postcond (n : Nat) (result: Nat) := 2 * result = n * (n + 1)")
     assert not lspec_agent.value_search(refused[3], goal, plain)

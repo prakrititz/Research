@@ -267,6 +267,11 @@ def number_tactics(statement: str, post: str, pre: str, prelude: str, binders: s
         x = m.group(1) or m.group(2)
         tactics.append(start + f"obtain ⟨_h1, _h2, _h3⟩ := Refine.maxPrimeFactor_spec {x} (by omega)\n"
                        "  first | exact ⟨_h1, _h2, fun q _ hq hd => _h3 q hq hd⟩ | exact ⟨_h1, _h2, _h3⟩ | grind")
+    m = re.search(r"\(?Nat\.primeFactorsList (\w+)\)?\[\(?\(?Nat\.primeFactorsList \1\)?\.length - 1\)?\]!", statement)
+    if m:                                                    # the last prime factor (he_059, GPT-5.4 mini)
+        tactics.append(start + f"rw [Refine.lastPrimeFactor_eq {m.group(1)} (by omega)]\n"
+                       f"  obtain ⟨_h1, _h2, _h3⟩ := Refine.maxPrimeFactor_spec {m.group(1)} (by omega)\n"
+                       "  first | exact ⟨_h1, _h2, fun q _ hq hd => _h3 q hq hd⟩ | exact ⟨_h1, _h2, _h3⟩ | grind")
     if "primeFactorsList" in statement and "length = 3" in statement:
         tactics.append(start + "simp only [decide_eq_true_eq] at *\n"
                        "  first | exact (Refine.three_primes_iff _).symm | exact Refine.three_primes_iff _ | "

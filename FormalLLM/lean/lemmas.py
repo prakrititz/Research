@@ -5067,6 +5067,30 @@ theorem exists_pow_iff_range (b n B : Nat) (hb : 2 ≤ b) (hB : Nat.log b n < B)
   · rintro ⟨m, _, hm⟩
     exact ⟨m, (of_decide_eq_true hm).symm⟩
 
+
+theorem foldl_max_sorted (l : List Nat) (h : l.Pairwise (· ≤ ·)) (hne : l ≠ []) :
+    ∀ b, (∀ x ∈ l, b ≤ x) → l.foldl max b = l.getLast hne := by
+  induction l with
+  | nil => exact absurd rfl hne
+  | cons x t ih =>
+    intro b hb
+    rw [List.foldl_cons, show max b x = x from Nat.max_eq_right (hb x (by simp))]
+    cases t with
+    | nil => simp
+    | cons y r =>
+      have ht : y :: r ≠ [] := by simp
+      rw [ih (List.pairwise_cons.mp h).2 ht x (List.pairwise_cons.mp h).1, List.getLast_cons ht]
+
+/-- the last prime factor (the list is sorted) is the largest -/
+theorem lastPrimeFactor_eq (n : Nat) (hn : n > 1) :
+    (Nat.primeFactorsList n)[(Nat.primeFactorsList n).length - 1]! = (Nat.primeFactorsList n).foldl max 0 := by
+  have hne : Nat.primeFactorsList n ≠ [] := by
+    intro h; rw [Nat.primeFactorsList_eq_nil] at h; omega
+  have hs : (Nat.primeFactorsList n).Pairwise (· ≤ ·) := by
+    first | exact (Nat.primeFactorsList_sorted n).pairwise | exact Nat.primeFactorsList_sorted n | exact List.sortedLE_iff_pairwise.mp (Nat.primeFactorsList_sorted n)
+  rw [foldl_max_sorted _ hs hne 0 (fun _ _ => Nat.zero_le _), List.getLast_eq_getElem,
+    getElem!_pos _ _ (by have := List.length_pos_of_ne_nil hne; omega)]
+
 end Refine
 '''
 
