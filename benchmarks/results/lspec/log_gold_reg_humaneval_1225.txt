@@ -1,0 +1,328 @@
+start Fri Dec 25 13:01:25 IST 2026 prover 0ebff6f
+he_000_has_close_elements          0 CERTIFIED verified=True  calls= 5  131.4s 
+he_001_separate_paren_groups       0 CERTIFIED verified=True  calls= 4   61.2s 
+he_002_truncate_number             0 CERTIFIED verified=True  calls= 1    5.5s 
+he_003_below_zero                  0 CERTIFIED verified=True  calls= 2    7.4s 
+he_004_mean_absolute_deviation     0 CERTIFIED verified=True  calls= 5   11.7s 
+he_005_intersperse                 0 CERTIFIED verified=True  calls= 2   20.1s 
+he_006_parse_nested_parens         0 CERTIFIED verified=True  calls= 4   10.0s 
+he_007_filter_by_substring         0 CERTIFIED verified=True  calls= 2   10.8s 
+he_008_sum_product                 0 CERTIFIED verified=True  calls= 2    8.9s 
+he_009_rolling_max                 0 CERTIFIED verified=True  calls= 1   16.1s 
+he_010_make_palindrome             0 CERTIFIED verified=True  calls= 2   90.2s 
+he_011_string_xor                  0 CERTIFIED verified=True  calls= 2    9.8s 
+he_012_longest                     0 CERTIFIED verified=True  calls= 6   24.3s 
+he_013_gcd                         0 CERTIFIED verified=True  calls= 1   18.7s 
+he_014_all_prefixes                0 CERTIFIED verified=True  calls= 2    6.9s 
+he_015_string_sequence             0 CERTIFIED verified=True  calls= 1    9.8s 
+he_016_count_distinct              0 CERTIFIED verified=True  calls= 1    5.1s 
+he_017_parse_music                 0 CERTIFIED verified=True  calls= 4    7.9s 
+he_018_how_many_times              0 CERTIFIED verified=True  calls= 2    6.9s 
+he_019_sort_numbers                0 CERTIFIED verified=True  calls= 1   23.6s 
+he_020_find_closest_elements       0 CERTIFIED verified=True  calls= 7  547.1s 
+he_021_rescale_to_unit             0 CERTIFIED verified=True  calls= 8   15.5s 
+he_022_filter_integers             0 CERTIFIED verified=True  calls= 2   14.6s 
+he_023_strlen                      0 CERTIFIED verified=True  calls= 1    4.9s 
+he_024_largest_divisor             0 CERTIFIED verified=True  calls= 1   76.1s 
+he_025_factorize                   0 CERTIFIED verified=True  calls= 4   52.4s 
+he_026_remove_duplicates           0 CERTIFIED verified=True  calls= 2    8.4s 
+he_027_flip_case                   0 CERTIFIED verified=True  calls= 2    8.6s 
+he_028_concatenate                 0 CERTIFIED verified=True  calls= 2    7.0s 
+he_029_filter_by_prefix            0 CERTIFIED verified=True  calls= 2    7.7s 
+he_030_get_positive                0 CERTIFIED verified=True  calls= 2    8.2s 
+he_031_is_prime                    0 CERTIFIED verified=True  calls= 1    9.6s 
+he_033_sort_third                  0 CERTIFIED verified=True  calls= 1   29.1s 
+he_034_unique                      0 CERTIFIED verified=True  calls= 1    8.7s 
+he_035_max_element                 0 CERTIFIED verified=True  calls= 2    8.3s 
+he_036_fizz_buzz                   0 CERTIFIED verified=True  calls= 2   10.8s 
+he_037_sort_even                   0 CERTIFIED verified=True  calls= 1   28.7s 
+he_038_decode_cyclic               0 CERTIFIED verified=True  calls= 1   31.1s 
+he_040_triples_sum_to_zero         0 CERTIFIED verified=True  calls= 8   11.7s 
+he_041_car_race_collision          0 CERTIFIED verified=True  calls= 1    4.9s 
+he_042_incr_list                   0 CERTIFIED verified=True  calls= 2    7.6s 
+he_043_pairs_sum_to_zero           0 CERTIFIED verified=True  calls= 5    9.8s 
+he_044_change_base                 0 CERTIFIED verified=True  calls= 1   21.5s 
+he_045_triangle_area               0 CERTIFIED verified=True  calls= 1    5.0s 
+he_046_fib4                        0 CERTIFIED verified=True  calls= 2   16.8s 
+he_047_median                      0 CERTIFIED verified=True  calls= 3    6.0s 
+he_048_is_palindrome               0 CERTIFIED verified=True  calls= 2    6.5s 
+he_049_modp                        0 CERTIFIED verified=True  calls= 1   10.1s 
+he_050_decode_shift                0 CERTIFIED verified=True  calls= 1   21.9s 
+he_051_remove_vowels               0 CERTIFIED verified=True  calls= 2  120.0s 
+he_052_below_threshold             0 CERTIFIED verified=True  calls= 2    6.6s 
+he_053_add                         0 CERTIFIED verified=True  calls= 1    4.9s 
+he_054_same_chars                  0 CERTIFIED verified=True  calls= 7   10.3s 
+he_055_fib                         0 CERTIFIED verified=True  calls= 2    7.7s 
+he_056_correct_bracketing          0 CERTIFIED verified=True  calls= 2   27.0s 
+he_057_monotonic                   0 CERTIFIED verified=True  calls= 7    8.7s 
+he_058_common                      0 CERTIFIED verified=True  calls= 1    8.5s 
+he_059_largest_prime_factor        0 CERTIFIED verified=True  calls= 1   14.6s 
+he_060_sum_to_n                    0 CERTIFIED verified=True  calls= 1    8.6s 
+he_061_correct_bracketing          0 CERTIFIED verified=True  calls= 2   24.6s 
+he_062_derivative                  0 CERTIFIED verified=True  calls= 2   13.2s 
+he_063_fibfib                      0 CERTIFIED verified=True  calls= 2   14.2s 
+he_064_vowels_count                0 CERTIFIED verified=True  calls= 2   10.7s 
+he_065_circular_shift              0 CERTIFIED verified=True  calls= 3    5.8s 
+he_066_digit_sum                   0 CERTIFIED verified=True  calls= 2    8.1s 
+he_067_fruit_distribution          0 CERTIFIED verified=True  calls= 1    5.9s 
+he_068_pluck                       0 CERTIFIED verified=True  calls= 2   49.9s 
+he_069_search                      0 CERTIFIED verified=True  calls= 2    9.8s 
+he_070_strange_sort_list           0 CERTIFIED verified=True  calls= 3    6.6s 
+he_071_triangle_area               0 CERTIFIED verified=True  calls= 3   18.2s 
+he_072_will_it_fly                 0 CERTIFIED verified=True  calls= 4    6.9s 
+he_073_smallest_change             0 CERTIFIED verified=True  calls= 2   12.5s 
+he_074_total_match                 0 CERTIFIED verified=True  calls= 3    5.6s 
+he_075_is_multiply_prime           0 CERTIFIED verified=True  calls= 1   11.2s 
+he_076_is_simple_power             0 CERTIFIED verified=True  calls= 1   75.3s 
+he_077_iscube                      0 CERTIFIED verified=True  calls= 1    9.9s 
+he_078_hex_key                     0 CERTIFIED verified=True  calls= 2   11.5s 
+he_079_decimal_to_binary           0 CERTIFIED verified=True  calls= 1   20.1s 
+he_080_is_happy                    0 CERTIFIED verified=True  calls= 2    7.2s 
+he_081_numerical_letter_grade      0 CERTIFIED verified=True  calls= 2    8.8s 
+he_082_prime_length                0 CERTIFIED verified=True  calls= 1    4.9s 
+he_083_starts_one_ends             0 CERTIFIED verified=True  calls= 1  740.9s 
+he_084_solve                       0 CERTIFIED verified=True  calls= 1   26.2s 
+he_085_add_even_at_odd             0 CERTIFIED verified=True  calls= 2   11.1s 
+he_086_anti_shuffle                0 CERTIFIED verified=True  calls= 1   15.1s 
+he_087_get_row                     0 CERTIFIED verified=True  calls= 1   23.7s 
+he_088_sort_array                  0 CERTIFIED verified=True  calls= 3   23.5s 
+he_089_encrypt                     0 CERTIFIED verified=True  calls= 2    8.8s 
+he_090_next_smallest               0 CERTIFIED verified=True  calls=11   45.4s 
+he_091_is_bored                    0 CERTIFIED verified=True  calls= 1    5.3s 
+he_092_any_int                     0 CERTIFIED verified=True  calls= 1   13.9s 
+he_093_encode                      0 CERTIFIED verified=True  calls= 2    9.0s 
+he_094_skjkasdkd                   0 CERTIFIED verified=True  calls= 2   55.9s 
+he_095_check_dict_case             0 CERTIFIED verified=True  calls= 1    6.3s 
+he_096_count_up_to                 0 CERTIFIED verified=True  calls= 2    7.6s 
+he_097_multiply                    0 CERTIFIED verified=True  calls= 1    4.9s 
+he_098_count_upper                 0 CERTIFIED verified=True  calls= 2   10.3s 
+he_099_closest_integer             0 CERTIFIED verified=True  calls= 1   19.3s 
+he_100_make_a_pile                 0 CERTIFIED verified=True  calls= 2    7.0s 
+he_101_words_string                0 CERTIFIED verified=True  calls= 1    5.1s 
+he_102_choose_num                  0 CERTIFIED verified=True  calls= 7    6.9s 
+he_103_rounded_avg                 0 CERTIFIED verified=True  calls= 3  203.0s 
+he_104_unique_digits               0 CERTIFIED verified=True  calls= 1    9.9s 
+he_105_by_length                   0 CERTIFIED verified=True  calls= 3    6.5s 
+he_106_f                           0 CERTIFIED verified=True  calls= 2    8.3s 
+he_107_even_odd_palindrome         0 CERTIFIED verified=True  calls= 2   75.9s 
+he_108_count_nums                  0 CERTIFIED verified=True  calls= 2   10.0s 
+he_109_move_one_ball               0 CERTIFIED verified=True  calls= 2    6.5s 
+he_110_exchange                    0 CERTIFIED verified=True  calls= 3    6.1s 
+he_111_histogram                   0 CERTIFIED verified=True  calls= 1   23.8s 
+he_112_reverse_delete              0 CERTIFIED verified=True  calls= 3    5.8s 
+he_113_odd_count                   0 CERTIFIED verified=True  calls= 2    8.1s 
+he_114_min_sub_array_sum           0 CERTIFIED verified=True  calls= 1   72.4s 
+he_115_max_fill                    0 CERTIFIED verified=True  calls= 2    8.5s 
+he_116_sort_array                  0 CERTIFIED verified=True  calls= 1   15.3s 
+he_117_select_words                0 CERTIFIED verified=True  calls= 1    5.1s 
+he_118_get_closest_vowel           0 CERTIFIED verified=True  calls= 6  163.0s 
+he_119_match_parens                0 CERTIFIED verified=True  calls= 3    7.8s 
+he_120_maximum                     0 CERTIFIED verified=True  calls= 1    9.9s 
+he_121_solution                    0 CERTIFIED verified=True  calls= 2   12.0s 
+he_122_add_elements                0 CERTIFIED verified=True  calls= 1    6.1s 
+he_123_get_odd_collatz             0 CERTIFIED verified=True  calls= 1   10.6s 
+he_124_valid_date                  0 CERTIFIED verified=True  calls= 3    7.3s 
+he_125_split_words                 0 CERTIFIED verified=True  calls= 3    6.6s 
+he_126_is_sorted                   0 CERTIFIED verified=True  calls= 7   12.5s 
+he_127_intersection                0 CERTIFIED verified=True  calls= 3    6.5s 
+he_128_prod_signs                  0 CERTIFIED verified=True  calls= 1    4.8s 
+he_129_min_path                    0 CERTIFIED verified=True  calls= 1   21.7s 
+he_130_tri                         0 CERTIFIED verified=True  calls= 2   13.9s 
+he_131_digits                      0 CERTIFIED verified=True  calls= 1    5.4s 
+he_132_is_nested                   0 CERTIFIED verified=True  calls= 1    6.6s 
+he_133_sum_squares                 0 CERTIFIED verified=True  calls= 2    7.9s 
+he_134_check_if_last_char_is_a_letter 0 CERTIFIED verified=True  calls= 1    5.1s 
+he_135_can_arrange                 0 CERTIFIED verified=True  calls= 2   32.2s 
+he_136_largest_smallest_integers   0 CERTIFIED verified=True  calls= 7   92.4s 
+he_137_compare_one                 0 CERTIFIED verified=True  calls= 5    8.0s 
+he_138_is_equal_to_sum_even        0 CERTIFIED verified=True  calls= 1    5.4s 
+he_139_special_factorial           0 CERTIFIED verified=True  calls= 2   11.9s 
+he_140_fix_spaces                  0 CERTIFIED verified=True  calls= 1    6.5s 
+he_141_file_name_check             0 CERTIFIED verified=True  calls= 3    6.7s 
+he_142_sum_squares                 0 CERTIFIED verified=True  calls= 2    8.1s 
+he_143_words_in_sentence           0 CERTIFIED verified=True  calls= 1    4.8s 
+he_144_simplify                    0 CERTIFIED verified=True  calls= 1    6.3s 
+he_145_order_by_points             0 CERTIFIED verified=True  calls= 1   10.2s 
+he_146_special_filter              0 CERTIFIED verified=True  calls= 2   13.0s 
+he_147_get_max_triples             0 CERTIFIED verified=True  calls= 1    6.8s 
+he_148_bf                          0 CERTIFIED verified=True  calls= 3   42.6s 
+he_149_sorted_list_sum             0 CERTIFIED verified=True  calls= 1   12.8s 
+he_150_x_or_y                      0 CERTIFIED verified=True  calls= 5   13.3s 
+he_151_double_the_difference       0 CERTIFIED verified=True  calls= 2    7.7s 
+he_152_compare                     0 CERTIFIED verified=True  calls= 2    7.0s 
+he_153_strongest_extension         0 CERTIFIED verified=True  calls= 2    8.8s 
+he_154_cycpattern_check            0 CERTIFIED verified=True  calls= 2    6.2s 
+he_155_even_odd_count              0 CERTIFIED verified=True  calls= 4   14.6s 
+he_156_int_to_mini_roman           0 CERTIFIED verified=True  calls= 1    6.2s 
+he_157_right_angle_triangle        0 CERTIFIED verified=True  calls= 1    4.9s 
+he_158_find_max                    0 CERTIFIED verified=True  calls= 6   16.2s 
+he_159_eat                         0 CERTIFIED verified=True  calls= 3    6.7s 
+he_160_do_algebra                  0 CERTIFIED verified=True  calls= 1    6.7s 
+he_161_solve                       0 CERTIFIED verified=True  calls= 3    6.6s 
+he_162_string_to_md5               0 CERTIFIED verified=True  calls= 3    7.3s 
+he_163_generate_integers           0 CERTIFIED verified=True  calls= 1   12.4s 
+he_000_has_close_elements          0 SOLVED    file check 269.7s
+he_001_separate_paren_groups       0 SOLVED    file check 24.6s
+he_002_truncate_number             0 SOLVED    file check 23.2s
+he_003_below_zero                  0 SOLVED    file check 25.7s
+he_004_mean_absolute_deviation     0 SOLVED    file check 27.3s
+he_005_intersperse                 0 SOLVED    file check 32.3s
+he_006_parse_nested_parens         0 SOLVED    file check 25.1s
+he_007_filter_by_substring         0 SOLVED    file check 26.4s
+he_008_sum_product                 0 SOLVED    file check 25.0s
+he_009_rolling_max                 0 SOLVED    file check 29.1s
+he_010_make_palindrome             0 SOLVED    file check 38.1s
+he_011_string_xor                  0 SOLVED    file check 25.6s
+he_012_longest                     0 SOLVED    file check 25.1s
+he_013_gcd                         0 SOLVED    file check 25.1s
+he_014_all_prefixes                0 SOLVED    file check 26.5s
+he_015_string_sequence             0 SOLVED    file check 24.5s
+he_016_count_distinct              0 SOLVED    file check 24.3s
+he_017_parse_music                 0 SOLVED    file check 25.4s
+he_018_how_many_times              0 SOLVED    file check 25.8s
+he_019_sort_numbers                0 SOLVED    file check 25.6s
+he_020_find_closest_elements       0 SOLVED    file check 44.8s
+he_021_rescale_to_unit             0 SOLVED    file check 28.7s
+he_022_filter_integers             0 SOLVED    file check 28.2s
+he_023_strlen                      0 SOLVED    file check 23.9s
+he_024_largest_divisor             0 SOLVED    file check 35.9s
+he_025_factorize                   0 SOLVED    file check 28.9s
+he_026_remove_duplicates           0 SOLVED    file check 24.9s
+he_027_flip_case                   0 SOLVED    file check 24.4s
+he_028_concatenate                 0 SOLVED    file check 24.3s
+he_029_filter_by_prefix            0 SOLVED    file check 24.4s
+he_030_get_positive                0 SOLVED    file check 25.1s
+he_031_is_prime                    0 SOLVED    file check 23.7s
+he_033_sort_third                  0 SOLVED    file check 26.2s
+he_034_unique                      0 SOLVED    file check 26.6s
+he_035_max_element                 0 SOLVED    file check 24.5s
+he_036_fizz_buzz                   0 SOLVED    file check 26.9s
+he_037_sort_even                   0 SOLVED    file check 25.2s
+he_038_decode_cyclic               0 SOLVED    file check 24.6s
+he_040_triples_sum_to_zero         0 SOLVED    file check 25.8s
+he_041_car_race_collision          0 SOLVED    file check 25.0s
+he_042_incr_list                   0 SOLVED    file check 26.0s
+he_043_pairs_sum_to_zero           0 SOLVED    file check 25.2s
+he_044_change_base                 0 SOLVED    file check 25.1s
+he_045_triangle_area               0 SOLVED    file check 25.4s
+he_046_fib4                        0 SOLVED    file check 27.5s
+he_047_median                      0 SOLVED    file check 24.1s
+he_048_is_palindrome               0 SOLVED    file check 24.6s
+he_049_modp                        0 SOLVED    file check 25.5s
+he_050_decode_shift                0 SOLVED    file check 25.0s
+he_051_remove_vowels               0 SOLVED    file check 63.6s
+he_052_below_threshold             0 SOLVED    file check 27.5s
+he_053_add                         0 SOLVED    file check 26.9s
+he_054_same_chars                  0 SOLVED    file check 26.5s
+he_055_fib                         0 SOLVED    file check 27.7s
+he_056_correct_bracketing          0 SOLVED    file check 39.6s
+he_057_monotonic                   0 SOLVED    file check 32.4s
+he_058_common                      0 SOLVED    file check 30.0s
+he_059_largest_prime_factor        0 SOLVED    file check 26.5s
+he_060_sum_to_n                    0 SOLVED    file check 27.7s
+he_061_correct_bracketing          0 SOLVED    file check 37.4s
+he_062_derivative                  0 SOLVED    file check 30.8s
+he_063_fibfib                      0 SOLVED    file check 29.7s
+he_064_vowels_count                0 SOLVED    file check 25.7s
+he_065_circular_shift              0 SOLVED    file check 24.5s
+he_066_digit_sum                   0 SOLVED    file check 26.7s
+he_067_fruit_distribution          0 SOLVED    file check 25.2s
+he_068_pluck                       0 SOLVED    file check 25.7s
+he_069_search                      0 SOLVED    file check 24.7s
+he_070_strange_sort_list           0 SOLVED    file check 24.6s
+he_071_triangle_area               0 SOLVED    file check 26.7s
+he_072_will_it_fly                 0 SOLVED    file check 24.8s
+he_073_smallest_change             0 SOLVED    file check 27.9s
+he_074_total_match                 0 SOLVED    file check 23.7s
+he_075_is_multiply_prime           0 SOLVED    file check 25.3s
+he_076_is_simple_power             0 SOLVED    file check 24.9s
+he_077_iscube                      0 SOLVED    file check 24.4s
+he_078_hex_key                     0 SOLVED    file check 25.7s
+he_079_decimal_to_binary           0 SOLVED    file check 24.7s
+he_080_is_happy                    0 SOLVED    file check 24.7s
+he_081_numerical_letter_grade      0 SOLVED    file check 23.7s
+he_082_prime_length                0 SOLVED    file check 23.6s
+he_083_starts_one_ends             0 SOLVED    file check 24.8s
+he_084_solve                       0 SOLVED    file check 25.5s
+he_085_add_even_at_odd             0 SOLVED    file check 26.0s
+he_086_anti_shuffle                0 SOLVED    file check 24.8s
+he_087_get_row                     0 SOLVED    file check 24.5s
+he_088_sort_array                  0 SOLVED    file check 34.5s
+he_089_encrypt                     0 SOLVED    file check 24.1s
+he_090_next_smallest               0 SOLVED    file check 28.1s
+he_091_is_bored                    0 SOLVED    file check 23.1s
+he_092_any_int                     0 SOLVED    file check 24.4s
+he_093_encode                      0 SOLVED    file check 26.1s
+he_094_skjkasdkd                   0 SOLVED    file check 25.6s
+he_095_check_dict_case             0 SOLVED    file check 23.8s
+he_096_count_up_to                 0 SOLVED    file check 25.0s
+he_097_multiply                    0 SOLVED    file check 23.6s
+he_098_count_upper                 0 SOLVED    file check 26.5s
+he_099_closest_integer             0 SOLVED    file check 24.0s
+he_100_make_a_pile                 0 SOLVED    file check 24.8s
+he_101_words_string                0 SOLVED    file check 23.6s
+he_102_choose_num                  0 SOLVED    file check 23.4s
+he_103_rounded_avg                 0 SOLVED    file check 47.0s
+he_104_unique_digits               0 SOLVED    file check 26.5s
+he_105_by_length                   0 SOLVED    file check 24.6s
+he_106_f                           0 SOLVED    file check 24.7s
+he_107_even_odd_palindrome         0 SOLVED    file check 49.7s
+he_108_count_nums                  0 SOLVED    file check 26.6s
+he_109_move_one_ball               0 SOLVED    file check 25.7s
+he_110_exchange                    0 SOLVED    file check 25.1s
+he_111_histogram                   0 SOLVED    file check 24.0s
+he_112_reverse_delete              0 SOLVED    file check 23.7s
+he_113_odd_count                   0 SOLVED    file check 25.1s
+he_114_min_sub_array_sum           0 SOLVED    file check 41.5s
+he_115_max_fill                    0 SOLVED    file check 27.1s
+he_116_sort_array                  0 SOLVED    file check 28.3s
+he_117_select_words                0 SOLVED    file check 23.7s
+he_118_get_closest_vowel           0 SOLVED    file check 39.9s
+he_119_match_parens                0 SOLVED    file check 24.8s
+he_120_maximum                     0 SOLVED    file check 27.6s
+he_121_solution                    0 SOLVED    file check 25.4s
+he_122_add_elements                0 SOLVED    file check 24.5s
+he_123_get_odd_collatz             0 SOLVED    file check 27.0s
+he_124_valid_date                  0 SOLVED    file check 24.1s
+he_125_split_words                 0 SOLVED    file check 23.7s
+he_126_is_sorted                   0 SOLVED    file check 26.4s
+he_127_intersection                0 SOLVED    file check 25.2s
+he_128_prod_signs                  0 SOLVED    file check 24.1s
+he_129_min_path                    0 SOLVED    file check 26.9s
+he_130_tri                         0 SOLVED    file check 27.2s
+he_131_digits                      0 SOLVED    file check 25.4s
+he_132_is_nested                   0 SOLVED    file check 24.1s
+he_133_sum_squares                 0 SOLVED    file check 25.4s
+he_134_check_if_last_char_is_a_letter 0 SOLVED    file check 24.0s
+he_135_can_arrange                 0 SOLVED    file check 28.4s
+he_136_largest_smallest_integers   0 SOLVED    file check 26.5s
+he_137_compare_one                 0 SOLVED    file check 23.1s
+he_138_is_equal_to_sum_even        0 SOLVED    file check 24.9s
+he_139_special_factorial           0 SOLVED    file check 26.4s
+he_140_fix_spaces                  0 SOLVED    file check 24.6s
+he_141_file_name_check             0 SOLVED    file check 24.1s
+he_142_sum_squares                 0 SOLVED    file check 25.3s
+he_143_words_in_sentence           0 SOLVED    file check 23.4s
+he_144_simplify                    0 SOLVED    file check 24.7s
+he_145_order_by_points             0 SOLVED    file check 25.2s
+he_146_special_filter              0 SOLVED    file check 26.7s
+he_147_get_max_triples             0 SOLVED    file check 24.0s
+he_148_bf                          0 SOLVED    file check 27.7s
+he_149_sorted_list_sum             0 SOLVED    file check 27.2s
+he_150_x_or_y                      0 SOLVED    file check 23.8s
+he_151_double_the_difference       0 SOLVED    file check 24.8s
+he_152_compare                     0 SOLVED    file check 23.7s
+he_153_strongest_extension         0 SOLVED    file check 25.3s
+he_154_cycpattern_check            0 SOLVED    file check 25.0s
+he_155_even_odd_count              0 SOLVED    file check 27.8s
+he_156_int_to_mini_roman           0 SOLVED    file check 24.7s
+he_157_right_angle_triangle        0 SOLVED    file check 22.9s
+he_158_find_max                    0 SOLVED    file check 28.4s
+he_159_eat                         0 SOLVED    file check 24.9s
+he_160_do_algebra                  0 SOLVED    file check 24.0s
+he_161_solve                       0 SOLVED    file check 23.6s
+he_162_string_to_md5               0 SOLVED    file check 25.3s
+he_163_generate_integers           0 SOLVED    file check 28.5s
+fresh-process checks done
+humaneval gold joint: 162/162 tasks solved (verified certificate); 0 errors
+DONE humaneval Fri Dec 25 15:29:08 IST 2026
