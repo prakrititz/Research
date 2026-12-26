@@ -1,5 +1,6 @@
-r"""Hand-written derivations for Verina tasks, batch AG (2026-12-25): no brute force. Five tasks whose earlier
-derivations searched up to the input value now use Nat.Prime, closed forms, or an exponent search bounded by Nat.log.
+r"""Hand-written derivations for Verina tasks, batch AG (2026-12-25): no brute force. Six tasks whose earlier
+derivations searched or looped up to the input value now use Nat.Prime, closed forms (basic_43: by
+Refine.sum_odd_fourth_dvd), or an exponent search bounded by Nat.log.
 Loaded last, so these replace the earlier entries."""
 
 ORACLES_MORE = {
@@ -57,4 +58,7 @@ ORACLES_MORE = {
     'verina_basic_28': {'law': 'term', 'expr': 'decide (Nat.Prime n)', 'children': []},
     'verina_basic_53': {'law': 'term', 'expr': 'N * (N + 1) / 2', 'children': []},
     'verina_basic_7': {'law': 'term', 'expr': 'n * (2 * n - 1) * (2 * n + 1) / 3', 'children': []},
+    'verina_basic_43': {'law': 'term',
+                        'expr': 'n * (2 * n + 1) * (7 + 24 * n ^ 3 - 12 * n ^ 2 - 14 * n) / 15',
+                        'children': []},
 }

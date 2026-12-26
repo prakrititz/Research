@@ -280,7 +280,8 @@ def number_tactics(statement: str, post: str, pre: str, prelude: str, binders: s
         tactics.append(start + "simp only [Refine.powMod_eq] at *\n  first | rfl | (simp_all; done) | omega")
     if re.search(r"\) / \d+\)? h_precond$|\) / \d+\)$", statement):
         tactics.append(start + "first | exact Nat.mul_div_cancel' (Nat.even_mul_succ_self _).two_dvd | (simp; done) | "
-                       "(rw [Nat.mul_div_cancel' (Nat.even_mul_succ_self _).two_dvd])")
+                       "(rw [Nat.mul_div_cancel' (Nat.even_mul_succ_self _).two_dvd]) | "
+                       "exact Nat.mul_div_cancel' (Refine.sum_odd_fourth_dvd _)")
     return tactics
 
 
