@@ -59,14 +59,19 @@ Classical.choice, Quot.sound), the dataset's own statement, and all tests true.
      `exists_pow_iff_range`. Engine: `closed_form_tactics`, `number_tactics`.
    - Model side: `prompts.SEARCH_FACTS` hint; `lspec_agent.value_search` refuses a step that searches up to an input value
      (also through a variable bound to it). Mini runs eff15/eff9/eff4 (prof key, $0.92 total) plus free replays.
-     Efficient verified model programs: he_024, 031, 049, 075, 076, 083, 129, 150, basic_28, advanced_14.
-   - Still brute force: basic_43 (closed form needs a mod-15 proof), he_147 (n^3), advanced_58 (unsolved);
-     model he_059, he_077, he_060, basic_53, advanced_23 (see below for the latest status).
-3. **GPT-4 on the exact current framework and the latest prover** (for a fair comparison with Refine4LLM, which used
-   GPT-4). Prepared, **not launched (needs the owner's go)**: `benchmarks/results/lspec/gpt4_run_PREP.sh`. The original
-   gpt-4 / gpt-4-turbo are not served on our keys (checked 2026-12-24), so the stand-in is gpt-4o (default) or gpt-4.1.
-   Same settings (joint, `--examples 2 --pool cross`, no `--fitted`); the script logs the commit and refuses uncommitted
-   prover changes. Estimate ~$15-30 per dataset, cap $35 each.
+     Efficient verified model programs: he_024, 031, 049, 059 (replay rp_eff4), 075, 076, 083, 129, 150, basic_28,
+     advanced_14.
+   - 12-26: basic_43 closed form (`Refine.sum_odd_fourth_dvd`, gold `eff1225e`). Strict regression `reg1225` on the
+     final prover: 177/177, 162/162, 5/5 (no fitted). Speed with inputs 10^9 + 7 (`*_goldp1227`, `*_minip1227`; plain
+     10^9 = 1000^3 hid he_077's search): every changed gold program fast.
+   - Still brute force: gold he_147 (n^3), advanced_58 (unsolved); mini he_077, he_060, basic_43 (not re-run),
+     basic_53, advanced_23. A small mini re-run on these 5 needs the owner's go.
+3. **Done 2026-12-26/27: GPT-4 stand-in** (Refine4LLM used instruct-tuned "GPT-4", no snapshot; the original gpt-4 /
+   gpt-4-turbo are not served). Owner chose gpt-4.1 (pinned `gpt-4.1-2025-04-14`), HumanEval only, cap USD 10, prof key.
+   `gpt41_humaneval_1226.sh` (prover c8918c2, `--attempts 2 --retractions 1` to save money): 114/162, USD 4.90.
+   `gpt41_f48_1226.sh` (default 4 / 3, its 48 failures, cap USD 5.10): cap reached after 30, +9 (he_005, 043, 046,
+   056, 061, 076, 094, 102, 103). **Total 123/164, USD 10.01.** 18 failures not re-run (`gpt41_failed48_1226.txt`
+   minus those in the f48 run; ~USD 3, needs the owner's go). Failures are mostly L_spec syntax (Python habits).
 4. **Strict-gold regression** after the prover change of 80eee65 — done 2026-12-24. Full runs `reg1224` (prover 6cff63a):
    Verina 172/177, HumanEval 160/162. New failures basic_34, basic_38, he_079: their proofs had come from
    `exact?`/`grind +suggestions` search or slow unfolding, which the larger library pushed past the time limits. Fixed

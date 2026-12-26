@@ -159,6 +159,7 @@ never writes a proof.
 | Plain call, GPT-5.4 mini (tests only, no proof) | 122 | 147 (too high: the prompt showed reference helpers on 39 tasks) |
 | Plain call, GPT-5.4 (tests only, no proof) | 149 | 158 (helpers hidden, fair) |
 | Refine4LLM (paper: instruction-tuned GPT-4, Coq, own specs) | 150 | – |
+| L_spec joint, gpt-4.1-2025-04-14 alone (GPT-4 stand-in, no tuning; 2026-12-26/27, USD 10.01) | 123 (114 with 2 attempts / 1 retraction, +9 on re-running 30 of the 48 failures with the default 4 / 3; 18 not reached at the cap) | – |
 | L_spec joint, GPT-5.4 mini alone | 151 (of the 159 tasks with a Lean spec) | 151 without task-specific lemmas, 153 with |
 | L_spec joint, ladder (mini first, GPT-5.4 only on its failures; Verina also gpt-oss-120b) | **162** | **173** |
 | Strict gold (our hand-written derivations, no model; measured 2026-12-24) | 162 of 162 (he_087 first passed 2026-12-24) | 177 of 177, no task-specific lemmas |
@@ -176,10 +177,14 @@ never writes a proof.
   to the input (primes, divisors, powers, cube roots, sums) or every candidate (he_083: all 10^n numbers; he_129: all grid
   walks). 16 gold derivations now compute directly (Nat.Prime, Nat.minFac, primeFactorsList, repeated squaring, closed
   forms, exponent search bounded by log2, a lexicographic-minimum walk), each backed by a library lemma; on such specs
-  the model gets a hint and a step that searches up to an input value is refused. Left as brute force: verina_basic_43,
-  he_147 (n^3 triples), verina_advanced_58. Details in `HANDOFF.md` §3.
-- **Comparison with Refine4LLM:** our numbers use GPT-5.4, a much stronger model than the paper's GPT-4. A run with a
-  GPT-4-class model on the same framework is prepared (`benchmarks/results/lspec/gpt4_run_PREP.sh`).
+  the model gets a hint and a step that searches up to an input value is refused. verina_basic_43 followed on 12-26
+  (closed form, `Refine.sum_odd_fourth_dvd`). Strict gold on the final prover: 177/177, 162/162, 5/5. Checked fast with
+  inputs 10^9 + 7 (10^9 = 1000^3 hides a cube-root search). GPT-5.4 mini's verified programs are now efficient on 11
+  of these tasks; still brute force: our he_147 (n^3 triples) and verina_advanced_58, and mini's he_077, he_060,
+  verina_basic_43, basic_53, advanced_23. Details in `HANDOFF.md` §3.
+- **Comparison with Refine4LLM:** the paper names only "GPT-4" (instruct-tuned, no snapshot); the original gpt-4 is no
+  longer served. Stand-in: gpt-4.1-2025-04-14, untuned, HumanEval only (the paper reports only HumanEval), on the
+  latest prover: 123/164 (above). GPT-5.4 mini alone: 151; with GPT-5.4 on its failures: 162.
 - **Models and spend.** Every paid run had a hard `--max-usd` cap. gpt-oss-120b is self-hosted and free.
 - **Details:** [`HANDOFF.md`](HANDOFF.md) §2–3. Raw results are in `benchmarks/results/lspec/run_*.jsonl`; the plain-call
   baselines in [`benchmarks/results/baseline_gpt-5.4.md`](benchmarks/results/baseline_gpt-5.4.md) and
