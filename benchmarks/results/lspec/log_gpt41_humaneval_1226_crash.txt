@@ -1,0 +1,11 @@
+start Sat Dec 26 12:49:35 IST 2026 model gpt-4.1-2025-04-14 dataset humaneval cap 10 attempts 2 retractions 1 prover ef2a3ede0cb017d76d72b9e6431ee4d7120bdf65
+Traceback (most recent call last):
+  File "C:\Users\Prakrititz Borah\Downloads\Work\Research\Symbolic_LLM_new\benchmarks\lspec_run.py", line 245, in <module>
+    main()
+  File "C:\Users\Prakrititz Borah\Downloads\Work\Research\Symbolic_LLM_new\benchmarks\lspec_run.py", line 171, in main
+    provider = None if gold else make_model(args.model, args)
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Prakrititz Borah\Downloads\Work\Research\Symbolic_LLM_new\benchmarks\lspec_applier.py", line 110, in make_model
+    cfg = run_bench.CONFIGS[config]
+          ~~~~~~~~~~~~~~~~~^^^^^^^^
+KeyError: 'gpt-4.1-2025-04-14'

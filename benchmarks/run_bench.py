@@ -59,6 +59,7 @@ CONFIGS = {
     "gpt-4o-mini": dict(kind="openai", model="gpt-4o-mini", base_url="https://api.openai.com/v1"),
     # GPT-4 stand-in for the Refine4LLM comparison: the API no longer serves gpt-4 / gpt-4-turbo on our keys (2026-12-24)
     "gpt-4.1": dict(kind="openai", model="gpt-4.1", base_url="https://api.openai.com/v1"),
+    "gpt-4.1-2025-04-14": dict(kind="openai", model="gpt-4.1-2025-04-14", base_url="https://api.openai.com/v1"),
     "o3-mini": dict(kind="openai", model="o3-mini", base_url="https://api.openai.com/v1", reasoning_effort="low", max_tokens=8192),
     "o4-mini": dict(kind="openai", model="o4-mini", base_url="https://api.openai.com/v1", reasoning_effort="low", max_tokens=8192),
     # background=True: submitted to the Responses API and polled, so no connection idles while the model thinks
