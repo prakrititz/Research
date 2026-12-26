@@ -1,0 +1,9 @@
+he_024_largest_divisor         humaneval_gold_reg1225_joint                            fast           eval=0.034 peak=6.18GB
+he_031_is_prime                humaneval_gold_reg1225_joint                            fast           eval=0.023 peak=3.65GB
+he_049_modp                    humaneval_gold_reg1225_joint                            fast           eval=0.027 peak=3.89GB
+he_059_largest_prime_factor    humaneval_gold_reg1225_joint                            fast           eval=0.025 peak=3.66GB
+he_060_sum_to_n                humaneval_gold_reg1225_joint                            fast           eval=0.032 peak=3.66GB
+he_075_is_multiply_prime       humaneval_gold_reg1225_joint                            fast           eval=0.026 peak=3.66GB
+he_076_is_simple_power         humaneval_gold_reg1225_joint                            fast           eval=0.03 peak=3.66GB
+he_077_iscube                  humaneval_gold_reg1225_joint                            fast           eval=0.028 peak=3.66GB
+he_150_x_or_y                  humaneval_gold_reg1225_joint                            fast           eval=0.025 peak=3.67GB

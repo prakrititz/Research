@@ -1,0 +1,7 @@
+verina_basic_43                verina_gold_eff1225e_joint                              fast           eval=0.037 peak=3.66GB
+verina_advanced_14             verina_gold_reg1225_joint                               fast           eval=0.026 peak=3.67GB
+verina_advanced_23             verina_gold_reg1225_joint                               fast           eval=0.034 peak=3.68GB
+verina_basic_28                verina_gold_reg1225_joint                               fast           eval=0.028 peak=3.66GB
+verina_basic_43                verina_gold_reg1225_joint                               slow           eval=5.0 peak=3.69GB
+verina_basic_53                verina_gold_reg1225_joint                               fast           eval=0.038 peak=3.66GB
+verina_basic_7                 verina_gold_reg1225_joint                               fast           eval=0.037 peak=3.65GB
