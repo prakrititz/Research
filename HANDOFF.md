@@ -70,8 +70,16 @@ Classical.choice, Quot.sound), the dataset's own statement, and all tests true.
    gpt-4-turbo are not served). Owner chose gpt-4.1 (pinned `gpt-4.1-2025-04-14`), HumanEval only, cap USD 10, prof key.
    `gpt41_humaneval_1226.sh` (prover c8918c2, `--attempts 2 --retractions 1` to save money): 114/162, USD 4.90.
    `gpt41_f48_1226.sh` (default 4 / 3, its 48 failures, cap USD 5.10): cap reached after 30, +9 (he_005, 043, 046,
-   056, 061, 076, 094, 102, 103). **Total 123/164, USD 10.01.** 18 failures not re-run (`gpt41_failed48_1226.txt`
-   minus those in the f48 run; ~USD 3, needs the owner's go). Failures are mostly L_spec syntax (Python habits).
+   056, 061, 076, 094, 102, 103). `eff5_gpt41u18_1227.sh` (the 18 not reached, cap USD 3): +3 (he_115, 130, 151),
+   USD 2.34. **Total on framework F1: 126/164, USD 12.35.** Failures: `gpt41_failed_1227.txt` (36).
+3b. **In progress 2026-12-27: gpt-4.1 above 150** (owner: "we need gpt 4.1 results more than 150 ... cant say ours is
+   best until we beat that"; any framework change means re-running GPT-5.4 on the same framework). Diagnosis of the
+   36 failures (offline): term-first steps 77/86 solved, loop-first 16/35, bind-first 9/21; two-`for` comprehensions
+   refused 13 times (he_000, he_040 never left goal 1); a counter-example showed only the inputs. Framework F2
+   (0180d45, 5d6479d): nested comprehensions, hints (`to_nat` on a nat, `l.join(sep)`), stable-sort fact, a paragraph
+   on choosing a step + optional "plan" field in the reply, the step's value at a counter-example. Replay (no calls):
+   he_000, he_040 verify. Probe `gpt41_f2probe_1227.sh` (36 failures, cap USD 6) running. Then: full runs of gpt-4.1
+   and of the mini → GPT-5.4 ladder on one frozen commit, so every compared number shares the framework.
 4. **Strict-gold regression** after the prover change of 80eee65 — done 2026-12-24. Full runs `reg1224` (prover 6cff63a):
    Verina 172/177, HumanEval 160/162. New failures basic_34, basic_38, he_079: their proofs had come from
    `exact?`/`grind +suggestions` search or slow unfolding, which the larger library pushed past the time limits. Fixed

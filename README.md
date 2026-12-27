@@ -159,7 +159,7 @@ never writes a proof.
 | Plain call, GPT-5.4 mini (tests only, no proof) | 122 | 147 (too high: the prompt showed reference helpers on 39 tasks) |
 | Plain call, GPT-5.4 (tests only, no proof) | 149 | 158 (helpers hidden, fair) |
 | Refine4LLM (paper: instruction-tuned GPT-4, Coq, own specs) | 150 | – |
-| L_spec joint, gpt-4.1-2025-04-14 alone (GPT-4 stand-in, no tuning; 2026-12-26/27, USD 10.01) | 123 (114 with 2 attempts / 1 retraction, +9 on re-running 30 of the 48 failures with the default 4 / 3; 18 not reached at the cap) | – |
+| L_spec joint, gpt-4.1-2025-04-14 alone (GPT-4 stand-in, no tuning; framework F1, prover ≤ 0731655; 2026-12-26/27, USD 12.35) | 126 (114 with 2 attempts / 1 retraction, then +9 and +3 re-running its failures with the default 4 / 3) | – |
 | L_spec joint, GPT-5.4 mini alone | 151 (of the 159 tasks with a Lean spec) | 151 without task-specific lemmas, 153 with |
 | L_spec joint, ladder (mini first, GPT-5.4 only on its failures; Verina also gpt-oss-120b) | **162** | **173** |
 | Strict gold (our hand-written derivations, no model; measured 2026-12-24) | 162 of 162 (he_087 first passed 2026-12-24) | 177 of 177, no task-specific lemmas |
