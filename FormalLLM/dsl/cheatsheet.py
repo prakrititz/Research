@@ -67,6 +67,9 @@ LIBRARY_FACTS = [
     "`l.index(x)` is the position of the first `x`, or `len(l)` when `x` is absent; its argument is an element, not "
     "a condition.",
     "`s.split(\" \")` keeps empty pieces: `\"a  b\".split(\" \") == [\"a\", \"\", \"b\"]`; filter out `\"\"` for words.",
+    # (gpt-4.1, HumanEval he_145, 2026-12-26: a sort of `zipIdx` pairs with an index tie-break, never proved)
+    "`sorted(l, lambda a, b: bool(key(a) <= key(b)))` is a stable sort: elements with equal keys keep their order "
+    "in `l`, so no index tie-break is needed; `sorted(l)` sorts ascending.",
     # (GPT-5.4, HumanEval he_071, 2026-12-22/23: `sqrt`, then Mathlib's `Rat.sqrt` (not the square root), then a search
     # loop over the hundredths; the integer square root was only a row of the name table)
     "`isqrt(n)` is the integer square root of a `nat`, the largest `r` with `r * r <= n` (`isqrt(10) == 3`). A `rat` "
@@ -94,7 +97,9 @@ MEANING = [
 
 #: Python forms the parser also reads (never printed): what each one means in Lean
 PYTHON_FORMS = [
-    ("`[f(x) for x in l if p(x)]`", "`l.filter(p).map(f)` (one `for`, one variable)"),
+    ("`[f(x) for x in l if p(x)]`", "`l.filter(p).map(f)` (one variable per `for`)"),
+    ("`[f(x, y) for x in a for y in b(x)]`", "`a.flat_map(lambda x: [f(x, y) for y in b(x)])` (several `for` nest as "
+     "in Python, also in `any`, `all`, `sum`)"),
     ("`sum(f(x) for x in l)`, `any(p(x) for x in l)`, `all(...)`", "the same on the list `[f(x) for x in l]`"),
     ("`range(a, b)`", "`a, a+1, ..., b-1`"),
     ("`l[-1]`, `l[:-1]`, `l[-2:]`, `l[a:b]`, `l[::-1]`", "as in Python (`l[len(l) - 1]`, ..., `reversed(l)`)"),

@@ -128,6 +128,12 @@ TYPE_HINTS = [
     (r"type expected, got\s+\((list|array|set|option)\b",
      "A `{0}` type needs its element type: write `{0}[int]`, `{0}[nat]`, ... (a bare `{0}` is not a type)."),
     (r"GetElem\?? \(?list[^,]*\)? int", "A list index is a `nat`: convert an `int` with `to_nat(i)`."),
+    # (gpt-4.1, HumanEval he_135, 2026-12-26: `to_nat(i)` on a nat loop counter after the hint above)
+    (r"does not contain `Nat\.toNat`", "`to_nat` converts an `int`; this value is already a `nat`: use it as it is."),
+    # (gpt-4.1, HumanEval he_019, 2026-12-26: `toks.join(" ")` and `toks.intercalate(" ")`, five calls)
+    (r"argument \"([^\"]*)\" has type str but is expected to have type list \(list str\) in the application "
+     r"\S+\.intercalate",
+     "To join a `list[str]` with a separator, write Python's `\"{0}\".join(l)` (the separator comes first)."),
     (r"Inhabited", "This type has no default value, so `l[i]` cannot be used on its lists: use `l[i]?` (an option)."),
     (r"GetElem\?? str ", "A `str` is not indexed directly: index its characters, `list(s)[i]`."),
     (r"Unknown identifier `(\w+)\.", "`{0}` is not defined at this step: only the goal's inputs, its assumptions and "

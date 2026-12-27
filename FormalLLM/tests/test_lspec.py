@@ -174,10 +174,24 @@ def test_comparison_inside_comparison_is_not_a_chain():
     assert lean_syntax.parse(round_trip("(a < b) = c")) == lean_syntax.parse("(a < b) = c")
 
 
-@pytest.mark.parametrize("spec", ["[x for (a, b) in l]", "[x for x in l for y in m]", "l[::2]", "range(0, n, 2)"])
+@pytest.mark.parametrize("spec", ["[x for (a, b) in l]", "l[::2]", "range(0, n, 2)"])
 def test_unsupported_python_forms_say_so(spec):
     with pytest.raises(lean_syntax.Unsupported):
         lspec_syntax.parse(spec)
+
+
+@pytest.mark.parametrize("spec, lean", [
+    # several `for` nest as in Python (gpt-4.1, HumanEval he_000/he_040, 2026-12-26: rejected 13 times before)
+    ("[(x, y) for x in a if x > 0 for y in b]",
+     "(a.filter (fun x => x > 0)).flatMap (fun x => b.map (fun y => (x, y)))"),
+    ("any(l[i] + l[j] == 0 for j in range(len(l)) for i in range(j))",
+     "(List.range l.length).any (fun j => (List.range j).any (fun i => (l[i]! + l[j]!) = 0))"),
+    ("all(l[i] <= l[j] for i in range(n) for j in range(i))",
+     "(List.range n).all (fun i => (List.range i).all (fun j => l[i]! ≤ l[j]!))"),
+    ("sum(x * y for x in a for y in b)", "(a.flatMap (fun x => b.map (fun y => x * y))).sum"),
+])
+def test_nested_comprehensions(spec, lean):
+    assert lean_syntax.show(lspec_syntax.parse(spec, scope=("a", "b", "l", "n"))) == lean
 
 
 def test_a_variable_is_never_a_builtin():

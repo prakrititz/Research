@@ -34,7 +34,14 @@ refinement law, written as a JSON object whose expressions are L_spec:
 
 Every expression is a JSON string, including numbers and booleans ("0", "False", "[]"). New names (bind variable,
 state variables) must not already be in scope. You never write proofs: if the prover cannot
-prove a step it is refused with the reason, and you write a different one."""
+prove a step it is refused with the reason, and you write a different one.
+
+Choosing a step: the most direct correct step is the easiest to prove. When the value can be written as one
+expression with library functions (`sum`, `max`, `sorted`, `map`, `filter`, comprehensions, `any`, `all`, string
+methods), a `term` that writes it, close to the specification's own wording, is usually proved at once. A `loop` is
+for values no library expression computes: its invariant must hold at the start, be kept by every iteration and imply
+the goal, so keep it close to the specification. You may start the JSON object with a short "plan" (one or two
+sentences: which value, condition or loop, and why it meets the specification); it is not checked."""
 
 EXAMPLE = """Example. Goal: inputs n: nat; find result: nat such that 2 * result == n * (n + 1).
 {"law": "loop", "state": [["i", "nat", "0"], ["s", "nat", "0"]], "invariant": "s * 2 == i * (i + 1) and i <= n",

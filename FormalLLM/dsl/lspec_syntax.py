@@ -479,8 +479,8 @@ class _Parser:
         if self.peek() == "if":
             self.next()
             cond = self.binops(1)
-        if self.peek() == "for":
-            raise Unsupported("a comprehension with two `for`: write `l.flat_map(lambda x: [...])`")
+        if self.peek() == "for":                               # `f(x, y) for x in a for y in b(x)`: Python's nesting,
+            return _Gen(self.comprehension(elem), var, source, cond)   # the later `for` inside the earlier one
         return _Gen(elem, var, source, cond)
 
     def postfix(self, node: Node) -> Node:
@@ -510,7 +510,7 @@ class _Parser:
         if isinstance(fn, _SpecName) and fn.id in ("any", "all") and len(args) == 1:  # `any(p(x) for x in l)`
             arg = args[0]
             if isinstance(arg, _Gen):
-                return App(Dot(arg.source_list(), fn.id), [arg.lam(arg.elem)])
+                return arg.quantified(fn.id)
             return App(Dot(arg, fn.id), [Binder("fun", [("_b", None)], None, Name("_b"))])
         args = [a.as_list() if isinstance(a, _Gen) else a for a in args]
         if isinstance(fn, Dot) and fn.field in STRING_ARGS:     # Python's ' ' is a str: `s.split(' ')`, `','.join(l)`
@@ -773,9 +773,16 @@ class _Gen(Node):
 
     def as_list(self) -> Node:
         base = self.source_list()
+        if isinstance(self.elem, _Gen):                         # two `for`: `a.flatMap (fun x => <inner list>)`
+            return App(Dot(base, "flatMap"), [self.lam(self.elem.as_list())])
         if isinstance(self.elem, Name) and self.elem.id == self.var:
             return base
         return App(Dot(base, "map"), [self.lam(self.elem)])
+
+    def quantified(self, fn: str) -> Node:
+        """`any(p for x in a for y in b)` is `a.any (fun x => b.any (fun y => p))` (also with `all`)."""
+        body = self.elem.quantified(fn) if isinstance(self.elem, _Gen) else self.elem
+        return App(Dot(self.source_list(), fn), [self.lam(body)])
 
 
 class _SpecName(Node):

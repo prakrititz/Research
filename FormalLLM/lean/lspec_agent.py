@@ -617,7 +617,9 @@ class LSpecAgent:
         reply = self._ask(prompt)
         try:
             written = prompts.parse_reply(reply)
-            if law is not None:
+            if isinstance(written, dict):
+                written.pop("plan", None)                  # the model's optional plan (``prompts.LAWS``): not part of
+            if law is not None:                            # the step, kept only in the saved reply
                 written["law"] = law
         except steps.StepError as error:
             text = feedback.unreadable(error)
