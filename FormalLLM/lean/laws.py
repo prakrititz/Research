@@ -96,6 +96,7 @@ class Obligation:
     statement: str
     body: Optional[str] = None
     bound: Optional[Tuple[str, str]] = None              # (variable, bound) for a loop exit, see ``with_bound``
+    value: Optional[str] = None                          # a term step's value (Lean): shown at a counter-example
 
     def __post_init__(self):
         if "let rec" in self.binders or "let rec" in self.statement:
@@ -170,7 +171,7 @@ class Term(Law):
     def expand(self, goal, new_id):
         _require(self.expr, "the expression")
         return Expansion([Obligation("term", "the value satisfies the postcondition under the hypotheses",
-                                     goal.binders(), goal.post_with(self.expr))])
+                                     goal.binders(), goal.post_with(self.expr), value=self.expr)])
 
     def render(self, goal, children, parts, tactic):
         return Rendered(f"⟨({self.expr}), by {tactic}⟩")

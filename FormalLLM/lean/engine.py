@@ -3637,6 +3637,7 @@ class Derivation:
             self.counts["cache_hit"] += 1
             verdict = Verdict(obligation, hit["status"], hit.get("message", ""), hit.get("unsolved", []),
                               hit.get("counterexample"))
+            self._add_value(verdict, obligation)
             self._memo[source] = verdict
             return verdict
         reply = self._run(source)
@@ -3666,6 +3667,7 @@ class Derivation:
             verdict = Verdict(obligation, "PROVED", seconds=reply.seconds)
         if verdict.status == "UNPROVED" and self.counterexamples and not verdict.counterexample:
             verdict.counterexample = self._small_scope(obligation)
+        self._add_value(verdict, obligation)
         self._memo[source] = verdict
         if verdict.status != "TIMEOUT" and self.counterexamples:
             # (without the counter-example search a verdict lacks its counter-example: not stored, so that a later run
@@ -3686,6 +3688,32 @@ class Derivation:
         with self.phase("plausible"):
             reply = self._run(source, timeout=PLAUSIBLE_TIMEOUT)
         return reply.counterexample
+
+    def _add_value(self, verdict: Verdict, obligation: Obligation) -> None:
+        """A term step's value at its counter-example, added to the counter-example (gpt-4.1, HumanEval he_083,
+        2026-12-26: 14 formulas refused with only `n := 2`). Also on a cache hit: the cached text lacks it."""
+        if verdict.counterexample and obligation.value and "the step's value" not in verdict.counterexample:
+            shown = self._value_at(obligation, verdict.counterexample)
+            if shown:
+                verdict.counterexample += f"\n(there the step's value is {shown})"
+
+    def _value_at(self, obligation: Obligation, found: str) -> Optional[str]:
+        """The term's value at the counter-example ``found`` (``a := 1, b := [0]``, from plausible or the small-scope
+        search), as Lean prints it; ``None`` when it cannot be computed (no ``Repr``, a hypothesis needed, ...)."""
+        text = found.removeprefix("the statement is false for ").strip()
+        pairs = [p.split(" := ", 1) for p in re.split(r",\s+(?=[\w']+ := )", text)]
+        types = {n: t for names, t in (smallscope._binders(obligation.binders) or []) for n in names}
+        if not pairs or any(len(p) != 2 or p[0] not in types for p in pairs):
+            return None
+        lets = "".join(f"  let {n} : {types[n]} := {v}\n" for n, v in pairs)
+        source = (f"set_option maxRecDepth 10000 in\n#eval show IO Unit from do\n{lets}"
+                  f"  IO.println (\"VALUE_AT: \" ++ toString (repr ({obligation.value})))\n")
+        with self.phase("smallscope"):
+            reply = self._run(source, timeout=30.0)
+        if reply.timed_out or reply.errors:
+            return None
+        m = re.search(r"VALUE_AT: (.*)", "\n".join(reply.infos))
+        return m.group(1).strip()[:200] if m else None
 
     def _small_scope(self, obligation: Obligation) -> Optional[str]:
         """Every combination of small values (``smallscope.py``): the falsifying one, as the counter-example text."""
