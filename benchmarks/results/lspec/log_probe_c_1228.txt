@@ -1,0 +1,8 @@
+  wrote benchmarks\results\lspec\probe\he_099_closest_integer__r0_obl3_0.lean
+he_099_closest_integer: SOLVED 
+  wrote benchmarks\results\lspec\probe\he_111_histogram__r1_obl3_0.lean
+  wrote benchmarks\results\lspec\probe\he_111_histogram__r2_obl5_0.lean
+he_111_histogram: EXHAUSTED goal 1 failed 4 times
+  wrote benchmarks\results\lspec\probe\he_158_find_max__r3_obl1_0.lean
+  wrote benchmarks\results\lspec\probe\he_158_find_max__r4_obl3_0.lean
+he_158_find_max: EXHAUSTED goal 1 failed 4 times

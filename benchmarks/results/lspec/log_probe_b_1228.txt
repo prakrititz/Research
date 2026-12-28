@@ -1,0 +1,14 @@
+he_114_min_sub_array_sum: SOLVED 
+  wrote benchmarks\results\lspec\probe\he_099_closest_integer__r0_obl3_0.lean
+he_099_closest_integer: EXHAUSTED goal 1 failed 4 times
+  wrote benchmarks\results\lspec\probe\he_111_histogram__r1_obl3_0.lean
+he_111_histogram: EXHAUSTED goal 1 failed 4 times
+  wrote benchmarks\results\lspec\probe\he_009_rolling_max__r2_obl2_0.lean
+  wrote benchmarks\results\lspec\probe\he_009_rolling_max__r3_obl2_0.lean
+  wrote benchmarks\results\lspec\probe\he_009_rolling_max__r4_obl2_0.lean
+  wrote benchmarks\results\lspec\probe\he_009_rolling_max__r5_obl2_0.lean
+  wrote benchmarks\results\lspec\probe\he_009_rolling_max__r6_obl3_0.lean
+  wrote benchmarks\results\lspec\probe\he_009_rolling_max__r7_obl3_0.lean
+  wrote benchmarks\results\lspec\probe\he_009_rolling_max__r8_obl3_0.lean
+  wrote benchmarks\results\lspec\probe\he_009_rolling_max__r9_obl5_0.lean
+he_009_rolling_max: EXHAUSTED goal 1 failed 4 times

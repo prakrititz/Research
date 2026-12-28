@@ -1030,6 +1030,24 @@ EXTREMUM_GET = """have _hne : (LL) ≠ [] := by
   | aesop (add safe (by omega))"""
 
 
+#: the least of the members whose key is the largest (``(l.filter (fun w => f w = (l.map f).max?.get!)).min?.get!``,
+#: the argmax with the least as tie-break; gpt-4.1, he_158, 2026-12-28): the maximum's facts, then the minimum's
+ARGMAX_LEAST = """(try unfold POST)
+  have _hM := Refine.max_get_mem (MAPL) (by simp_all)
+  have _hMle := fun x hx => Refine.le_max_get_of_mem (MAPL) x hx
+  generalize (MAPL).max?.get! = _M at _hM _hMle ⊢
+  simp only [List.mem_map] at _hM _hMle
+  have _hne : (FILTL) ≠ [] := by obtain ⟨_w, _hw, _he⟩ := _hM; exact List.ne_nil_of_mem (a := _w) (by simp [_hw, _he])
+  have _hm := Refine.min_get_mem _ _hne
+  have _hle := fun x hx => Refine.min_get_le_of_mem (FILTL) x hx
+  generalize (FILTL).min?.get! = _r at _hm _hle ⊢
+  simp only [List.mem_filter, decide_eq_true_eq] at _hm _hle
+  first
+  | (right; exact ⟨_hm.1, fun w hw => _hm.2 ▸ _hMle _ ⟨w, hw, rfl⟩, fun w hw he => not_lt.mpr (_hle w ⟨hw, he.trans _hm.2⟩)⟩)
+  | (exact ⟨_hm.1, fun w hw => _hm.2 ▸ _hMle _ ⟨w, hw, rfl⟩, fun w hw he => not_lt.mpr (_hle w ⟨hw, he.trans _hm.2⟩)⟩)
+  | aesop"""
+
+
 def extremum_tactics(statement: str, post: str, pre: str) -> List[str]:
     """Tactics for a value that is a list's maximum or minimum: an ``Option`` (``max?``) or a comprehension's
     ``max?.get!``/``min?.get!`` (see ``OPTION_EXTREMUM_STEP``, ``EXTREMUM_GET``)."""
@@ -1043,6 +1061,15 @@ def extremum_tactics(statement: str, post: str, pre: str) -> List[str]:
         eqs = ", ".join(f"_oe{k}" for k in range(len(steps)))
         out.append(f"(try unfold {post}); (try dsimp only)\n  " + " <;>\n  ".join(steps)
                    + f" <;>\n  (try simp only [{eqs}]) <;>\n  simp_all [List.filter_eq_nil_iff, List.mem_filter]")
+    for m in re.finditer(r"\)\.min\?\.get!", statement):
+        ll = _group_before(statement, m.start())
+        inner = [k.start() for k in re.finditer(r"\)\.max\?\.get!", ll or "")]
+        if ll and ".filter (fun" in ll and len(inner) == 1:
+            mapl = _group_before(ll, inner[0])
+            if mapl and ".map (fun" in mapl:
+                filt = ll.replace(f"({mapl}).max?.get!", "_M")
+                out.append(ARGMAX_LEAST.replace("MAPL", mapl).replace("FILTL", filt).replace("POST", post))
+                break
     for m in re.finditer(r"\)\.(max|min)\?\.get!", statement):
         ll = _group_before(statement, m.start())
         if not ll or not re.search(r"flatMap|List\.range|\.map \(fun", ll) or "?.get!" in ll:
@@ -1400,6 +1427,24 @@ class Certificate:
     def verified(self) -> bool:
         """A proof the kernel accepts and a program that passes every test of the task."""
         return self.sound and self.tests > 0 and self.passed == self.tests
+
+
+def _if_split(law: Law) -> Optional[dict]:
+    """A ``term`` whose value is ``if c then a else b`` (no hypothesis name) as the tree ``cases c`` with the terms ``a``
+    and ``b``; None for any other step."""
+    if getattr(law, "kind", "") != "term" or not isinstance(getattr(law, "expr", None), str):
+        return None
+    from FormalLLM.dsl import lean_syntax
+    from FormalLLM.dsl.ast import If
+    try:
+        node = lean_syntax.parse(law.expr)
+    except Exception:
+        return None
+    if not isinstance(node, If) or node.hyp:
+        return None
+    show = lean_syntax.show
+    return {"law": "cases", "cond": show(node.cond),
+            "children": [{"law": "term", "expr": show(node.then)}, {"law": "term", "expr": show(node.other)}]}
 
 
 class Derivation:
@@ -3886,6 +3931,16 @@ class Derivation:
                 step = self.apply(goal_id, bounded)
                 if step.ok:
                     return step
+        if bad and all(v.status in ("UNPROVED", "TIMEOUT") for v in bad):
+            # a value by cases, `if c then a else b`, proved by cases: the cases law with the two values (gpt-4.1,
+            # 2026-12-28, he_099/he_111: the program GPT-5.4 wrote as `cases` was refused as one term)
+            split = _if_split(law)
+            if split is not None:
+                steps = self.apply_tree(split, goal_id)
+                if all(s.ok for s in steps) and not any(c.law is None for c in self.nodes[goal_id].children):
+                    return Step(True, "applied", "", steps[0].verdicts, [])
+                if self.nodes[goal_id].law is not None:
+                    self.retract(goal_id)
         if bad:
             status ={"ILL_FORMED": "ill_formed", "TIMEOUT": "timeout"}.get(bad[0].status, "unproved")
             if any(v.status == "ILL_FORMED" for v in bad):
