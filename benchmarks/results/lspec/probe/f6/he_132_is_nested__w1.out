@@ -1,0 +1,7 @@
+FAIL 7.9s
+ERROR [line 1]: (kernel) application type mismatch
+  probe._proof_13 string x✝² x✝ k a
+argument has type
+  k < x✝
+but function has type
+  ¬k = 0 → 4 ≤ x✝ → x✝ < 4 + (string.length - x✝² - 3) → ¬1 ≤ k → False

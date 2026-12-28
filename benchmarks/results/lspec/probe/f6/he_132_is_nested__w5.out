@@ -1,0 +1,62 @@
+FAIL 2.2s
+ERROR [line 6]: `grind` failed
+case grind.1.2.1.1.1.1.2.1.1.2.2.1.2.1.2.1.2.1.1.1.1.1.1.2.2
+string : String
+h_precond : isNested_precond string
+x : ℕ
+h : x < string.length
+x_1 : ℕ
+_h :
+  x_1 ≤ string.length - x ∧
+    4 ≤ x_1 ∧
+      (∀ k ≤ (List.take x_1 (List.drop x string.toList)).length,
+          List.count ']' (List.take k (List.take x_1 (List.drop x string.toList))) ≤
+            List.count '[' (List.take k (List.take x_1 (List.drop x string.toList)))) ∧
+        List.count '[' (List.take x_1 (List.drop x string.toList)) =
+            List.count ']' (List.take x_1 (List.drop x string.toList)) ∧
+          ∀ k < x_1, ¬k = 0 → ¬isBalancedSq (List.take k (List.take x_1 (List.drop x string.toList)))
+h_1 :
+  (¬∀ k ≤ (List.take x_1 (List.drop x string.toList)).length,
+        List.count ']' (List.take k (List.take x_1 (List.drop x string.toList))) ≤
+          List.count '[' (List.take k (List.take x_1 (List.drop x string.toList)))) ∨
+    ¬List.count '[' (List.take x_1 (List.drop x string.toList)) =
+          List.count ']' (List.take x_1 (List.drop x string.toList)) ∨
+      ¬∀ (x_2 : ℕ),
+          1 ≤ x_2 ∧ x_2 ≤ x_1 - 1 →
+            List.count '[' (List.take x_2 (List.drop x string.toList)) =
+                List.count ']' (List.take x_2 (List.drop x string.toList)) →
+              ∃ k,
+                ¬(k ≤ (List.take x_2 (List.drop x string.toList)).length →
+                    List.count ']' (List.take k (List.take x_2 (List.drop x string.toList))) ≤
+                      List.count '[' (List.take k (List.take x_2 (List.drop x string.toList))))
+w : ℕ
+h_3 :
+  ¬(1 ≤ w ∧ w ≤ x_1 - 1 →
+      List.count '[' (List.take w (List.drop x string.toList)) =
+          List.count ']' (List.take w (List.drop x string.toList)) →
+        ∃ k,
+          ¬(k ≤ (List.take w (List.drop x string.toList)).length →
+              List.count ']' (List.take k (List.take w (List.drop x string.toList))) ≤
+                List.count '[' (List.take k (List.take w (List.drop x string.toList)))))
+h_4 : ↑x + -1 * ↑string.toList.length ≤ 0
+h_5 :
+  ¬List.count '[' (List.take 3 (List.take x_1 (List.drop x string.toList))) =
+      List.count ']' (List.take 3 (List.take x_1 (List.drop x string.toList)))
+h_6 : 3 ≤ (List.take x_1 (List.drop x string.toList)).length
+h_7 : w ≤ (List.drop x string.toList).length
+h_8 : x_1 ≤ (List.drop x string.toList).length
+h_9 : 5 ≤ x_1
+h_10 :
+  ¬List.count '[' (List.take 4 (List.take x_1 (List.drop x string.toList))) =
+      List.count ']' (List.take 4 (List.take x_1 (List.drop x string.toList)))
+h_11 : List.count ']' (List.take x_1 (List.drop x string.toList)) + 1 ≤ x_1
+h_12 : ¬List.count ']' (List.take x_1 (List.drop x string.toList)) = 0
+h_13 :
+  ¬List.count '['
+        (List.take (List.count ']' (List.take x_1 (List.drop x string.toList)))
+          (List.take x_1 (List.drop x string.toList))) =
+      List.count ']'
+        (List.take (List.count ']' (List.take x_1 (List.drop x string.toList)))
+          (List.take x_1 (List.drop x string.toList)))
+h_14 :
+  ¬Lis

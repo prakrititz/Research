@@ -1,0 +1,68 @@
+FAIL 14.6s
+ERROR [line 7]: aesop: internal error: extracted proof has metavariables.
+  Proof: Eq.mpr
+    (id
+      (congr
+        (congrArg And
+          (forall_congr fun k =>
+            Eq.trans
+              (implies_congr
+                (Eq.trans (congrArg (LE.le k) (Eq.trans List.length_take (congrArg (min x✝) List.length_drop)))
+                  le_inf_iff._simp_1)
+                (Eq.refl
+                  (List.count ']' (List.take k (List.take x✝ (List.drop x✝² string.toList))) ≤
+                    List.count '[' (List.take k (List.take x✝ (List.drop x✝² string.toList))))))
+              and_imp._simp_1))
+        (congrArg
+          (And
+            (List.count '[' (List.take x✝ (List.drop x✝² string.toList)) =
+              List.count ']' (List.take x✝ (List.drop x✝² string.toList))))
+          (forall_congr fun k =>
+            implies_congr (Eq.refl (k < x✝))
+              (implies_congr (Eq.refl ¬k = 0)
+                (Eq.trans
+                  (congrArg Not
+                    (congrFun'
+                      (congrArg And
+                        (forall_congr fun k_1 =>
+                          Eq.trans
+                            (Eq.trans
+                              (implies_congr
+                                (Eq.trans
+                                  (Eq.trans
+                                    (congrArg (LE.le k_1)
+                                      (Eq.trans List.length_take
+                                        (congrArg (min k)
+                                          (Eq.trans List.length_take (congrArg (min x✝) List.length_drop)))))
+                                    le_inf_iff._simp_1)
+                                  (congrArg (And (k_1 ≤ k)) le_inf_iff._simp_1))
+                                (Eq.refl
+                                  (List.count ']'
+                                      (List.take k_1 (List.take k (List.take x✝ (List.drop x✝² string.toList)))) ≤
+                                    List.count '['
+                                      (List.take k_1 (List.take k (List.take x✝ (List.drop x✝² string.toList)))))))
+                              and_imp._simp_1)
+                            (implies_congr (Eq.refl (k_1 ≤ k)) and_imp._simp_1)))
+                      (List.count '[' (List.take k (List.take x✝ (List.drop x✝² string.toList))) =
+                        List.count ']' (List.take k (List.take x✝ (List.drop x✝² string.toList))))))
+                  not_and._simp_1))))))
+    (?m.111
+      (Eq.mp
+        (Eq.trans List.all_eq_true._simp_1
+          (forall_congr fun x =>
+            implies_congr (Eq.refl (x ∈ string.toList))
+              (Eq.trans (Bool.or_eq_true (x == '[') (x == ']'))
+                (congr (congrArg Or beq_iff_eq._simp_1) beq_iff_eq._simp_1))))
+        h_precond)
+      (Eq.mp
+        (congrArg (And (4 ≤ x✝))
+          (congr
+            (congrArg And
+              (congrArg (LT.lt x✝)
+                (congrArg (HAdd.hAdd 4)
+                  (Nat.Simproc.add_sub_le (string.length - x✝²
+ERROR [line 2]: (deterministic) timeout at `whnf`, maximum number of heartbeats (200000) has been reached
+
+Note: Use `set_option maxHeartbeats <num>` to set the limit.
+
+Hint: Additional diagnostic information may be available using the `set_option diagnostics true` command.
