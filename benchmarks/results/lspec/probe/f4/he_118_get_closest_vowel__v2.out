@@ -1,0 +1,38 @@
+FAIL 25.1s
+ERROR [line 10]: unsolved goals
+p : ℕ → Bool
+a n : ℕ
+ih :
+  (List.find? p (List.range' a n).reverse = none ∧ ∀ (i : ℕ), a ≤ i → i < a + n → p i = false) ∨
+    ∃ b,
+      List.find? p (List.range' a n).reverse = some b ∧
+        a ≤ b ∧ b < a + n ∧ p b = true ∧ ∀ (j : ℕ), b < j → j < a + n → p j = false
+hp : p (a + 1 * n) = true
+⊢ (match p (a + n) with
+    | true => some (a + n)
+    | false => List.find? p (List.range' a n).reverse) =
+    some (a + n)
+ERROR [line 12]: failed to synthesize instance of type class
+  HAdd ℕ (List ℕ) ?m.190
+
+Hint: Type class instance resolution failures can be inspected with the `set_option trace.Meta.synthInstance true` command.
+ERROR [line 12]: unsolved goals
+p : ℕ → Bool
+a n : ℕ
+ih :
+  (List.find? p (List.range' a n).reverse = none ∧ ∀ (i : ℕ), a ≤ i → i < a + n → p i = false) ∨
+    ∃ b,
+      List.find? p (List.range' a n).reverse = some b ∧
+        a ≤ b ∧ b < a + n ∧ p b = true ∧ ∀ (j : ℕ), b < j → j < a + n → p j = false
+hp : p (a + 1 * n) = false
+⊢ sorry () = List.find? p (List.range' a n).reverse
+ERROR [line 45]: (deterministic) timeout at `whnf`, maximum number of heartbeats (200000) has been reached
+
+Note: Use `set_option maxHeartbeats <num>` to set the limit.
+
+Hint: Additional diagnostic information may be available using the `set_option diagnostics true` command.
+ERROR [line 37]: (deterministic) timeout at `isDefEq`, maximum number of heartbeats (200000) has been reached
+
+Note: Use `set_option maxHeartbeats <num>` to set the limit.
+
+Hint: Additional diagnostic information may be available using the `set_option diagnostics true` command.

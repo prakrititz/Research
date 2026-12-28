@@ -1,0 +1,63 @@
+FAIL 1.5s
+ERROR [line 10]: unsolved goals
+p : ℕ → Bool
+a n : ℕ
+ih :
+  (List.find? p (List.range' a n).reverse = none ∧ ∀ (i : ℕ), a ≤ i → i < a + n → p i = false) ∨
+    ∃ b,
+      List.find? p (List.range' a n).reverse = some b ∧
+        a ≤ b ∧ b < a + n ∧ p b = true ∧ ∀ (j : ℕ), b < j → j < a + n → p j = false
+hp : p (a + 1 * n) = true
+⊢ (match p (a + n) with
+    | true => some (a + n)
+    | false => List.find? p (List.range' a n).reverse) =
+    some (a + n)
+ERROR [line 12]: failed to synthesize instance of type class
+  HAdd ℕ (List ℕ) ?m.190
+
+Hint: Type class instance resolution failures can be inspected with the `set_option trace.Meta.synthInstance true` command.
+ERROR [line 12]: unsolved goals
+p : ℕ → Bool
+a n : ℕ
+ih :
+  (List.find? p (List.range' a n).reverse = none ∧ ∀ (i : ℕ), a ≤ i → i < a + n → p i = false) ∨
+    ∃ b,
+      List.find? p (List.range' a n).reverse = some b ∧
+        a ≤ b ∧ b < a + n ∧ p b = true ∧ ∀ (j : ℕ), b < j → j < a + n → p j = false
+hp : p (a + 1 * n) = false
+⊢ sorry () = List.find? p (List.range' a n).reverse
+ERROR [line 42]: Type mismatch
+  rfl
+has type
+  ?m.126 = ?m.126
+but is expected to have type
+  True
+ERROR [line 42]: Application type mismatch: The argument
+  h
+has type
+  False
+but is expected to have type
+  ¬?m.131 = ?m.131
+in the application
+  absurd rfl h
+ERROR [line 50]: unsolved goals
+case inr.refine_2
+word : String
+h_precond : getClosestVowel_precond word
+hne : ∀ (c : Char), String.singleton c ≠ ""
+b : ℕ
+h1 : List.find? (fun i => decide (goodAt word.toList i)) (List.range' 1 (word.toList.length - 2)).reverse = some b
+h2 : 1 ≤ b
+h3 : b < 1 + (word.toList.length - 2)
+h4 : decide (goodAt word.toList b) = true
+h5 : ∀ (j : ℕ), b < j → j < 1 + (word.toList.length - 2) → decide (goodAt word.toList j) = false
+x✝ : ¬String.singleton word.toList[b]! = ""
+j : ℕ
+hj : j < word.toList.length
+hbj : b < j
+hg : goodAt word.toList j
+e2 : j + 1 < word.toList.length
+this :
+  isVowelC (word.toList[j]?.getD 'A') = true →
+    isVowelC (word.toList[j - 1]?.getD 'A') = false → isVowelC word.toList[j + 1] = true
+⊢ False

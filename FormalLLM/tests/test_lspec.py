@@ -1,5 +1,7 @@
 """L_spec: the printer, the parser and the step translation, without Lean (the Lean checks are the benchmarks
 ``lspec_steps.py``, ``lspec_equiv.py`` and ``lspec_specs.py``)."""
+import re
+
 import pytest
 
 from FormalLLM.dsl import feedback, lean_syntax, lspec_syntax, steps
@@ -741,3 +743,14 @@ def test_repairs_of_python_habits():
     assert any(new["invariant"] == "(i < l.length) ∧ (l[Int.toNat i]! > 0)" for new, _ in repair.repairs(loop, error))
     error = "Type mismatch i + 1 has type Int but is expected to have type Nat"
     assert any(new["variant"] == "Int.toNat (i + 1)" for new, _ in repair.repairs(loop, error))
+
+
+@pytest.mark.parametrize("spec, message", [
+    ("(len(l.filter(lambda c: c == 0), len(l)))", "`len` takes one argument"),   # a misplaced parenthesis (he_155)
+    ("all(k < n ==> l[k] > 0)", "of a condition, not of a list"),                   # a missing generator (he_132)
+    ("any(not (n == 0))", "of a condition, not of a list"),
+])
+def test_slips_are_named(spec, message):
+    with pytest.raises(Exception, match=re.escape(message)):
+        lspec_syntax.parse(spec, scope=("l", "n", "k"))
+    assert lean_syntax.show(lspec_syntax.parse("all(l)", scope=("l",))) == "l.all (fun _b => _b)"

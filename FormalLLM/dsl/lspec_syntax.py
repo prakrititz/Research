@@ -26,6 +26,10 @@ BOUNDS_INV = {v: k for k, v in BOUNDS.items()}
 PY_FUNCS = {"map", "filter"}
 #: String methods whose arguments are strings in Lean: a one-character literal there is a string, as in Python
 STRING_ARGS = {"splitOn", "startsWith", "endsWith", "intercalate"}
+#: functions of exactly one argument (more is a misplaced parenthesis); `sorted` and `max`/`min` may take more
+_ONE_ARGUMENT = {"len", "size", "list", "reversed", "to_nat", "abs_nat", "dedup", "array_of", "sum", "product"}
+#: the operators of a condition (`all(c)` of one is a missing generator)
+_PROPOSITION_OPS = {"→", "∧", "∨", "=", "≠", "<", ">", "≤", "≥", "↔"}
 #: comparisons that chain as in Python (`a < b <= c` is `a < b and b <= c`)
 CHAIN = {"=", "≠", "<", ">", "≤", "≥"}
 
@@ -567,7 +571,14 @@ class _Parser:
             arg = args[0]
             if isinstance(arg, _Gen):
                 return arg.quantified(fn.id)
+            if (isinstance(arg, BinOp) and arg.op in _PROPOSITION_OPS) or (isinstance(arg, UnOp) and arg.op == "¬"):
+                # `all(k < n ==> p(k))` (gpt-4.1, he_132): a condition, not a list; Python would need the generator
+                raise Unsupported(f"`{fn.id}(...)` of a condition, not of a list: write the generator, "
+                                  f"`{fn.id}(p(k) for k in range(n))`")
             return App(Dot(arg, fn.id), [Binder("fun", [("_b", None)], None, Name("_b"))])
+        if isinstance(fn, _SpecName) and fn.id in _ONE_ARGUMENT and len(args) > 1:
+            # `len(a.filter(f), len(b))` (gpt-4.1, he_155): a misplaced parenthesis, read silently as `a.length b`
+            raise Unsupported(f"`{fn.id}` takes one argument, here it has {len(args)}: check the parentheses")
         args = [a.as_list() if isinstance(a, _Gen) else a for a in args]
         if isinstance(fn, Dot) and fn.field in STRING_ARGS:     # Python's ' ' is a str: `s.split(' ')`, `','.join(l)`
             args = [Str(a.text) if isinstance(a, Char) else a for a in args]

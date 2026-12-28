@@ -2581,6 +2581,38 @@ theorem opt_min_cases {α : Type} [LinearOrder α] [Inhabited α] (l : List α) 
   | cons y t =>
     have hs : (y :: t).min? = some (y :: t).min?.get! := by simp [List.min?_cons]
     exact Or.inr ⟨_, hs, min_get_mem _ (List.cons_ne_nil _ _), fun x hx => min_get_le_of_mem _ x hx⟩
+/-- A search from the right (Python's `next((i for i in range(b - 1, a - 1, -1) if p(i)), None)`): nothing in `[a, a+n)`
+satisfies `p`, or the found index is the largest that does. -/
+theorem find_reverse_range'_cases (p : ℕ → Bool) (a n : ℕ) :
+    ((List.range' a n).reverse.find? p = none ∧ ∀ i, a ≤ i → i < a + n → p i = false) ∨
+    ∃ b, (List.range' a n).reverse.find? p = some b ∧ a ≤ b ∧ b < a + n ∧ p b = true ∧
+      ∀ j, b < j → j < a + n → p j = false := by
+  induction n with
+  | zero => left; exact ⟨by simp, fun i h1 h2 => by omega⟩
+  | succ n ih =>
+    rw [List.range'_concat, Nat.one_mul, List.reverse_append, List.reverse_singleton, List.singleton_append,
+      List.find?_cons]
+    cases hp : p (a + n) with
+    | true => exact Or.inr ⟨a + n, rfl, by omega, by omega, hp, fun j h1 h2 => by omega⟩
+    | false =>
+      rcases ih with ⟨h1, h2⟩ | ⟨b, h1, h2, h3, h4, h5⟩
+      · refine Or.inl ⟨h1, fun i hi1 hi2 => ?_⟩
+        by_cases hi : i < a + n
+        · exact h2 i hi1 hi
+        · have : i = a + n := by omega
+          subst this; exact hp
+      · refine Or.inr ⟨b, h1, h2, by omega, h4, fun j hj1 hj2 => ?_⟩
+        by_cases hj : j < a + n
+        · exact h5 j hj1 hj
+        · have : j = a + n := by omega
+          subst this; exact hp
+theorem find_reverse_range_cases (p : ℕ → Bool) (n : ℕ) :
+    ((List.range n).reverse.find? p = none ∧ ∀ i, i < n → p i = false) ∨
+    ∃ b, (List.range n).reverse.find? p = some b ∧ b < n ∧ p b = true ∧ ∀ j, b < j → j < n → p j = false := by
+  rw [List.range_eq_range']
+  rcases find_reverse_range'_cases p 0 n with ⟨h1, h2⟩ | ⟨b, h1, h2, h3, h4, h5⟩
+  · exact Or.inl ⟨h1, fun i hi => h2 i (Nat.zero_le _) (by omega)⟩
+  · exact Or.inr ⟨b, h1, by omega, h4, fun j hj1 hj2 => h5 j hj1 (by omega)⟩
 theorem mem_zipIdx_facts {α : Type} (l : List α) (x : α × Nat) (h : x ∈ l.zipIdx) : x.1 ∈ l ∧ x.2 < l.length := by
   rw [List.mem_zipIdx_iff_getElem?] at h
   exact ⟨List.mem_of_getElem? h, (List.getElem?_eq_some_iff.mp h).1⟩

@@ -1,0 +1,6 @@
+he_118_get_closest_vowel           0 CERTIFIED verified=True  calls= 1  292.3s 
+he_132_is_nested                   0 CERTIFIED verified=True  calls= 1   51.7s 
+he_118_get_closest_vowel           0 SOLVED    file check 87.8s
+he_132_is_nested                   0 SOLVED    file check 46.6s
+fresh-process checks done
+humaneval replay-run:benchmarks/results/lspec/trim_gpt41_f4b_1228.jsonl joint: 2/2 tasks solved (verified certificate); 0 errors

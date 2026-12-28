@@ -1,0 +1,7 @@
+FAIL 21.4s
+ERROR [line 1]: (kernel) application type mismatch
+  probe._proof_9 string w left w_1 left_1
+argument has type
+  w_1 ≤ string.length - w
+but function has type
+  w_1 < 4 + (string.length - w - 3) → 4 ≤ w_1 → ¬w_1 ≤ string.length - w → False

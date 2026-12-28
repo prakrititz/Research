@@ -1,0 +1,53 @@
+FAIL 0.4s
+INFO: case inl
+word : String
+h_precond : getClosestVowel_precond word
+_h1 : List.find? (fun i => decide (goodAt word.toList i)) (List.range' 1 (word.toList.length - 2)).reverse = none
+_h2 : ∀ (i : ℕ), 1 ≤ i → i < 1 + (word.toList.length - 2) → ¬goodAt word.toList i
+⊢ (True ↔ ∀ i < word.toList.length, ¬goodAt word.toList i) ∧
+    (False →
+      ∃ i < word.toList.length,
+        goodAt word.toList i ∧
+          "" = String.singleton word.toList[i]! ∧ ∀ j < word.toList.length, i < j → ¬goodAt word.toList j)
+case inr
+word : String
+h_precond : getClosestVowel_precond word
+_b : ℕ
+_h1 : List.find? (fun i => decide (goodAt word.toList i)) (List.range' 1 (word.toList.length - 2)).reverse = some _b
+_h2 : 1 ≤ _b
+_h3 : _b < 1 + (word.toList.length - 2)
+_h4 : goodAt word.toList _b
+_h5 : ∀ (j : ℕ), _b < j → j < 1 + (word.toList.length - 2) → ¬goodAt word.toList j
+⊢ (False ↔ ∀ i < word.toList.length, ¬goodAt word.toList i) ∧
+    (True →
+      ∃ i < word.toList.length,
+        goodAt word.toList i ∧
+          String.singleton word.toList[_b]! = String.singleton word.toList[i]! ∧
+            ∀ j < word.toList.length, i < j → ¬goodAt word.toList j)
+GOAL:
+case inl
+word : String
+h_precond : getClosestVowel_precond word
+_h1 : List.find? (fun i => decide (goodAt word.toList i)) (List.range' 1 (word.toList.length - 2)).reverse = none
+_h2 : ∀ (i : ℕ), 1 ≤ i → i < 1 + (word.toList.length - 2) → ¬goodAt word.toList i
+⊢ (True ↔ ∀ i < word.toList.length, ¬goodAt word.toList i) ∧
+    (False →
+      ∃ i < word.toList.length,
+        goodAt word.toList i ∧
+          "" = String.singleton word.toList[i]! ∧ ∀ j < word.toList.length, i < j → ¬goodAt word.toList j)
+GOAL:
+case inr
+word : String
+h_precond : getClosestVowel_precond word
+_b : ℕ
+_h1 : List.find? (fun i => decide (goodAt word.toList i)) (List.range' 1 (word.toList.length - 2)).reverse = some _b
+_h2 : 1 ≤ _b
+_h3 : _b < 1 + (word.toList.length - 2)
+_h4 : goodAt word.toList _b
+_h5 : ∀ (j : ℕ), _b < j → j < 1 + (word.toList.length - 2) → ¬goodAt word.toList j
+⊢ (False ↔ ∀ i < word.toList.length, ¬goodAt word.toList i) ∧
+    (True →
+      ∃ i < word.toList.length,
+        goodAt word.toList i ∧
+          String.singleton word.toList[_b]! = String.singleton word.toList[i]! ∧
+            ∀ j < word.toList.length, i < j → ¬goodAt word.toList j)

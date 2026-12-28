@@ -1,0 +1,80 @@
+FAIL 17.3s
+ERROR [line 2]: unsolved goals
+case left.left
+test : String
+_hd :
+  (List.filter
+        (fun a =>
+          decide
+              (List.count a (List.filter (fun w => w != "") test.splitOn) =
+                (List.map (fun w => List.count w (List.filter (fun w => w != "") test.splitOn))
+                      (List.filter (fun w => w != "") test.splitOn)).max?.get!) &&
+            a != "")
+        test.splitOn).dedup.Nodup
+_eq :
+  ∀ (m : ℕ),
+    m =
+        (List.map (fun w => List.count w (List.filter (fun w => w != "") test.splitOn))
+              (List.filter (fun w => w != "") test.splitOn)).max?.get! ↔
+      (∃ a, (a ∈ test.splitOn ∧ ¬a = "") ∧ List.count a (List.filter (fun w => w != "") test.splitOn) = m) ∧
+        ∀ (x : ℕ), ∀ x_2 ∈ test.splitOn, ¬x_2 = "" → List.count x_2 test.splitOn = x → x ≤ m
+w : String
+left : w ∈ test.splitOn
+right : ¬w = ""
+x : String
+a_1 : x ∈ test.splitOn
+a_2 : ¬x = ""
+x_1 : String
+a_3 : x_1 ∈ test.splitOn
+a_4 : ¬x_1 = ""
+a_5 : List.count x_1 test.splitOn = List.count x test.splitOn
+a_6 : ∀ (x_2 : ℕ), ∀ x_3 ∈ test.splitOn, ¬x_3 = "" → List.count x_3 test.splitOn = x_2 → x_2 ≤ List.count x test.splitOn
+⊢ (List.map (fun w => List.count w (List.filter (fun w => w != "") test.splitOn))
+          (List.filter (fun w => w != "") test.splitOn)).max?.get! =
+    List.count x test.splitOn
+
+case left.right
+test : String
+_hd :
+  (List.filter
+        (fun a =>
+          decide
+              (List.count a (List.filter (fun w => w != "") test.splitOn) =
+                (List.map (fun w => List.count w (List.filter (fun w => w != "") test.splitOn))
+                      (List.filter (fun w => w != "") test.splitOn)).max?.get!) &&
+            a != "")
+        test.splitOn).dedup.Nodup
+_eq :
+  ∀ (m : ℕ),
+    m =
+        (List.map (fun w => List.count w (List.filter (fun w => w != "") test.splitOn))
+              (List.filter (fun w => w != "") test.splitOn)).max?.get! ↔
+      (∃ a, (a ∈ test.splitOn ∧ ¬a = "") ∧ List.count a (List.filter (fun w => w != "") test.splitOn) = m) ∧
+        ∀ (x : ℕ), ∀ x_2 ∈ test.splitOn, ¬x_2 = "" → List.count x_2 test.splitOn = x → x ≤ m
+w : String
+left : w ∈ test.splitOn
+right : ¬w = ""
+x : String
+a_1 : x ∈ test.splitOn
+a_2 : ¬x = ""
+x_1 : String
+a_3 : x_1 ∈ test.splitOn
+a_4 : ¬x_1 = ""
+a_5 : List.count x_1 test.splitOn = List.count x test.splitOn
+a_6 : ∀ (x_2 : ℕ), ∀ x_3 ∈ test.splitOn, ¬x_3 = "" → List.count x_3 test.splitOn = x_2 → x_2 ≤ List.count x test.splitOn
+w_1 : String
+a : w_1 ∈ test.splitOn
+a_7 : ¬w_1 = ""
+⊢ List.count w_1 test.splitOn ≤
+    (List.map (fun w => List.count w (List.filter (fun w => w != "") test.splitOn))
+          (List.filter (fun w => w != "") test.splitOn)).max?.get!
+
+case right.left
+test : String
+_hd :
+  (List.filter
+        (fun a =>
+          decide
+              (List.count a (List.filter (fun w => w != "") test.splitOn) =
+                (List.map (fun w => List.count w (List.filter (fun w => w != "") test.splitOn))
+                      (List.filter (fun w => w != "") test.splitOn

@@ -1048,6 +1048,80 @@ ARGMAX_LEAST = """(try unfold POST)
   | aesop"""
 
 
+def _group_after(text: str, start: int) -> Optional[str]:
+    """The parenthesized term that opens at ``text[start]`` (a ``(``), without its parentheses."""
+    depth = 0
+    for j in range(start, len(text)):
+        depth += {"(": 1, ")": -1}.get(text[j], 0)
+        if depth == 0:
+            return text[start + 1:j]
+    return None
+
+
+def _top_args(text: str) -> List[str]:
+    """``f a (b c) d`` split at its top-level spaces: ``["f", "a", "(b c)", "d"]``."""
+    out, depth, cur = [], 0, ""
+    for ch in text.strip():
+        depth += {"(": 1, ")": -1}.get(ch, 0)
+        if ch == " " and depth == 0:
+            if cur:
+                out.append(cur)
+            cur = ""
+        else:
+            cur += ch
+    return out + ([cur] if cur else [])
+
+
+#: a search from the right, ``((List.range' A N).reverse.find? P)`` (Python's `next((i for i in range(b, a, -1) if
+#: p(i)), None)`; gpt-4.1, he_118, 2026-12-28): split on ``Refine.find_reverse_range'_cases`` (not found, or found the
+#: largest), rewrite the search, then the property's own bounds give the indices outside the range
+REVERSE_FIND = """rcases Refine.CASES with ⟨_h1, _h2⟩ | ⟨_b, _h1, _h2, _h3, _h4, _h5⟩ <;>
+  (try unfold POST) <;> (try dsimp only) <;> rw [_h1] <;>
+  simp only [decide_eq_false_iff_not, decide_eq_true_eq, ne_eq, reduceCtorEq, not_false_eq_true, if_true, if_false, not_true_eq_false, Option.getD_some, Option.get!_some, Option.isSome_some, Option.isSome_none, String.singleton_ne_empty, true_iff, false_iff, true_implies, false_implies, and_true, true_and, not_forall, not_not] at *
+  all_goals first
+  | (simp_all; done)
+  | (intro _i _hi _hp; exact _h2 _i (by have _hh := _hp; (try simp only [] at _hh); (try simp at _hh); (try casesm* _ ∧ _); omega) (by have _hh := _hp; (try simp only [] at _hh); (try simp at _hh); (try casesm* _ ∧ _); omega) _hp)
+  | (refine ⟨⟨_b, by omega, _h4⟩, _b, by omega, _h4, rfl, fun _j _hj _hbj _hp => _h5 _j _hbj (by have _hh := _hp; (try simp at _hh); (try casesm* _ ∧ _); omega) _hp⟩)
+  | (refine ⟨_b, by omega, _h4, rfl, fun _j _hj _hbj _hp => _h5 _j _hbj (by have _hh := _hp; (try simp at _hh); (try casesm* _ ∧ _); omega) _hp⟩)
+  | aesop (add safe (by omega))"""
+
+#: a Boolean search equal to a bounded `∃` (``(List.range n).any (fun i => (List.range' a m).any (fun l => ...))`` for
+#: ``result = true ↔ ∃ i < n, ∃ l ≤ ..., ...``; gpt-4.1, he_132, 2026-12-28): the searches read as bounded quantifiers,
+#: then the two sides agree component by component up to the bounds (omega)
+BOUNDED_ANY = """(try unfold POST); (try dsimp only)
+  simp only [List.any_eq_true, List.all_eq_true, List.mem_range, List.mem_range'_1, decide_eq_true_eq, Bool.decide_and, Bool.and_eq_true, Bool.decide_or, Bool.or_eq_true, String.length_toList, or_iff_not_imp_left, Nat.pos_iff_ne_zero, ne_eq, exists_prop, and_assoc]
+  first
+  | (refine exists_congr fun _ => and_congr_right fun _ => exists_congr fun _ => ?_; constructor <;> (intro _h; refine ⟨by omega, ?_⟩ <;> try (refine ⟨by omega, ?_⟩)) <;> first | exact _h.2.2 | exact _h.2 | (refine ⟨_h.2.1, ?_⟩; exact _h.2.2.2) | aesop (add safe (by omega)))
+  | (refine exists_congr fun _ => ?_; constructor <;> (intro _h; refine ⟨by omega, ?_⟩ <;> try (refine ⟨by omega, ?_⟩)) <;> first | exact _h.2.2 | exact _h.2 | (refine ⟨_h.2.1, ?_⟩; exact _h.2.2.2) | aesop (add safe (by omega)))"""
+
+
+def search_tactics(statement: str, post: str) -> List[str]:
+    """Tactics for a value found by a search: from the right over a range (``REVERSE_FIND``), or a Boolean
+    ``any`` over ranges (``BOUNDED_ANY``)."""
+    out = []
+    for m in re.finditer(r"\)\.reverse\.find\? \(", statement):
+        source = _group_before(statement, m.start())
+        pred = _group_after(statement, m.end() - 1)
+        if not pred or not source:
+            continue
+        for name, value in reversed(re.findall(r"let (\w+) := ([^;]+);", statement[:m.start()])):
+            # the statement's own `let w := word.toList; ...`: the names are not in scope where the cases are split
+            pred = re.sub(rf"(?<![\w.]){name}(?![\w])", f"({value.strip()})", pred)
+            source = re.sub(rf"(?<![\w.]){name}(?![\w])", f"({value.strip()})", source)
+        args = _top_args(source)
+        if args[0] == "List.range'" and len(args) == 3:
+            cases = f"find_reverse_range'_cases ({pred}) {args[1]} {args[2]}"
+        elif args[0] == "List.range" and len(args) == 2:
+            cases = f"find_reverse_range_cases ({pred}) {args[1]}"
+        else:
+            continue
+        out.append(REVERSE_FIND.replace("CASES", cases).replace("POST", post))
+        break
+    if re.search(r"\(List\.range'? [^\n]*\)\.any \(fun", statement):
+        out.append(BOUNDED_ANY.replace("POST", post))
+    return out
+
+
 def extremum_tactics(statement: str, post: str, pre: str) -> List[str]:
     """Tactics for a value that is a list's maximum or minimum: an ``Option`` (``max?``) or a comprehension's
     ``max?.get!``/``min?.get!`` (see ``OPTION_EXTREMUM_STEP``, ``EXTREMUM_GET``)."""
@@ -2315,7 +2389,8 @@ class Derivation:
                 nonempty = WALKS_NONEMPTY.replace("GG", wk.group(1)).replace("KK", wk.group(2)).replace("PRE", pre)
             tactics.append(MIN_GET.replace("NONEMPTY", nonempty).replace("LL", ll).replace("POST", post))
         tactics += extremum_tactics(obligation.statement, post, pre)
-        kd = re.search(r"\(\((\w+) \+ 1, min (\w+)\[\1\]! \((\w+) \+ \2\[\1\]!\), "
+        tactics += search_tactics(obligation.statement, post)
+        kd =re.search(r"\(\((\w+) \+ 1, min (\w+)\[\1\]! \((\w+) \+ \2\[\1\]!\), "
                        r"min (\w+) \(min \2\[\1\]! \(\3 \+ \2\[\1\]!\)\)\)\)", obligation.statement)
         if kd and f"(({kd.group(2)}.drop " in obligation.binders:
             hs_ = re.findall(r"\((\w+) : \(\([^\n]*? ∧ ", obligation.binders)

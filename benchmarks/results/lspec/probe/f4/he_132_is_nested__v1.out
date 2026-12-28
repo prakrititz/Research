@@ -1,0 +1,33 @@
+FAIL 5.4s
+ERROR [line 7]: unsolved goals
+string : String
+i l k : ℕ
+h_precond : ∀ x ∈ string.toList, x = '[' ∨ x = ']'
+hi : i < string.length
+hl2 : l < 4 + (string.length - i - 3)
+h4 : 4 ≤ l
+hb :
+  (∀ k ≤ l,
+      k ≤ string.toList.length - i →
+        List.count ']' (List.take k (List.take l (List.drop i string.toList))) ≤
+          List.count '[' (List.take k (List.take l (List.drop i string.toList)))) ∧
+    List.count '[' (List.take l (List.drop i string.toList)) = List.count ']' (List.take l (List.drop i string.toList))
+hk :
+  ∀ x < l,
+    x = 0 ∨
+      ((∀ k ≤ x,
+          k ≤ l →
+            k ≤ string.toList.length - i →
+              List.count ']' (List.take k (List.take x (List.take l (List.drop i string.toList)))) ≤
+                List.count '[' (List.take k (List.take x (List.take l (List.drop i string.toList))))) →
+        ¬List.count '[' (List.take x (List.take l (List.drop i string.toList))) =
+            List.count ']' (List.take x (List.take l (List.drop i string.toList))))
+hk1 : k < l
+hk2 : 0 < k
+⊢ (∀ k_1 ≤ k,
+      k_1 ≤ l →
+        k_1 ≤ string.toList.length - i →
+          List.count ']' (List.take k_1 (List.take k (List.take l (List.drop i string.toList)))) ≤
+            List.count '[' (List.take k_1 (List.take k (List.take l (List.drop i string.toList))))) →
+    ¬List.count '[' (List.take k (List.take l (List.drop i string.toList))) =
+        List.count ']' (List.take k (List.take l (List.drop i string.toList)))
