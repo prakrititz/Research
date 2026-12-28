@@ -78,8 +78,19 @@ Classical.choice, Quot.sound), the dataset's own statement, and all tests true.
    refused 13 times (he_000, he_040 never left goal 1); a counter-example showed only the inputs. Framework F2
    (0180d45, 5d6479d): nested comprehensions, hints (`to_nat` on a nat, `l.join(sep)`), stable-sort fact, a paragraph
    on choosing a step + optional "plan" field in the reply, the step's value at a counter-example. Replay (no calls):
-   he_000, he_040 verify. Probe `gpt41_f2probe_1227.sh` (36 failures, cap USD 6) running. Then: full runs of gpt-4.1
-   and of the mini → GPT-5.4 ladder on one frozen commit, so every compared number shares the framework.
+   he_000, he_040 verify. Probe `gpt41_f2probe_1227.sh` (36 failures, USD 3.96): **18/36 solved** (126 + 18 = 144, mixed
+   frameworks). Its 18 failures, diagnosed (`lean_probe.py dump --replay-run` on trimmed replies, no calls): gpt-4.1 wrote
+   correct library terms that were unproved (`(negs.max?, poss.min?)`, `min` over a nested range, an argmax with a
+   tie-break, `if q >= 0 then ⌊q + 1/2⌋₊ else ...`), stepped `range`s, Python tuple order, `None` in one branch, `int`
+   loop counters, and rewrote the specification's own helpers by hand. Framework F3 (1e636f0 … ec05f69): stepped
+   `range(a, b, s)`, lexicographic tuple comparison, `l[a:a+k]` as `take k`, repairs (`v if c else None` → `some v`,
+   an `int` index or variant → `Int.toNat`), a rat→int hint, the prompt names the specification's own functions,
+   library `Refine.opt_max_cases`/`opt_min_cases`, shape tactics for an `Option` extremum, a comprehension's
+   `min?/max?.get!`, the argmax-with-least, and a `term` `if c then a else b` that is not proved is retried as
+   `cases c` with the two values (all general, no task lemmas). On replay gpt-4.1's own replies for he_136, he_114,
+   he_099 now verify, he_158's obligation is proved. **Running: `gpt41_f3full_1228.sh`**, gpt-4.1 on all 162 tasks,
+   frozen commit cf3a915, cap USD 12 (started 2026-12-28 07:43). Then: strict gold regression on cf3a915, and the
+   mini → GPT-5.4 ladder on the same commit, so every compared number shares the framework.
 4. **Strict-gold regression** after the prover change of 80eee65 — done 2026-12-24. Full runs `reg1224` (prover 6cff63a):
    Verina 172/177, HumanEval 160/162. New failures basic_34, basic_38, he_079: their proofs had come from
    `exact?`/`grind +suggestions` search or slow unfolding, which the larger library pushed past the time limits. Fixed
