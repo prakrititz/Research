@@ -517,6 +517,9 @@ class _Parser:
             self.next()
             return out
         out.append(self.expr())
+        if self.peek() == "," and self.peek(1) == "for":       # `any(p(x), for x in l)`: a stray comma, the intent plain
+            self.next()                                        # (gpt-4.1, he_132, 2026-12-29: 4 replies, each read
+                                                               # as "unexpected 'for'")
         if self.peek() == "for":                               # `[f(x) for x in l if p(x)]`, `sum(f(x) for x in l)`
             out[0] = self.comprehension(out[0])
             self.expect(close)
@@ -731,6 +734,12 @@ class _Parser:
             return Binder(kind, names, bound, self.expr())
         self.expect(":")
         body = self.expr()
+        if (kind != "fun" and bound is None and self.peek() == ":" and isinstance(body, BinOp) and body.op in CHAIN
+                and any(_mentions(body, n) for n, _ in names)):
+            # `forall k: k < n: body` (gpt-4.1, he_001, 2026-12-28): the condition, then the statement; it was read
+            # as a type ascription `(forall k: k < n) : body`
+            self.next()
+            body = BinOp("∧" if kind == "∃" else "→", body, self.expr())
         if (kind != "fun" and self.peek() == "," and bound is None and all(t is None for _, t in names)
                 and not any(n.startswith(("<", "[", "{")) for n, _ in names)):
             # Lean's `forall j: nat, body`, and `forall a b: nat, body` (gpt-oss-120b, Verina advanced_42, 2026-11-16)

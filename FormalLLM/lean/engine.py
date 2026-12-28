@@ -1095,6 +1095,10 @@ BOUNDED_ANY = """(try unfold POST); (try dsimp only)
   | (refine exists_congr fun _ => ?_; constructor <;> (intro _h; refine ⟨by omega, ?_⟩ <;> try (refine ⟨by omega, ?_⟩)) <;> first | exact _h.2.2 | exact _h.2 | (refine ⟨_h.2.1, ?_⟩; exact _h.2.2.2) | aesop (add safe (by omega)))"""
 
 
+BOUNDED_CONTEXT = ("simp (config := { contextual := true }) only [List.take_take, min_eq_left_of_lt, Nat.min_eq_left, "
+                   "Nat.le_of_lt, and_true, true_and, implies_true]")
+
+
 def search_tactics(statement: str, post: str) -> List[str]:
     """Tactics for a value found by a search: from the right over a range (``REVERSE_FIND``), or a Boolean
     ``any`` over ranges (``BOUNDED_ANY``)."""
@@ -1119,6 +1123,9 @@ def search_tactics(statement: str, post: str) -> List[str]:
         break
     if re.search(r"\(List\.range'? [^\n]*\)\.any \(fun", statement):
         out.append(BOUNDED_ANY.replace("POST", post))
+        # a bound the binder states (`∀ k, k < len → ...`) used inside it: `(l.take len).take k` is `l.take k`
+        # (gpt-4.1, he_132, 2026-12-29: a substring and its prefixes)
+        out.append(BOUNDED_ANY.replace("POST", post).replace("\n  first\n", "\n  " + BOUNDED_CONTEXT + "\n  first\n", 1))
     return out
 
 

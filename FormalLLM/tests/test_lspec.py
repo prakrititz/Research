@@ -743,6 +743,17 @@ def test_repairs_of_python_habits():
     assert any(new["invariant"] == "(i < l.length) ∧ (l[Int.toNat i]! > 0)" for new, _ in repair.repairs(loop, error))
     error = "Type mismatch i + 1 has type Int but is expected to have type Nat"
     assert any(new["variant"] == "Int.toNat (i + 1)" for new, _ in repair.repairs(loop, error))
+    # the state's indices converted already, a bound variable left: every index (he_135, 2026-12-29)
+    loop = {"law": "loop", "state": [["r", "Int"]], "init": ["-1"], "guard": "False", "variant": "0", "result": "r",
+            "invariant": "∀ j, r < j → l[j - 1]! ≤ l[j]!"}
+    error = "failed to synthesize instance of type class GetElem? (List Int) Int ?m.42 ?m.43"
+    assert any(new["invariant"] == "∀ j, (r < j) → (l[Int.toNat (j - 1)]! ≤ l[Int.toNat j]!)"
+               for new, _ in repair.repairs(loop, error))
+
+
+def test_comma_before_for():
+    """`any(p(x), for x in l)`: a stray comma, read as the generator (gpt-4.1, he_132, 2026-12-29)."""
+    assert lean_syntax.show(lspec_syntax.parse("any(x > 0, for x in l)", scope=("l",))) == "l.any (fun x => x > 0)"
 
 
 @pytest.mark.parametrize("spec, message", [
@@ -754,3 +765,12 @@ def test_slips_are_named(spec, message):
     with pytest.raises(Exception, match=re.escape(message)):
         lspec_syntax.parse(spec, scope=("l", "n", "k"))
     assert lean_syntax.show(lspec_syntax.parse("all(l)", scope=("l",))) == "l.all (fun _b => _b)"
+
+
+@pytest.mark.parametrize("spec, lean", [
+    ("forall k: k < n: p(k)", "∀ k, (k < n) → (p k)"),          # the condition, then the statement (he_001)
+    ("exists k: k < n: p(k)", "∃ k, (k < n) ∧ (p k)"),
+    ("(x : int)", "(x : Int)"),                                    # still an ascription
+])
+def test_condition_then_statement(spec, lean):
+    assert lean_syntax.show(lspec_syntax.parse(spec, scope=("n", "p", "x"))) == lean

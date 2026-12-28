@@ -250,22 +250,29 @@ def repairs(step: dict, error: str) -> List[Tuple[dict, str]]:
             found.append((new, "`v if c else None`: the value read as `some(v)`"))
     ints = [v[0] for v in step.get("state") or [] if isinstance(v, (list, tuple)) and len(v) > 1
             and _type(str(v[1])) == "Int"]
-    if ints and _INT_INDEX.search(error):        # a list indexed by a state variable declared `int`
-        def to_nat(t: Node) -> Tuple[Node, int]:
-            count = 0
+    if _INT_INDEX.search(error):                 # a list indexed by an `int`
+        def to_nat(every: bool) -> Callable[[Node], Tuple[Node, int]]:
+            def change(t: Node) -> Tuple[Node, int]:
+                count = 0
 
-            def go(n: Node) -> Node:
-                nonlocal count
-                n = _rebuild(n, go)
-                if isinstance(n, Index) and any(isinstance(x, Name) and x.id in ints for x in walk(n.idx)) \
-                        and not (isinstance(n.idx, App) and isinstance(n.idx.fn, Name) and n.idx.fn.id == "Int.toNat"):
-                    count += 1
-                    return Index(n.obj, App(Name("Int.toNat"), [n.idx]), n.kind)
-                return n
-            return go(t), count
-        new, changed = _apply(step, to_nat)
-        if changed:
+                def go(n: Node) -> Node:
+                    nonlocal count
+                    n = _rebuild(n, go)
+                    if isinstance(n, Index) and (every or any(isinstance(x, Name) and x.id in ints for x in walk(n.idx))) \
+                            and not (isinstance(n.idx, App) and isinstance(n.idx.fn, Name)
+                                     and n.idx.fn.id == "Int.toNat"):
+                        count += 1
+                        return Index(n.obj, App(Name("Int.toNat"), [n.idx]), n.kind)
+                    return n
+                return go(t), count
+            return change
+        new, changed = _apply(step, to_nat(False)) if ints else (step, [])
+        if changed:                              # by a state variable declared `int`
             found.append((new, "a list index that is an `int`: converted with `to_nat`"))
+        else:                                    # by a bound variable compared with one (gpt-4.1, he_135, 2026-12-29:
+            new, changed = _apply(step, to_nat(True))     # `forall j: res < j < i ==> arr[j - 1] <= arr[j]`, res int)
+            if changed:
+                found.append((new, "a list index that is an `int`: converted with `to_nat`"))
     m = _SYNTH.search(error)
     if m and ({_type(m[1]), _type(m[2])} & _BOOLISH) and ({_type(m[1]), _type(m[2])} & _NUMBER):
         def wrap(t: Node) -> Tuple[Node, int]:

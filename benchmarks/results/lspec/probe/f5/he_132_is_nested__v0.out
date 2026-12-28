@@ -1,0 +1,46 @@
+FAIL 133.5s
+INFO: string : String
+h_precond : isNested_precond string
+⊢ (∃ x < string.length,
+      ∃ x_1,
+        4 ≤ x_1 ∧
+          x_1 < 4 + (string.length - x + 1 - 4) ∧
+            4 ≤ x_1 ∧
+              (∀ k ≤ (List.take x_1 (List.drop x string.toList)).length,
+                  List.count ']' (List.take k (List.take x_1 (List.drop x string.toList))) ≤
+                    List.count '[' (List.take k (List.take x_1 (List.drop x string.toList)))) ∧
+                List.count '[' (List.take x_1 (List.drop x string.toList)) =
+                    List.count ']' (List.take x_1 (List.drop x string.toList)) ∧
+                  ∀ x_2 < x_1, ¬x_2 = 0 ∧ x_2 < x_1 → ¬isBalancedSq (List.take x_2 (List.drop x string.toList))) ↔
+    ∃ i < string.length,
+      ∃ len ≤ string.length - i,
+        4 ≤ len ∧
+          (∀ k ≤ (List.take len (List.drop i string.toList)).length,
+              List.count ']' (List.take k (List.take len (List.drop i string.toList))) ≤
+                List.count '[' (List.take k (List.take len (List.drop i string.toList)))) ∧
+            List.count '[' (List.take len (List.drop i string.toList)) =
+                List.count ']' (List.take len (List.drop i string.toList)) ∧
+              ∀ k < len, ¬k = 0 → ¬isBalancedSq (List.take k (List.take len (List.drop i string.toList)))
+GOAL:
+string : String
+h_precond : isNested_precond string
+⊢ (∃ x < string.length,
+      ∃ x_1,
+        4 ≤ x_1 ∧
+          x_1 < 4 + (string.length - x + 1 - 4) ∧
+            4 ≤ x_1 ∧
+              (∀ k ≤ (List.take x_1 (List.drop x string.toList)).length,
+                  List.count ']' (List.take k (List.take x_1 (List.drop x string.toList))) ≤
+                    List.count '[' (List.take k (List.take x_1 (List.drop x string.toList)))) ∧
+                List.count '[' (List.take x_1 (List.drop x string.toList)) =
+                    List.count ']' (List.take x_1 (List.drop x string.toList)) ∧
+                  ∀ x_2 < x_1, ¬x_2 = 0 ∧ x_2 < x_1 → ¬isBalancedSq (List.take x_2 (List.drop x string.toList))) ↔
+    ∃ i < string.length,
+      ∃ len ≤ string.length - i,
+        4 ≤ len ∧
+          (∀ k ≤ (List.take len (List.drop i string.toList)).length,
+              List.count ']' (List.take k (List.take len (List.drop i string.toList))) ≤
+                List.count '[' (List.take k (List.take len (List.drop i string.toList)))) ∧
+            List.count '[' (List.take len (List.drop i string.toList)) =
+                List.count ']' (List.take len (List.drop i string.toList)) ∧
+              ∀ k < len, ¬k = 0 → ¬isBalancedSq (List.take k (List.take len (List.drop i string.toList)))
