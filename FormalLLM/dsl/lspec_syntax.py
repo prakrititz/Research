@@ -637,7 +637,9 @@ class _Parser:
             end = self.expr()
             self.expect("]")
             start, end = _from_end(obj, idx), _from_end(obj, end)
-            return _str_slice(obj, lambda o: App(Dot(App(Dot(o, "drop"), [start]), "take"), [BinOp("-", end, start)]))
+            # `l[a:a + k]` takes `k` (not `(a + k) - a`, which the automation must first simplify: gpt-4.1, he_132)
+            count = end.right if isinstance(end, BinOp) and end.op == "+" and end.left == start else BinOp("-", end, start)
+            return _str_slice(obj, lambda o: App(Dot(App(Dot(o, "drop"), [start]), "take"), [count]))
         self.expect("]")
         if self.peek() == "?" and self.adjacent():
             self.next()
