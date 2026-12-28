@@ -88,9 +88,18 @@ Classical.choice, Quot.sound), the dataset's own statement, and all tests true.
    library `Refine.opt_max_cases`/`opt_min_cases`, shape tactics for an `Option` extremum, a comprehension's
    `min?/max?.get!`, the argmax-with-least, and a `term` `if c then a else b` that is not proved is retried as
    `cases c` with the two values (all general, no task lemmas). On replay gpt-4.1's own replies for he_136, he_114,
-   he_099 now verify, he_158's obligation is proved. **Running: `gpt41_f3full_1228.sh`**, gpt-4.1 on all 162 tasks,
-   frozen commit cf3a915, cap USD 12 (started 2026-12-28 07:43). Then: strict gold regression on cf3a915, and the
-   mini → GPT-5.4 ladder on the same commit, so every compared number shares the framework.
+   he_099 now verify, he_158's obligation is proved. `gpt41_f3full_1228.sh` (all 162, cf3a915): **139/162** on
+   this one framework, USD 6.03, 6 new (union 150). F4 (441ebab): translator slips named (`len` with two arguments,
+   `all()` of a condition), `Refine.find_reverse_range'_cases`, reverse-find and bounded-any search tactics;
+   `gpt41_f4fail_1228.sh` (12 never-solved, USD 1.44): +he_118 (151). F5 (8e87229): `forall k: cond: body`, a stray
+   comma before `for`, the int-index repair for bound variables, bounded-any with the binder's own bound
+   (`List.take_take`); `gpt41_f5fail_1229.sh` (11 never-solved, USD 1.57): +he_087, he_111. **gpt-4.1 alone: 153/162
+   (= 153/164), USD 25.35 over all runs**, union of verified solves (only failures re-run); best single run 139 (F3).
+   Still failing: he_001, 009 (append-step prover gap), 020, 038, 071, 083, 099, 132 (proved on an earlier reply,
+   probe/f5; the run's reply needs a position-specific finisher, probe/f6, not adopted), 135.
+   **Running (2026-12-29, `chain_f5_1229.sh`, all on 8e87229):** strict gold HumanEval → `ladder_f5_1229.sh` (mini on
+   all, cap USD 3; GPT-5.4 on mini's failures, cap USD 6) → strict gold classic and Verina. Deck:
+   `presentation/LSpec_results_2026-12-29.pptx` (`build_deck_1229.js`).
 4. **Strict-gold regression** after the prover change of 80eee65 — done 2026-12-24. Full runs `reg1224` (prover 6cff63a):
    Verina 172/177, HumanEval 160/162. New failures basic_34, basic_38, he_079: their proofs had come from
    `exact?`/`grind +suggestions` search or slow unfolding, which the larger library pushed past the time limits. Fixed
