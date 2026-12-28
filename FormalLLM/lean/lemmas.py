@@ -2565,6 +2565,22 @@ theorem eq_max_get_iff {α : Type} [LinearOrder α] [Inhabited α] (l : List α)
   constructor
   · rintro rfl; exact ⟨max_get_mem l h, fun x hx => le_max_get_of_mem l x hx⟩
   · rintro ⟨hm, hle⟩; exact le_antisymm (le_max_get_of_mem l m hm) (hle _ (max_get_mem l h))
+-- Python's `max(l) if l else None` as Lean's `l.max?`: none for the empty list, else some member above every member
+-- (gpt-4.1, HumanEval 136, 2026-12-28: `(negs.max?, poss.min?)`; split on these, the rest is filter membership)
+theorem opt_max_cases {α : Type} [LinearOrder α] [Inhabited α] (l : List α) :
+    (l.max? = none ∧ l = []) ∨ ∃ a, l.max? = some a ∧ a ∈ l ∧ ∀ x ∈ l, x ≤ a := by
+  cases l with
+  | nil => exact Or.inl ⟨rfl, rfl⟩
+  | cons y t =>
+    have hs : (y :: t).max? = some (y :: t).max?.get! := by simp [List.max?_cons]
+    exact Or.inr ⟨_, hs, max_get_mem _ (List.cons_ne_nil _ _), fun x hx => le_max_get_of_mem _ x hx⟩
+theorem opt_min_cases {α : Type} [LinearOrder α] [Inhabited α] (l : List α) :
+    (l.min? = none ∧ l = []) ∨ ∃ a, l.min? = some a ∧ a ∈ l ∧ ∀ x ∈ l, a ≤ x := by
+  cases l with
+  | nil => exact Or.inl ⟨rfl, rfl⟩
+  | cons y t =>
+    have hs : (y :: t).min? = some (y :: t).min?.get! := by simp [List.min?_cons]
+    exact Or.inr ⟨_, hs, min_get_mem _ (List.cons_ne_nil _ _), fun x hx => min_get_le_of_mem _ x hx⟩
 theorem mem_zipIdx_facts {α : Type} (l : List α) (x : α × Nat) (h : x ∈ l.zipIdx) : x.1 ∈ l ∧ x.2 < l.length := by
   rw [List.mem_zipIdx_iff_getElem?] at h
   exact ⟨List.mem_of_getElem? h, (List.getElem?_eq_some_iff.mp h).1⟩

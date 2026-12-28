@@ -993,6 +993,68 @@ MIN_GET = """have _hne : (LL) ≠ [] := by
      obtain ⟨w, hw, he⟩ := List.mem_map.mp _hm
      exact ⟨w, hw, he⟩)"""
 
+def _group_before(text: str, end: int) -> Optional[str]:
+    """The parenthesized term that closes at ``text[end]`` (a ``)``), without its parentheses."""
+    depth, j = 0, end
+    while j >= 0:
+        depth += {")": 1, "(": -1}.get(text[j], 0)
+        if depth == 0:
+            return text[j + 1:end]
+        j -= 1
+    return None
+
+
+#: the membership facts of a comprehension, unfolded (``List.mem_range'_1``: ``range'`` with step 1 as two bounds)
+MEMBERSHIP = ("List.mem_flatMap, List.mem_map, List.mem_range, List.mem_range'_1, List.mem_filter, List.mem_cons, "
+              "decide_eq_true_eq")
+
+#: the value of ``(L).max?`` / ``(L).min?`` (Python's ``max(l) if l else None``): split on ``Refine.opt_max_cases``, then
+#: the facts are filter membership (gpt-4.1, he_136, 2026-12-28)
+OPTION_EXTREMUM_STEP = "rcases Refine.opt_@K_cases (@L) with ⟨_oe@N, _on@N⟩ | ⟨_oa@N, _oe@N, _om@N, _ol@N⟩"
+
+#: the value ``(L).min?.get!`` of a comprehension L (a minimum over a nested range): L is nonempty, the value is a member
+#: below every member; with membership unfolded, the witnesses are the range variables in either order (gpt-4.1, he_114,
+#: 2026-12-28: `min([sum(nums[i:j]) for i in range(n) for j in range(i + 1, n + 1)])`)
+EXTREMUM_GET = """have _hne : (LL) ≠ [] := by
+    first
+    | ((try unfold PRE at h_precond); have _hl := List.length_pos_iff.mpr h_precond; simp only [ne_eq, List.flatMap_eq_nil_iff, List.mem_range, List.map_eq_nil_iff, List.range'_eq_nil_iff, not_forall]; exact ⟨0, _hl, by omega⟩)
+    | ((try unfold PRE at *); simp_all)
+  have _hm := Refine.MEM (LL) _hne
+  have _hle := fun x hx => Refine.LE (LL) x hx
+  generalize (LL).KIND?.get! = _M at _hm _hle ⊢
+  simp only [MEMBERSHIP] at _hm _hle
+  (try unfold POST); (try dsimp only)
+  first
+  | (refine ⟨?_, ?_⟩ <;> first | (obtain ⟨_x1, _h1, _x2, _h2, _he⟩ := _hm; first | exact ⟨_x2, by omega, _x1, by omega, _he⟩ | exact ⟨_x1, by omega, _x2, by omega, _he⟩) | (intro _a _ha _b _hb; apply _hle; first | exact ⟨_b, by omega, _a, ⟨by omega, by omega⟩, rfl⟩ | exact ⟨_a, by omega, _b, ⟨by omega, by omega⟩, rfl⟩))
+  | (refine ⟨?_, ?_⟩ <;> first | (obtain ⟨_x1, _h1, _he⟩ := _hm; exact ⟨_x1, by omega, _he⟩) | (intro _a _ha; apply _hle; exact ⟨_a, by omega, rfl⟩))
+  | aesop (add safe (by omega))"""
+
+
+def extremum_tactics(statement: str, post: str, pre: str) -> List[str]:
+    """Tactics for a value that is a list's maximum or minimum: an ``Option`` (``max?``) or a comprehension's
+    ``max?.get!``/``min?.get!`` (see ``OPTION_EXTREMUM_STEP``, ``EXTREMUM_GET``)."""
+    out = []
+    steps = []
+    for m in re.finditer(r"\)\.(max|min)\?(?!\.get!)(?![\w.])", statement):
+        ll = _group_before(statement, m.start())
+        if ll and len(steps) < 3:
+            steps.append(OPTION_EXTREMUM_STEP.replace("@N", str(len(steps))).replace("@K", m.group(1)).replace("@L", ll))
+    if steps:
+        eqs = ", ".join(f"_oe{k}" for k in range(len(steps)))
+        out.append(f"(try unfold {post}); (try dsimp only)\n  " + " <;>\n  ".join(steps)
+                   + f" <;>\n  (try simp only [{eqs}]) <;>\n  simp_all [List.filter_eq_nil_iff, List.mem_filter]")
+    for m in re.finditer(r"\)\.(max|min)\?\.get!", statement):
+        ll = _group_before(statement, m.start())
+        if not ll or not re.search(r"flatMap|List\.range|\.map \(fun", ll) or "?.get!" in ll:
+            continue
+        kind = m.group(1)
+        mem, le = ("max_get_mem", "le_max_get_of_mem") if kind == "max" else ("min_get_mem", "min_get_le_of_mem")
+        out.append(EXTREMUM_GET.replace("MEMBERSHIP", MEMBERSHIP).replace("MEM", mem).replace("LE", le)
+                   .replace("KIND", kind).replace("LL", ll).replace("POST", post).replace("PRE", pre))
+        break
+    return out
+
+
 #: one step of Kadane's minimum-subarray loop (``Refine.kadane_min_step``): the four slice-sum facts of the invariant at
 #: i + 1 for curr' = min l[i] (curr + l[i]) and best' = min best curr' (he_114, GPT-5.4's design)
 KADANE_MIN = """obtain ⟨_k1, _k2, _k3, _k4⟩ := Refine.kadane_min_step LL II CC BB (by omega) (by PROJ) (by PROJ) (by PROJ) (by PROJ)
@@ -2207,6 +2269,7 @@ class Derivation:
             if wk and "def walksOf" in (self.task.prelude or "") and "def stepsFrom" in (self.task.prelude or ""):
                 nonempty = WALKS_NONEMPTY.replace("GG", wk.group(1)).replace("KK", wk.group(2)).replace("PRE", pre)
             tactics.append(MIN_GET.replace("NONEMPTY", nonempty).replace("LL", ll).replace("POST", post))
+        tactics += extremum_tactics(obligation.statement, post, pre)
         kd = re.search(r"\(\((\w+) \+ 1, min (\w+)\[\1\]! \((\w+) \+ \2\[\1\]!\), "
                        r"min (\w+) \(min \2\[\1\]! \(\3 \+ \2\[\1\]!\)\)\)\)", obligation.statement)
         if kd and f"(({kd.group(2)}.drop " in obligation.binders:
