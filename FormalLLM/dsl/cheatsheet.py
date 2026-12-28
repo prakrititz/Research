@@ -102,6 +102,7 @@ PYTHON_FORMS = [
      "in Python, also in `any`, `all`, `sum`)"),
     ("`sum(f(x) for x in l)`, `any(p(x) for x in l)`, `all(...)`", "the same on the list `[f(x) for x in l]`"),
     ("`range(a, b)`", "`a, a+1, ..., b-1`"),
+    ("`range(a, b, s)`", "`a, a+s, ...` before `b` (a number `s`; `range(n - 1, -1, -1)` counts down to 0)"),
     ("`l[-1]`, `l[:-1]`, `l[-2:]`, `l[a:b]`, `l[::-1]`", "as in Python (`l[len(l) - 1]`, ..., `reversed(l)`)"),
     ("`a < b <= c`", "`a < b and b <= c`"),
     ("`a // b`", "`a / b` (integer division)"),

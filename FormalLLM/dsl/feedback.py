@@ -130,6 +130,9 @@ TYPE_HINTS = [
     (r"GetElem\?? \(?list[^,]*\)? int", "A list index is a `nat`: convert an `int` with `to_nat(i)`."),
     # (gpt-4.1, HumanEval he_135, 2026-12-26: `to_nat(i)` on a nat loop counter after the hint above)
     (r"does not contain `Nat\.toNat`", "`to_nat` converts an `int`; this value is already a `nat`: use it as it is."),
+    (r"has type\s+(?:rat|ℚ|Rat)\s+but is expected to have type\s+(?:int|ℤ|Int)\b",
+     "A `rat` is not an `int`: round it, `Rat.floor(q)` (down) or `Rat.ceil(q)` (up); Python's `int(q)` rounds toward "
+     "0, `Rat.floor(q)` for `q >= 0` and `Rat.ceil(q)` below."),
     # (gpt-4.1, HumanEval he_019, 2026-12-26: `toks.join(" ")` and `toks.intercalate(" ")`, five calls)
     (r"argument \"([^\"]*)\" has type str but is expected to have type list \(list str\) in the application "
      r"\S+\.intercalate",

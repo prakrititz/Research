@@ -38,7 +38,8 @@ prove a step it is refused with the reason, and you write a different one.
 
 Choosing a step: the most direct correct step is the easiest to prove. When the value can be written as one
 expression with library functions (`sum`, `max`, `sorted`, `map`, `filter`, comprehensions, `any`, `all`, string
-methods), a `term` that writes it, close to the specification's own wording, is usually proved at once. A `loop` is
+methods), a `term` that writes it, close to the specification's own wording, is usually proved at once; the functions
+the specification itself defines may be called in a step too. A `loop` is
 for values no library expression computes: its invariant must hold at the start, be kept by every iteration and imply
 the goal, so keep it close to the specification. You may start the JSON object with a short "plan" (one or two
 sentences: which value, condition or loop, and why it meets the specification); it is not checked."""
@@ -100,6 +101,17 @@ def efficient_hint(prelude: str) -> List[str]:
     return ["", "Efficiency: " + " ".join(facts)] if facts else []
 
 
+def own_functions(prelude: str) -> List[str]:
+    """The functions the specification defines, named: gpt-4.1 rewrote `encodeGroups`, `atMod` and `romanSpec` by hand
+    (stepped ranges, loops) where GPT-5.4 called them and was proved at once (HumanEval 033/038/156, 2026-12-28)."""
+    names = [item.name for item in defs.read(prelude or "") if isinstance(item, defs.Def)
+             and not item.name.endswith(("_precond", "_postcond"))]
+    if not names:
+        return []
+    return ["", "The specification's own functions, which a step may call: "
+            + ", ".join(f"`{n}`" for n in names) + "."]
+
+
 def _examples(shown: List[str]) -> List[str]:
     if not shown:
         return []
@@ -109,7 +121,8 @@ def _examples(shown: List[str]) -> List[str]:
 
 def _context(task, goal_text: str, failures: List[str]) -> List[str]:
     parts = [f"Task: {task.name}", task.description[:1500].strip(), "",
-             "Specification (L_spec):", specification(task.prelude)[-3000:]] + efficient_hint(task.prelude) + [
+             "Specification (L_spec):", specification(task.prelude)[-3000:]] + own_functions(task.prelude) \
+        + efficient_hint(task.prelude) + [
              "", "Goal:", goal_text]
     if failures:
         parts += ["", "Earlier attempts on this goal were refused:"] + failures[-3:]

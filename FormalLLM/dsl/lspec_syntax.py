@@ -42,6 +42,62 @@ def _lean_escapes(text: str) -> str:
     return re.sub(r"\\(.)", lambda m: _PY_ONLY_ESCAPES.get(m.group(1), m.group(0)), text)
 
 
+def _lex(op: str, a: List[Node], b: List[Node]) -> Node:
+    """Python's order on tuples: the first components decide, then the next (`op` is `<` or `≤`)."""
+    if len(a) == 1:
+        return BinOp(op, a[0], b[0])
+    return BinOp("∨", BinOp("<", a[0], b[0]), BinOp("∧", BinOp("=", a[0], b[0]), _lex(op, a[1:], b[1:])))
+
+
+def _compare(op: str, left: Node, right: Node) -> Node:
+    """`left op right`; two tuples written out are ordered as in Python, lexicographically (gpt-4.1, HumanEval 158,
+    2026-12-27: `(uniqChars(a), a) < (uniqChars(b), b)` has no decidable order in Lean)."""
+    if op in ("<", "≤", ">", "≥") and isinstance(left, Tuple_) and isinstance(right, Tuple_) \
+            and len(left.items) == len(right.items) > 1:
+        if op in (">", "≥"):
+            left, right, op = right, left, {">": "<", "≥": "≤"}[op]
+        return _lex(op, list(left.items), list(right.items))
+    return BinOp(op, left, right)
+
+
+def _int_literal(node) -> Optional[int]:
+    """`3` or `-3` as an int; None for anything else."""
+    if isinstance(node, Num) and node.text.isdigit():
+        return int(node.text)
+    if isinstance(node, UnOp) and node.op == "-" and isinstance(node.arg, Num) and node.arg.text.isdigit():
+        return -int(node.arg.text)
+    return None
+
+
+def _stepped_range(start: Node, stop: Node, step: Node) -> Node:
+    """Python's `range(a, b, s)` over `nat`, for a constant step: `List.range' a n s` counting up; counting down
+    (`range(len(w) - 2, 0, -1)`, gpt-4.1 HumanEval 118, 2026-12-28) the values `a - k * t` for `k < n`, a reversed
+    range when `t` is 1. A negative stop counts down to 0 (`nat` has no value below it)."""
+    s = _int_literal(step)
+    if not s:
+        raise Unsupported("`range` with a step that is not a number: write `range(n).map(lambda k: a + k * step)`")
+
+    def plus(a, c):                              # `a + c`, folded when `a` is a number
+        n = _int_literal(a)
+        return Num(str(n + c)) if n is not None and n >= 0 else (a if c == 0 else BinOp("+", a, Num(str(c))))
+
+    def minus(a, b):                             # `a - b`, `a` when `b` is 0
+        return a if _int_literal(b) == 0 else BinOp("-", a, b)
+
+    def count(span, t):                          # how many of `span` values are taken with step `t`: ceil(span / t)
+        return span if t == 1 else BinOp("/", plus(span, t - 1), Num(str(t)))
+    if s > 0:
+        return App(Name("List.range'"), [start, count(minus(stop, start), s)] + ([Num(str(s))] if s > 1 else []))
+    t, low = -s, _int_literal(stop)
+    to_zero = low is not None and low < 0
+    span = plus(start, 1) if to_zero else minus(start, stop)
+    if t == 1:                                   # `a, a - 1, ..., b + 1`: the range counted up, reversed
+        up = App(Name("List.range"), [span]) if to_zero else App(Name("List.range'"), [plus(stop, 1), span])
+        return Dot(up, "reverse")
+    return App(Dot(App(Name("List.range"), [count(span, t)]), "map"),
+               [Binder("fun", [("_k", None)], None, BinOp("-", start, BinOp("*", Name("_k"), Num(str(t)))))])
+
+
 def _of_tuples(node) -> bool:
     """A list whose elements are written as pairs: `l.map(lambda x: (a, b))`, `[(a, b), ...]`, `zip(l, m)` (only pairs:
     `toLex` of a triple is lexicographic in its first component only)."""
@@ -363,9 +419,9 @@ class _Parser:
                 self.next()
             right = self.binops(prec if right_assoc else prec + 1)
             if op in CHAIN and last is not None:                  # Python: `a < b < c` is `a < b and b < c`
-                left = BinOp("∧", left, BinOp(op, last, right))
+                left = BinOp("∧", left, _compare(op, last, right))
             else:
-                left = BinOp(op, left, right)
+                left = _compare(op, left, right)
             last = right if op in CHAIN else None
 
     def prefix(self) -> Node:
@@ -519,7 +575,7 @@ class _Parser:
                 fn = Dot(Str(fn.obj.text), fn.field)
         if isinstance(fn, _SpecName) and fn.id == "range" and len(args) > 1:         # `range(a, b)`
             if len(args) > 2:
-                raise Unsupported("`range` with a step: write `range(n).map(lambda k: a + k * step)`")
+                return _stepped_range(*args)
             return App(Name("List.range'"), [args[0], BinOp("-", args[1], args[0])])
         if isinstance(fn, _SpecName) and fn.id == "sorted" and len(args) == 1 and _of_tuples(args[0]):
             # Python sorts tuples lexicographically; Lean's `≤` on a product (Mathlib) is componentwise, so a plain

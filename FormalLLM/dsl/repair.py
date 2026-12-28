@@ -21,7 +21,7 @@ from collections import Counter
 from typing import Callable, Dict, List, Optional, Tuple
 
 from FormalLLM.dsl import lean_syntax
-from FormalLLM.dsl.ast import App, Binder, BinOp, Char, Dot, If, ListLit, Name, Node, Num, Str, UnOp, walk
+from FormalLLM.dsl.ast import App, Binder, BinOp, Char, Dot, If, Index, ListLit, Name, Node, Num, Str, UnOp, walk
 
 #: the fields of an engine step that hold Lean expressions (``init`` is a list of them)
 EXPR_FIELDS = ("expr", "cond", "prop", "invariant", "guard", "variant", "result", "init")
@@ -37,6 +37,7 @@ _MISMATCH = re.compile(r"(?:The argument|Type mismatch)\s+(?P<term>.+?)\s+has ty
 _FIELD = re.compile(r"does not contain `(?P<type>[\w.]+)\.(?P<field>\w+)`, so it is not possible to project the field "
                     r"`\w+` from an expression\s+(?P<term>.+?)\s+of type `(?P<have>[^`]+)`", re.S)
 _SYNTH = re.compile(r"failed to synthesize instance of type class\s+H(?:Add|Sub|Mul|Div|Mod)\s+(\S+)\s+(\S+)")
+_INT_INDEX = re.compile(r"failed to synthesize instance of type class\s+GetElem\??\s+\((?:List|Array) [^)]*\)\s+(?:Int|ℤ)\b")
 
 #: a conversion whose target is the type its argument already has, by that type: the field it is called by
 _SELF_CONVERSIONS = {"Nat": {"toNat"}, "Int": {"toInt"}, "List": {"toList"}, "String": {"toString"},
@@ -136,7 +137,30 @@ def _conversion(have: str, want: str, term: Node) -> Optional[Callable[[Node], N
         return lambda n: Str("")
     if have in _BOOLISH and want in _NUMBER:
         return _as_number
+    if have == "Int" and want == "Nat":          # an index or a variant counted with an `int` (gpt-4.1, 2026-12-28)
+        return lambda n: App(Name("Int.toNat"), [n])
     return None
+
+
+def _is_none(node: Node) -> bool:
+    return isinstance(node, Name) and node.id in ("none", "Option.none")
+
+
+def _optional_branches(t: Node) -> Tuple[Node, int]:
+    """`if c then v else none` (Python's `v if c else None`): the value branch read as `some v`."""
+    count = 0
+
+    def go(n: Node) -> Node:
+        nonlocal count
+        n = _rebuild(n, go)
+        if isinstance(n, If) and _is_none(n.then) != _is_none(n.other):
+            branch = n.other if _is_none(n.then) else n.then
+            if not (isinstance(branch, App) and isinstance(branch.fn, Name) and branch.fn.id in ("some", "Option.some")):
+                count += 1
+                wrapped = App(Name("some"), [branch])
+                return If(n.cond, n.then, wrapped, n.hyp) if _is_none(n.then) else If(n.cond, wrapped, n.other, n.hyp)
+        return n
+    return go(t), count
 
 
 def _apply(step: dict, change: Callable[[Node], Tuple[Node, int]]) -> Tuple[dict, List[str]]:
@@ -220,6 +244,28 @@ def repairs(step: dict, error: str) -> List[Tuple[dict, str]]:
         new, changed = _apply(step, drop)
         if changed:
             found.append((new, f"`{field}` of a value that already has that type: dropped"))
+    if _MISMATCH.search(error) and re.search(r"(?:The argument|Type mismatch)\s+none\s+has type\s+Option", error):
+        new, changed = _apply(step, _optional_branches)
+        if changed:
+            found.append((new, "`v if c else None`: the value read as `some(v)`"))
+    ints = [v[0] for v in step.get("state") or [] if isinstance(v, (list, tuple)) and len(v) > 1
+            and _type(str(v[1])) == "Int"]
+    if ints and _INT_INDEX.search(error):        # a list indexed by a state variable declared `int`
+        def to_nat(t: Node) -> Tuple[Node, int]:
+            count = 0
+
+            def go(n: Node) -> Node:
+                nonlocal count
+                n = _rebuild(n, go)
+                if isinstance(n, Index) and any(isinstance(x, Name) and x.id in ints for x in walk(n.idx)) \
+                        and not (isinstance(n.idx, App) and isinstance(n.idx.fn, Name) and n.idx.fn.id == "Int.toNat"):
+                    count += 1
+                    return Index(n.obj, App(Name("Int.toNat"), [n.idx]), n.kind)
+                return n
+            return go(t), count
+        new, changed = _apply(step, to_nat)
+        if changed:
+            found.append((new, "a list index that is an `int`: converted with `to_nat`"))
     m = _SYNTH.search(error)
     if m and ({_type(m[1]), _type(m[2])} & _BOOLISH) and ({_type(m[1]), _type(m[2])} & _NUMBER):
         def wrap(t: Node) -> Tuple[Node, int]:

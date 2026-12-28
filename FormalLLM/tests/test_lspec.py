@@ -174,7 +174,7 @@ def test_comparison_inside_comparison_is_not_a_chain():
     assert lean_syntax.parse(round_trip("(a < b) = c")) == lean_syntax.parse("(a < b) = c")
 
 
-@pytest.mark.parametrize("spec", ["[x for (a, b) in l]", "l[::2]", "range(0, n, 2)"])
+@pytest.mark.parametrize("spec", ["[x for (a, b) in l]", "l[::2]", "range(0, n, k)"])
 def test_unsupported_python_forms_say_so(spec):
     with pytest.raises(lean_syntax.Unsupported):
         lspec_syntax.parse(spec)
@@ -192,6 +192,18 @@ def test_unsupported_python_forms_say_so(spec):
 ])
 def test_nested_comprehensions(spec, lean):
     assert lean_syntax.show(lspec_syntax.parse(spec, scope=("a", "b", "l", "n"))) == lean
+
+
+@pytest.mark.parametrize("spec, lean", [
+    # a constant step (gpt-4.1, HumanEval he_038/he_118, 2026-12-27: refused as unsupported)
+    ("range(0, len(l), 3)", "List.range' 0 ((l.length + 2) / 3) 3"),
+    ("range(1, n, 1)", "List.range' 1 (n - 1)"),
+    ("range(len(l) - 2, 0, -1)", "(List.range' 1 (l.length - 2)).reverse"),
+    ("range(n - 1, -1, -1)", "(List.range ((n - 1) + 1)).reverse"),
+    ("range(n, 0, -2)", "(List.range ((n + 1) / 2)).map (fun _k => n - (_k * 2))"),
+])
+def test_stepped_range(spec, lean):
+    assert lean_syntax.show(lspec_syntax.parse(spec, scope=("l", "n"))) == lean
 
 
 def test_a_variable_is_never_a_builtin():
@@ -705,3 +717,27 @@ def test_value_search_refused_on_search_specifications():
                                         SimpleNamespace(ctx=[("m", "Nat")], hyps=[("h1", "m = Nat.sqrt n")]), task)
     plain = SimpleNamespace(params=[("n", "Nat")], prelude="def s_postcond (n : Nat) (result: Nat) := 2 * result = n * (n + 1)")
     assert not lspec_agent.value_search(refused[3], goal, plain)
+
+
+@pytest.mark.parametrize("spec, lean", [
+    # Python orders tuples lexicographically (gpt-4.1, HumanEval 158, 2026-12-27)
+    ("(f(a), a) < (f(b), b)", "((f a) < (f b)) ∨ (((f a) = (f b)) ∧ (a < b))"),
+    ("(a, b) >= (c, d)", "(c < a) ∨ ((c = a) ∧ (d ≤ b))"),
+    ("(a, b) == (c, d)", "(a, b) = (c, d)"),
+])
+def test_tuple_order(spec, lean):
+    assert lean_syntax.show(lspec_syntax.parse(spec, scope=("a", "b", "c", "d", "f"))) == lean
+
+
+def test_repairs_of_python_habits():
+    from FormalLLM.dsl import repair
+    step = {"law": "term", "expr": "if l.length > 0 then l.max?.get! else none"}
+    error = ("Application type mismatch: The argument none has type Option ?m.24 but is expected to have type Int in "
+             "the application if l.length > 0 then l.max?.get! else none")
+    assert any(new["expr"] == "if l.length > 0 then some l.max?.get! else none" for new, _ in repair.repairs(step, error))
+    loop = {"law": "loop", "state": [["i", "Int"]], "init": ["l.length - 1"], "invariant": "i < l.length ∧ l[i]! > 0",
+            "guard": "i ≥ 0", "variant": "i + 1", "result": "i"}
+    error = "failed to synthesize instance of type class GetElem? (List Int) Int ?m.42 ?m.43"
+    assert any(new["invariant"] == "(i < l.length) ∧ (l[Int.toNat i]! > 0)" for new, _ in repair.repairs(loop, error))
+    error = "Type mismatch i + 1 has type Int but is expected to have type Nat"
+    assert any(new["variant"] == "Int.toNat (i + 1)" for new, _ in repair.repairs(loop, error))
