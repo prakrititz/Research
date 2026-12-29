@@ -97,7 +97,13 @@ Classical.choice, Quot.sound), the dataset's own statement, and all tests true.
    (= 153/164), USD 25.35 over all runs**, union of verified solves (only failures re-run); best single run 139 (F3).
    Still failing: he_001, 009 (append-step prover gap), 020, 038, 071, 083, 099, 132 (proved on an earlier reply,
    probe/f5; the run's reply needs a position-specific finisher, probe/f6, not adopted), 135.
-   **Running (2026-12-29, `chain_f5_1229.sh`, all on 8e87229):** strict gold HumanEval → `ladder_f5_1229.sh` (mini on
+   Diagnosis of the rest (12-29, saved replies): he_001 invariants never strong enough for the exit (model); he_020
+   sorts and takes the closest adjacent pair, which needs a general "sorted list: min adjacent gap <= any pair gap" plus
+   "sorted positions map to distinct input positions" lemma pair (gold uses an O(n^2) double loop instead; candidate
+   prover work); he_099 rounds with `floor_nat` (clamps negatives to 0), so the q < 0 branches are false (model); one
+   true leaf (q >= 0, q - floor < 1/2) is unproved, a floor-bound shape gap, but fixing it alone would not solve it.
+   **Running (2026-12-29, `chain_f5_1229.sh`, all on 8e87229):** strict gold HumanEval **162/162** (done 06:31,
+   `run_humaneval_gold_reg1229_joint.jsonl`) → `ladder_f5_1229.sh` (mini on
    all, cap USD 3; GPT-5.4 on mini's failures, cap USD 6) → strict gold classic and Verina. Deck:
    `presentation/LSpec_results_2026-12-29.pptx` (`build_deck_1229.js`).
 4. **Strict-gold regression** after the prover change of 80eee65 — done 2026-12-24. Full runs `reg1224` (prover 6cff63a):
