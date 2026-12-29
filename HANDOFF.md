@@ -103,7 +103,10 @@ Classical.choice, Quot.sound), the dataset's own statement, and all tests true.
    prover work); he_099 rounds with `floor_nat` (clamps negatives to 0), so the q < 0 branches are false (model); one
    true leaf (q >= 0, q - floor < 1/2) is unproved, a floor-bound shape gap, but fixing it alone would not solve it.
    **Running (2026-12-29, `chain_f5_1229.sh`, all on 8e87229):** strict gold HumanEval **162/162** (done 06:31,
-   `run_humaneval_gold_reg1229_joint.jsonl`) → `ladder_f5_1229.sh` (mini on
+   `run_humaneval_gold_reg1229_joint.jsonl`); ladder done 23:29: **mini alone 147/162** (USD 1.81, tag mf5_1229), GPT-5.4
+   on its 15 failures 9 solved (USD 1.68, g54f5_1229), **mini -> GPT-5.4 156/162 in one pass** (USD 3.49). Left: he_001, 068,
+   076, 087, 118, and he_086 (GPT-5.4's `String.mk w.toList.mergeSort` passed the step check but the certificate failed,
+   `Expected type must not contain metavariables`: a step-check/certify mismatch to fix). → `ladder_f5_1229.sh` (mini on
    all, cap USD 3; GPT-5.4 on mini's failures, cap USD 6) → strict gold classic and Verina. Deck:
    `presentation/LSpec_results_2026-12-29.pptx` (`build_deck_1229.js`).
 4. **Strict-gold regression** after the prover change of 80eee65 — done 2026-12-24. Full runs `reg1224` (prover 6cff63a):
