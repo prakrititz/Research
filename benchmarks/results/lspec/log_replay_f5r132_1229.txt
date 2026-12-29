@@ -1,0 +1,2 @@
+he_132_is_nested                   0 EXHAUSTED verified=False calls= 4 1007.8s goal 1 failed 4 times
+humaneval replay-run:benchmarks/results/lspec/run_humaneval_openai-gpt-4.1-2025-04-14_ex2cross_gpt41f4_1228_joint.jsonl joint: 0/1 tasks solved (verified certificate); 0 errors

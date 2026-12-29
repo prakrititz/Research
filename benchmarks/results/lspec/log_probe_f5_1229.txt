@@ -1,0 +1,5 @@
+ready
+he_132_is_nested__v0.lean FAIL 133.5s
+he_132_is_nested__v1.lean OK 0.2s
+he_132_is_nested__v2.lean OK 1.6s
+he_132_is_nested__v3.lean OK 1.7s
