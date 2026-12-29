@@ -1,0 +1,14 @@
+start Tue Dec 29 23:29:15 IST 2026 prover cf8b88a
+classic_fast_power                 0 CERTIFIED verified=True  calls= 4  194.1s 
+classic_isqrt                      0 CERTIFIED verified=True  calls= 2   11.2s 
+classic_reverse                    0 CERTIFIED verified=True  calls= 2   12.5s 
+classic_sort_list                  0 CERTIFIED verified=True  calls= 1   15.9s 
+classic_sqrt_approx                0 CERTIFIED verified=True  calls= 2   24.5s 
+classic_fast_power                 0 SOLVED    file check 301.8s
+classic_isqrt                      0 SOLVED    file check 46.9s
+classic_reverse                    0 SOLVED    file check 48.6s
+classic_sort_list                  0 SOLVED    file check 47.7s
+classic_sqrt_approx                0 SOLVED    file check 43.2s
+fresh-process checks done
+classic gold joint: 5/5 tasks solved (verified certificate); 0 errors
+DONE classic Tue Dec 29 23:42:29 IST 2026
