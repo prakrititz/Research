@@ -108,7 +108,7 @@ Classical.choice, Quot.sound), the dataset's own statement, and all tests true.
    "sorted positions map to distinct input positions" lemma pair (gold uses an O(n^2) double loop instead; candidate
    prover work); he_099 rounds with `floor_nat` (clamps negatives to 0), so the q < 0 branches are false (model); one
    true leaf (q >= 0, q - floor < 1/2) is unproved, a floor-bound shape gap, but fixing it alone would not solve it.
-   **Running (2026-12-29, `chain_f5_1229.sh`, all on 8e87229):** strict gold HumanEval **162/162** (done 06:31,
+   **Done (2026-12-30; started 12-29 with `chain_f5_1229.sh`, all on 8e87229):** strict gold HumanEval **162/162** (done 06:31,
    `run_humaneval_gold_reg1229_joint.jsonl`); ladder done 23:29: **mini alone 147/162** (USD 1.81, tag mf5_1229), GPT-5.4
    on its 15 failures 9 solved (USD 1.68, g54f5_1229), **mini -> GPT-5.4 156/162 in one pass** (USD 3.49). Left: he_001, 068,
    076, 087, 118, and he_086 (GPT-5.4's `String.mk w.toList.mergeSort` passed the step check but the certificate failed,
@@ -119,8 +119,9 @@ Classical.choice, Quot.sound), the dataset's own statement, and all tests true.
    `gpt41_f5full_1230.sh`: gpt-4.1 on all 162 HumanEval tasks on F5, one fresh pass: **145/162**, USD 5.78 (tag
    gpt41f5full_1230). Failed: 001, 009, 019, 020, 038, 046, 056, 071, 083, 087, 090, 099, 111, 114, 132, 135, 155 (8 of them
    solved in earlier runs: 019, 046, 056, 087, 090, 111, 114, 155); no new solves, union stays 153. Mini and gpt-4.1 share 139
-   solves; 9 tasks beat both. **Running:** the Verina gold regression resumed 06:50; keep FormalLLM and `benchmarks/*.py`
-   unchanged until it is done.
+   solves; 9 tasks beat both. Strict gold Verina on F5: **177/177** (done 2026-12-30 09:18,
+   `run_verina_gold_reg1229_joint.jsonl`). Nothing is running. Waiting for the owner: a second F5 pass on gpt-4.1's 17
+   failures and mini's 15 (paid, not approved yet).
 4. **Strict-gold regression** after the prover change of 80eee65 — done 2026-12-24. Full runs `reg1224` (prover 6cff63a):
    Verina 172/177, HumanEval 160/162. New failures basic_34, basic_38, he_079: their proofs had come from
    `exact?`/`grind +suggestions` search or slow unfolding, which the larger library pushed past the time limits. Fixed
