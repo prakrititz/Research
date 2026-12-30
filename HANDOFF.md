@@ -114,7 +114,7 @@ Classical.choice, Quot.sound), the dataset's own statement, and all tests true.
    076, 087, 118, and he_086 (GPT-5.4's `String.mk w.toList.mergeSort` passed the step check but the certificate failed,
    `Expected type must not contain metavariables`: a step-check/certify mismatch to fix). → `ladder_f5_1229.sh` (mini on
    all, cap USD 3; GPT-5.4 on mini's failures, cap USD 6) → strict gold classic and Verina. Deck:
-   `presentation/LSpec_results_2026-12-29.pptx` (`build_deck_1229.js`).
+   `presentation/LSpec_results_2026-12-30.pptx` (`build_deck_1230.js`).
    Classic gold on F5: 5/5. Verina gold stopped after 30 tasks to put gpt-4.1 first. Then (2026-12-30, owner asked)
    `gpt41_f5full_1230.sh`: gpt-4.1 on all 162 HumanEval tasks on F5, one fresh pass: **145/162**, USD 5.78 (tag
    gpt41f5full_1230). Failed: 001, 009, 019, 020, 038, 046, 056, 071, 083, 087, 090, 099, 111, 114, 132, 135, 155 (8 of them
