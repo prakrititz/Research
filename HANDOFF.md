@@ -120,8 +120,13 @@ Classical.choice, Quot.sound), the dataset's own statement, and all tests true.
    gpt41f5full_1230). Failed: 001, 009, 019, 020, 038, 046, 056, 071, 083, 087, 090, 099, 111, 114, 132, 135, 155 (8 of them
    solved in earlier runs: 019, 046, 056, 087, 090, 111, 114, 155); no new solves, union stays 153. Mini and gpt-4.1 share 139
    solves; 9 tasks beat both. Strict gold Verina on F5: **177/177** (done 2026-12-30 09:18,
-   `run_verina_gold_reg1229_joint.jsonl`). Nothing is running. Waiting for the owner: a second F5 pass on gpt-4.1's 17
-   failures and mini's 15 (paid, not approved yet).
+   `run_verina_gold_reg1229_joint.jsonl`). Second F5 pass on gpt-4.1's 17 failures (`pass2_f5_1230.sh`, owner approved): +2 (he_056, 111), **147/162 over two
+   passes**, union still 153; mini's second pass is paused (cap USD 1, rerun the script on F5 to resume).
+   **GPT-5.4 alone on F5, one pass over all 162 (2026-12-31, `g54_f5full_1230.sh`, owner approved): 153/162**, USD 5.54:
+   144 of 147 (tag g54f5rest_1230) + 9 of the 15 it ran on 12-29 (g54f5_1229). Failed: 001, 068, 075, 076, 086, 087, 114,
+   118, 158; mini solved 075, 114 and 158 on F5, so mini's solves cannot be counted as GPT-5.4's. he_050 was cut off by a
+   network drop and run again (`..._network_cut.jsonl.txt`). Next (owner): general prover fixes for gpt-4.1's correct
+   steps: he_132, he_038, he_009, he_020.
 4. **Strict-gold regression** after the prover change of 80eee65 — done 2026-12-24. Full runs `reg1224` (prover 6cff63a):
    Verina 172/177, HumanEval 160/162. New failures basic_34, basic_38, he_079: their proofs had come from
    `exact?`/`grind +suggestions` search or slow unfolding, which the larger library pushed past the time limits. Fixed

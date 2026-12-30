@@ -162,7 +162,7 @@ never writes a proof.
 | L_spec joint, gpt-4.1-2025-04-14 alone (GPT-4 stand-in, no tuning; 2026-12-26 to 29, USD 25.35) | **153**, union of live runs over frameworks F1–F5, only failures re-run; best single run 139 (F3) | – |
 | L_spec joint, GPT-5.4 mini alone, union over runs | 151 (of the 159 tasks with a Lean spec then; 147 live + 4 replays) | 151 without task-specific lemmas, 153 with |
 | L_spec joint, ladder, union over runs (mini first, GPT-5.4 only on its failures; Verina also gpt-oss-120b) | 162 (152 live + 10 replays) | **173** |
-| L_spec joint, one framework (F5 = 8e87229), one live pass, 2026-12-29/30 | mini alone **147** (USD 1.81); gpt-4.1 alone **145** (USD 5.78); mini → GPT-5.4 on its 15 failures **156** (USD 3.49) | – |
+| L_spec joint, one framework (F5 = 8e87229), one live pass, 2026-12-29/31 | GPT-5.4 alone **153** (USD 5.54); mini alone **147** (USD 1.81); gpt-4.1 alone **145** (USD 5.78); mini → GPT-5.4 on its 15 failures **156** (USD 3.49) | – |
 | Strict gold (our hand-written derivations, no model; measured 2026-12-24) | 162 of 162 (he_087 first passed 2026-12-24) | 177 of 177, no task-specific lemmas |
 
 - **How the 162 was counted:** a union over runs from 2026-11-10 to 12-23 on many prover versions: 152 tasks solved in live
