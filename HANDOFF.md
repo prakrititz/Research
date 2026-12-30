@@ -20,7 +20,7 @@ Classical.choice, Quot.sound), the dataset's own statement, and all tests true.
 | Refine4LLM (paper: GPT-4, Coq, own specs) | 150 | – |
 | L_spec, GPT-5.4 mini alone, union over runs | 151 (of the 159 it ran on; 147 live + 4 replays) | 151 without task-specific lemmas, 153 with |
 | L_spec, ladder, union over runs (mini → GPT-5.4 on failures; Verina also gpt-oss-120b) | 162 (152 live + 10 replays) | **173** |
-| L_spec, one framework (F5 = 8e87229), one live pass, 2026-12-29 | mini alone **147**; mini → GPT-5.4 on its 15 failures **156** (USD 3.49); gpt-4.1 alone: running | – |
+| L_spec, one framework (F5 = 8e87229), one live pass, 2026-12-29/30 | mini alone **147** (USD 1.81); gpt-4.1 alone **145** (USD 5.78); mini → GPT-5.4 on its 15 failures **156** (USD 3.49) | – |
 | Strict gold (our hand-written derivations, no model; measured 2026-12-24) | 162 of 162 (he_087 first passed 2026-12-24) | 177 of 177, no task-specific lemmas |
 
 - **How the 162 was counted:** a union over runs from 2026-11-10 to 12-23 on many prover versions: 152 tasks solved in live
@@ -115,9 +115,12 @@ Classical.choice, Quot.sound), the dataset's own statement, and all tests true.
    `Expected type must not contain metavariables`: a step-check/certify mismatch to fix). → `ladder_f5_1229.sh` (mini on
    all, cap USD 3; GPT-5.4 on mini's failures, cap USD 6) → strict gold classic and Verina. Deck:
    `presentation/LSpec_results_2026-12-29.pptx` (`build_deck_1229.js`).
-   Classic gold on F5: 5/5. Verina gold stopped after 30 tasks to put gpt-4.1 first. **Running (2026-12-30, owner asked):**
-   `gpt41_f5full_1230.sh`: gpt-4.1 on all 162 HumanEval tasks on F5, one fresh pass, cap USD 8 (tag gpt41f5full_1230), then
-   the Verina gold regression resumes. Keep FormalLLM and `benchmarks/*.py` unchanged until it is done.
+   Classic gold on F5: 5/5. Verina gold stopped after 30 tasks to put gpt-4.1 first. Then (2026-12-30, owner asked)
+   `gpt41_f5full_1230.sh`: gpt-4.1 on all 162 HumanEval tasks on F5, one fresh pass: **145/162**, USD 5.78 (tag
+   gpt41f5full_1230). Failed: 001, 009, 019, 020, 038, 046, 056, 071, 083, 087, 090, 099, 111, 114, 132, 135, 155 (8 of them
+   solved in earlier runs: 019, 046, 056, 087, 090, 111, 114, 155); no new solves, union stays 153. Mini and gpt-4.1 share 139
+   solves; 9 tasks beat both. **Running:** the Verina gold regression resumed 06:50; keep FormalLLM and `benchmarks/*.py`
+   unchanged until it is done.
 4. **Strict-gold regression** after the prover change of 80eee65 — done 2026-12-24. Full runs `reg1224` (prover 6cff63a):
    Verina 172/177, HumanEval 160/162. New failures basic_34, basic_38, he_079: their proofs had come from
    `exact?`/`grind +suggestions` search or slow unfolding, which the larger library pushed past the time limits. Fixed
