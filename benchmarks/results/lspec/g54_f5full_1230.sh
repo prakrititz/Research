@@ -20,8 +20,36 @@ print(" ".join(t for t in ids("gpt-5.4-mini_ex2cross_mf5_1229") if t not in done
 PY
 )
 if [ "$(wc -w <<< "$IDS")" -ne 147 ]; then echo "expected 147 tasks, got $(wc -w <<< "$IDS")" | tee -a $LOG; exit 1; fi
-echo "start $(date) gpt-5.4 on 147 tasks, cap 16.00, prover $(git rev-parse HEAD) (framework of $FRAMEWORK)" >> $LOG
-OPENAI_API_KEY=$(tr -d '\r\n ' < ../.api_nus) python benchmarks/lspec_run.py --dataset humaneval --model openai:gpt-5.4 \
-  --workflow joint --examples 2 --pool cross --tag g54f5rest_1230 --max-usd 16.00 --paid-ok --task-timeout 1800 --only $IDS \
-  >> $LOG 2>&1 < /dev/null || echo "exit code $?" >> $LOG
+OUT=$R/run_humaneval_openai-gpt-5.4_ex2cross_g54f5rest_1230_joint.jsonl
+for ROUND in $(seq 12); do
+  # A task cut off by the network is not a failure: its row moves to a side file and the task runs again. The cap of USD 16
+  # covers all rounds: what earlier rounds spent (the last running total after each "start" line) is subtracted.
+  LEFT=$(python - "$OUT" "$LOG" <<'PY'
+import json, os, re, sys
+out, log = sys.argv[1:]
+if os.path.exists(out):
+    lines = [l for l in open(out, encoding="utf8") if l.strip()]
+    cut = [l for l in lines if json.loads(l)["outcome"] == "NETWORK"]
+    if cut:
+        open(out.replace(".jsonl", "_network_cut.jsonl.txt"), "a", encoding="utf8").writelines(cut)
+        open(out, "w", encoding="utf8").writelines(l for l in lines if l not in cut)
+spent, last = 0.0, 0.0
+for line in open(log, encoding="utf8", errors="replace") if os.path.exists(log) else []:
+    if line.startswith("start "):
+        spent, last = spent + last, 0.0
+    found = re.search(r"Cumulative Total: \$([0-9.]+)", line)
+    if found:
+        last = float(found.group(1))
+print(f"{16.0 - spent - last:.2f}")
+PY
+)
+  case $LEFT in -*|0.0*) echo "cap reached: USD $LEFT left" >> $LOG; break;; esac
+  until curl -s -o /dev/null -m 15 https://api.openai.com/v1/models; do sleep 60; done
+  echo "start $(date) round $ROUND gpt-5.4, 147 tasks minus the finished ones, USD $LEFT of 16.00 left, prover $(git rev-parse HEAD) (framework of $FRAMEWORK)" >> $LOG
+  OPENAI_API_KEY=$(tr -d '\r\n ' < ../.api_nus) python benchmarks/lspec_run.py --dataset humaneval --model openai:gpt-5.4 \
+    --workflow joint --examples 2 --pool cross --tag g54f5rest_1230 --max-usd $LEFT --paid-ok --task-timeout 1800 --only $IDS \
+    >> $LOG 2>&1 < /dev/null || { echo "exit code $?" >> $LOG; break; }
+  grep -q '"outcome": "NETWORK"' $OUT || break
+  echo "network lost $(date): waiting to resume" >> $LOG
+done
 echo "DONE $(date)" >> $LOG
