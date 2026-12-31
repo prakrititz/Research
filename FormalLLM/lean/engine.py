@@ -1095,6 +1095,17 @@ BOUNDED_ANY = """(try unfold POST); (try dsimp only)
   | (refine exists_congr fun _ => ?_; constructor <;> (intro _h; refine ⟨by omega, ?_⟩ <;> try (refine ⟨by omega, ?_⟩)) <;> first | exact _h.2.2 | exact _h.2 | (refine ⟨_h.2.1, ?_⟩; exact _h.2.2.2) | aesop (add safe (by omega)))"""
 
 
+#: a substring ``(l.drop i).take n`` tested with all of its prefixes: the two sides name the same ``i`` and ``n``, the
+#: bounds by omega, a prefix written over ``l.drop i`` or over the substring (gpt-4.1, he_132, 2026-12-31)
+SUBSTRING_ANY = """unfold POST; (try dsimp only)
+  simp only [List.any_eq_true, List.all_eq_true, List.mem_range, List.mem_range'_1, decide_eq_true_eq]
+  constructor
+  · rintro ⟨i, hi, n, hn, hb, hk⟩
+    exact ⟨i, hi, n, by omega, by omega, hb, fun k h1 h2 => by first | exact hk k (by omega) | (have := hk k (by omega); rwa [List.take_take, min_eq_left (by omega)])⟩
+  · rintro ⟨i, hi, n, h1, h2, hb, hk⟩
+    exact ⟨i, hi, n, by omega, hb, fun k h => by first | exact hk k (by omega) (by omega) | (have := hk k (by omega) (by omega); rwa [List.take_take, min_eq_left (by omega)] at this)⟩"""
+
+
 BOUNDED_CONTEXT = ("simp (config := { contextual := true }) only [List.take_take, min_eq_left_of_lt, Nat.min_eq_left, "
                    "Nat.le_of_lt, and_true, true_and, implies_true]")
 
@@ -1126,7 +1137,131 @@ def search_tactics(statement: str, post: str) -> List[str]:
         # a bound the binder states (`∀ k, k < len → ...`) used inside it: `(l.take len).take k` is `l.take k`
         # (gpt-4.1, he_132, 2026-12-29: a substring and its prefixes)
         out.append(BOUNDED_ANY.replace("POST", post).replace("\n  first\n", "\n  " + BOUNDED_CONTEXT + "\n  first\n", 1))
+        out.append(SUBSTRING_ANY.replace("POST", post))
     return out
+
+
+def _binder_groups(binders: str) -> List[Tuple[str, str]]:
+    """``(name : type) ...`` as pairs."""
+    out, depth, begin = [], 0, 0
+    for k, c in enumerate(binders):
+        if c == "(":
+            if depth == 0:
+                begin = k + 1
+            depth += 1
+        elif c == ")":
+            depth -= 1
+            if depth == 0 and " : " in binders[begin:k]:
+                out.append(tuple(binders[begin:k].split(" : ", 1)))
+    return out
+
+
+def running_extremum_tactics(statement: str, binders: str) -> List[str]:
+    """The step ``(i + 1, acc ++ [max m xs[i]], max m xs[i])`` of a loop that lists the running maximum (minimum) of ``xs``
+    (``Refine.running_max_step``, ``Refine.forall_lt_append_one``), under the invariant ``acc.length = i``, ``acc[j]!`` is
+    the extremum of ``xs.take (j + 1)`` for ``j < i``, ``m = acc[i - 1]!``. The step's values may be named by earlier binds,
+    and ``xs[i]`` may stand for the maximum under ``m ≤ xs[i]`` (gpt-4.1, he_009, 2026-12-31)."""
+    inv = re.search(r"∀ (?P<j>\w+), \((?P=j) < (?P<i>\w+)\) → \(\((?P<acc>\w+)\[(?P=j)\]! ∈ \((?P<xs>\w+)\.take \((?P=j) \+ 1\)\)\) ∧ "
+                    r"\(∀ (?P<x>\w+) ∈ \((?P=xs)\.take \((?P=j) \+ 1\)\), "
+                    r"(?:(?P<up>(?P=x) ≤ (?P=acc)\[(?P=j)\]!)|(?P=acc)\[(?P=j)\]! ≤ (?P=x))\)\)", binders)
+    if not inv or f"{inv.group('i')} + 1" not in statement + binders:
+        return []
+    i, acc, xs = inv.group("i"), inv.group("acc"), inv.group("xs")
+    best = re.search(rf"\((\w+) = {acc}\[[^\]]*\]!\)", binders)
+    if not best:
+        return []
+    m, kind = best.group(1), "max" if inv.group("up") else "min"
+    bound = f"x ≤ {m}" if kind == "max" else f"{m} ≤ x"
+    entry = "x ≤ v" if kind == "max" else "v ≤ x"
+    # (``j = i`` between two variables: turned round first, so that the invariant's ``i`` stays)
+    named = "; ".join(f"(try replace {n} := {n}.symm); (try subst {n})" if re.fullmatch(r"\(?\w+ = [A-Za-z_]\w*\)?", t)
+                      else f"(try subst {n})" for n, t in reversed(_binder_groups(binders))
+                      if re.fullmatch(r"h\d+", n) and re.match(r"\(?\w+ = ", t))
+    return [f"""(try dsimp only)
+  (try casesm* _ ∧ _)
+  {named or "skip"}
+  have hall_ := ‹∀ j, j < {i} → _ ∧ _›
+  have hprev_ : {m} ∈ {xs}.take {i} ∧ ∀ x ∈ {xs}.take {i}, {bound} := by
+    have h_ := hall_ ({i} - 1) (by omega)
+    rw [show {i} - 1 + 1 = {i} by omega] at h_
+    have hm_ : {m} = {acc}[{i} - 1]! := by
+      first
+      | assumption
+      | (apply_assumption; omega)
+      | (rw [← ‹{acc}.length = {i}›]; first | assumption | (apply_assumption; omega))
+      | (simp_all; done)
+    rw [hm_]; exact h_
+  have hstep_ := Refine.running_{kind}_step {xs} {i} {m} (by omega) hprev_
+  (try rw [{kind}_eq_right (by omega)] at hstep_)
+  have hnew_ := Refine.forall_lt_append_one (P := fun j v => v ∈ {xs}.take (j + 1) ∧ ∀ x ∈ {xs}.take (j + 1), {entry}) {acc} _ {i} (by assumption) hall_ hstep_
+  (repeat' apply And.intro) <;> first | omega | exact hnew_ | (simp_all [List.getElem!_eq_getElem?_getD]; done) | (intros; simp [List.getElem!_eq_getElem?_getD, ← ‹{acc}.length = {i}›])"""]
+
+
+def closest_sorted_tactics(statement: str, post: str, pre: str) -> List[str]:
+    """The closest pair as the adjacent pair with the least gap of the sorted list, ``pairs.foldl (fun best p => if p.2 -
+    p.1 < best.2 - best.1 then p else best) pairs[0]`` (``Refine.foldl_argmin_spec``,
+    ``Refine.closest_adjacent_of_sorted``; gpt-4.1, he_020, 2026-12-31)."""
+    if not re.search(r"\.foldl \(fun (\w+) (\w+) => if \(?\2\.2 - \2\.1\)? < \(?\1\.2 - \1\.1\)? then \2 else \1\)", statement):
+        return []
+    sort = re.search(r"(?<![\w.])(\w+)\.mergeSort(?! \()", statement)
+    if not sort:
+        return []
+    xs = sort.group(1)
+    pairs = f"((List.range ({xs}.mergeSort.length - 1)).map (fun i => ({xs}.mergeSort[i]!, {xs}.mergeSort[i + 1]!)))"
+    return [f"""(try unfold {pre} at h_precond)
+  have hsl_ : {xs}.mergeSort.length = {xs}.length := List.length_mergeSort _
+  unfold {post}
+  dsimp only
+  have hne_ : {pairs} ≠ [] := by
+    apply List.ne_nil_of_length_pos; simp only [List.length_map, List.length_range]; omega
+  have hin_ : {pairs}[0]! ∈ {pairs} := by
+    rw [getElem!_pos _ 0 (List.length_pos_iff.mpr hne_)]; exact List.getElem_mem _
+  have hd_ : ∀ d, {pairs}.headD d = {pairs}[0]! := fun d => by
+    rw [getElem!_pos _ 0 (List.length_pos_iff.mpr hne_), ← List.head_eq_getElem hne_]
+    generalize {pairs} = l_ at hne_ ⊢; cases l_ <;> [exact absurd rfl hne_; rfl]
+  (try simp only [hd_])
+  generalize {pairs}[0]! = z_ at *
+  have hf_ := Refine.foldl_argmin_spec (fun p : ℚ × ℚ => p.2 - p.1) {pairs} z_
+  generalize List.foldl _ _ _ = r_ at *
+  obtain ⟨k_, hk_, rfl⟩ := List.mem_map.mp ((List.mem_cons.mp hf_.1).elim (fun h => h ▸ hin_) id)
+  have hk'_ := List.mem_range.mp hk_
+  exact Refine.closest_adjacent_of_sorted {xs} k_ (by omega) (fun j hj => hf_.2 _ (List.mem_cons_of_mem _ (List.mem_map.mpr ⟨j, List.mem_range.mpr (by omega), rfl⟩)))"""]
+
+
+def chunk_tactics(statement: str, post: str, pre: str, prelude: str) -> List[str]:
+    """A string built from the chunks of ``s`` of a fixed length k, ``String.mk (((range' 0 ⌈n / k⌉ k).map (fun i => (s.drop
+    i).take k)).flatMap g)``, against a recursive function F of the task that reads k elements at a time, ``F result.toList =
+    s.toList``: induction on the length, one chunk per step (``Refine.chunks_step``; gpt-4.1, he_038, 2026-12-31)."""
+    spec = re.search(r"(\w+) result\.toList = (\w+)\.toList", prelude.split(f"def {post}", 1)[-1])
+    if not spec or "String.mk" not in statement:
+        return []
+    fun, s = spec.groups()
+    value = _group_after(statement, statement.index("String.mk") + len("String.mk "))
+    cut = re.search(rf"List\.range' 0 \(\({s}\.length \+ (\d+)\) / (\d+)\) (\d+)", value or "")
+    if not cut or not (int(cut.group(1)) + 1 == int(cut.group(2)) == int(cut.group(3)) <= 5):
+        return []
+    k = int(cut.group(3))
+    body = value.replace(cut.group(0), f"List.range' 0 ((l.length + ({k} - 1)) / {k}) {k}").replace(f"{s}.toList", "l").replace(f"{s}.length", "l.length")
+    names = "abcde"[:k]
+    split = "t"
+    for c in reversed(names):
+        split = f"_ | ⟨{c}, {split}⟩"
+    short = "\n".join(f"      · simp [{fun}, Refine.chunks_step]" for _ in range(k))
+    return [f"""unfold {post}
+  have key_ : ∀ (n : ℕ) (l : List Char), l.length ≤ n → {fun} ({body}) = l := by
+    intro n
+    induction n with
+    | zero => intro l h; rw [List.length_eq_zero_iff.mp (Nat.le_zero.mp h)]; simp [{fun}]
+    | succ n ih =>
+      intro l h
+      rcases l with {split}
+{short}
+      · rw [Refine.chunks_step {k} (by omega) _ (by simp)]
+        have := ih t (by simp at h; omega)
+        simpa [{fun}] using this
+  have := key_ _ {s}.toList le_rfl
+  rw [String.length_toList] at this
+  rw [Refine.string_toList_mk]; exact this"""]
 
 
 def extremum_tactics(statement: str, post: str, pre: str) -> List[str]:
@@ -2397,6 +2532,9 @@ class Derivation:
             tactics.append(MIN_GET.replace("NONEMPTY", nonempty).replace("LL", ll).replace("POST", post))
         tactics += extremum_tactics(obligation.statement, post, pre)
         tactics += search_tactics(obligation.statement, post)
+        tactics += chunk_tactics(obligation.statement, post, pre, self.task.prelude)
+        tactics += closest_sorted_tactics(obligation.statement, post, pre)
+        tactics += running_extremum_tactics(obligation.statement, obligation.binders)
         kd =re.search(r"\(\((\w+) \+ 1, min (\w+)\[\1\]! \((\w+) \+ \2\[\1\]!\), "
                        r"min (\w+) \(min \2\[\1\]! \(\3 \+ \2\[\1\]!\)\)\)\)", obligation.statement)
         if kd and f"(({kd.group(2)}.drop " in obligation.binders:

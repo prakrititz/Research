@@ -5165,6 +5165,129 @@ theorem sum_odd_fourth_dvd (n : Nat) : 15 ∣ n * (2 * n + 1) * (7 + 24 * n ^ 3 
   have := sum_odd_fourth_int n
   exact ⟨_, by linarith⟩
 
+-- steps gpt-4.1 wrote correctly and the prover left open (2026-12-31): an element appended to a list, a running
+-- maximum / minimum, the argmin of a ``foldl``, the closest pair of a sorted list, a list cut into chunks of k
+theorem forall_lt_append_one {α : Type} [Inhabited α] {P : ℕ → α → Prop} (acc : List α) (v : α) (n : ℕ)
+    (hn : acc.length = n) (h : ∀ j, j < n → P j acc[j]!) (hv : P n v) :
+    ∀ j, j < n + 1 → P j (acc ++ [v])[j]! := by
+  subst hn
+  intro j hj
+  rcases Nat.lt_succ_iff_lt_or_eq.mp hj with h1 | h1
+  · have : (acc ++ [v])[j]! = acc[j]! := by simp [List.getElem!_eq_getElem?_getD, List.getElem?_append, h1]
+    rw [this]; exact h j h1
+  · subst h1
+    have : (acc ++ [v])[acc.length]! = v := by simp [List.getElem!_eq_getElem?_getD]
+    rw [this]; exact hv
+
+theorem running_max_step {α : Type} [LinearOrder α] [Inhabited α] (l : List α) (i : ℕ) (m : α) (hi : i < l.length)
+    (h : m ∈ l.take i ∧ ∀ x ∈ l.take i, x ≤ m) :
+    max m l[i]! ∈ l.take (i + 1) ∧ ∀ x ∈ l.take (i + 1), x ≤ max m l[i]! := by
+  have e : l.take (i + 1) = l.take i ++ [l[i]!] := by
+    rw [List.take_succ_eq_append_getElem hi, getElem!_pos l i hi]
+  rw [e]
+  refine ⟨?_, ?_⟩
+  · rcases max_choice m l[i]! with h1 | h1 <;> rw [h1] <;> simp [h.1]
+  · intro x hx
+    rcases List.mem_append.mp hx with h1 | h1
+    · exact le_max_of_le_left (h.2 x h1)
+    · rw [List.mem_singleton.mp h1]; exact le_max_right m _
+
+theorem running_min_step {α : Type} [LinearOrder α] [Inhabited α] (l : List α) (i : ℕ) (m : α) (hi : i < l.length)
+    (h : m ∈ l.take i ∧ ∀ x ∈ l.take i, m ≤ x) :
+    min m l[i]! ∈ l.take (i + 1) ∧ ∀ x ∈ l.take (i + 1), min m l[i]! ≤ x := by
+  have e : l.take (i + 1) = l.take i ++ [l[i]!] := by
+    rw [List.take_succ_eq_append_getElem hi, getElem!_pos l i hi]
+  rw [e]
+  refine ⟨?_, ?_⟩
+  · rcases min_choice m l[i]! with h1 | h1 <;> rw [h1] <;> simp [h.1]
+  · intro x hx
+    rcases List.mem_append.mp hx with h1 | h1
+    · exact min_le_of_left_le (h.2 x h1)
+    · rw [List.mem_singleton.mp h1]; exact min_le_right m _
+
+theorem foldl_argmin_spec {α β : Type} [LinearOrder β] (key : α → β) (l : List α) (a : α) :
+    (l.foldl (fun acc p => if key p < key acc then p else acc) a) ∈ a :: l ∧
+      ∀ x ∈ a :: l, key (l.foldl (fun acc p => if key p < key acc then p else acc) a) ≤ key x := by
+  induction l generalizing a with
+  | nil => simp
+  | cons b t ih =>
+    simp only [List.foldl_cons]
+    have h := ih (if key b < key a then b else a)
+    refine ⟨?_, ?_⟩
+    · have := h.1
+      split_ifs at this ⊢ <;> simp only [List.mem_cons] at this ⊢ <;> tauto
+    · have h0 := h.2 _ List.mem_cons_self
+      intro x hx
+      simp only [List.mem_cons] at hx
+      rcases hx with rfl | rfl | hx
+      · refine h0.trans ?_; split_ifs with c <;> [exact c.le; exact le_rfl]
+      · refine h0.trans ?_; split_ifs with c <;> [exact le_rfl; exact not_lt.mp c]
+      · exact h.2 x (List.mem_cons_of_mem _ hx)
+
+theorem closest_adjacent_of_sorted (l : List ℚ) (k : ℕ) (hk : k + 1 < l.mergeSort.length)
+    (hmin : ∀ j, j + 1 < l.mergeSort.length → l.mergeSort[k + 1]! - l.mergeSort[k]! ≤ l.mergeSort[j + 1]! - l.mergeSort[j]!) :
+    (∃ j, j < l.length ∧ ∃ i, i < j ∧ ((l.mergeSort[k]! = l[i]! ∧ l.mergeSort[k + 1]! = l[j]!) ∨
+        (l.mergeSort[k]! = l[j]! ∧ l.mergeSort[k + 1]! = l[i]!))) ∧
+      l.mergeSort[k]! ≤ l.mergeSort[k + 1]! ∧
+      ∀ j, j < l.length → ∀ i, i < j → l.mergeSort[k + 1]! - l.mergeSort[k]! ≤ |l[i]! - l[j]!| := by
+  have hp : l.mergeSort.Perm l := List.mergeSort_perm l _
+  have hs : l.mergeSort.Pairwise (fun a b => a ≤ b) := by
+    have := List.pairwise_mergeSort (le := fun a b : ℚ => decide (a ≤ b))
+      (fun a b c h1 h2 => by simp only [decide_eq_true_eq] at *; exact h1.trans h2)
+      (fun a b => by simpa using le_total a b) l
+    simpa using this
+  generalize l.mergeSort = s at *
+  have hle : ∀ i j, i < j → j < s.length → s[i]! ≤ s[j]! := fun i j h1 h2 => by
+    have := List.pairwise_iff_getElem.mp hs i j (by omega) h2 h1
+    rwa [getElem!_pos s i (by omega), getElem!_pos s j h2]
+  have key : ∀ (R : ℚ → ℚ → Prop), (∀ a b, R a b → R b a) →
+      ((∀ i j, i < j → j < s.length → R s[i]! s[j]!) ↔ ∀ i j, i < j → j < l.length → R l[i]! l[j]!) := by
+    intro R hR
+    have conv : ∀ t : List ℚ, (t.Pairwise R ↔ ∀ i j, i < j → j < t.length → R t[i]! t[j]!) := fun t => by
+      rw [List.pairwise_iff_getElem]
+      constructor
+      · intro h i j h1 h2
+        have := h i j (by omega) h2 h1
+        rwa [getElem!_pos t i (by omega), getElem!_pos t j h2]
+      · intro h i j h1 h2 h3
+        have := h i j h3 h2
+        rwa [getElem!_pos t i h1, getElem!_pos t j h2] at this
+    rw [← conv, ← conv]
+    exact hp.pairwise_iff (fun {a b} => hR a b)
+  refine ⟨?_, hle k (k + 1) (by omega) hk, ?_⟩
+  · by_contra hc
+    push_neg at hc
+    have := (key (fun a b => ¬ ((s[k]! = a ∧ s[k + 1]! = b) ∨ (s[k]! = b ∧ s[k + 1]! = a)))
+      (fun a b h => by tauto)).mpr (fun i j h1 h2 => by have := hc j h2 i h1; tauto) k (k + 1) (by omega) hk
+    exact this (Or.inl ⟨rfl, rfl⟩)
+  · intro j hj i hij
+    refine (key (fun a b => s[k + 1]! - s[k]! ≤ |a - b|) (fun a b h => by rwa [abs_sub_comm])).mp ?_ i j hij hj
+    intro i j h1 h2
+    have a1 := hmin i (by omega)
+    have a2 : s[i + 1]! ≤ s[j]! := by
+      rcases Nat.lt_or_ge (i + 1) j with h | h
+      · exact hle _ _ h h2
+      · rw [show j = i + 1 by omega]
+    rw [abs_sub_comm]
+    exact le_trans (by linarith) (le_abs_self _)
+
+theorem chunks_step {α : Type} (k : ℕ) (hk : 0 < k) (l : List α) (h : l ≠ []) :
+    (List.range' 0 ((l.length + (k - 1)) / k) k).map (fun i => (l.drop i).take k) =
+      l.take k :: (List.range' 0 (((l.drop k).length + (k - 1)) / k) k).map (fun i => ((l.drop k).drop i).take k) := by
+  have hl : 0 < l.length := List.length_pos_iff.mpr h
+  have e : (l.length + (k - 1)) / k = ((l.drop k).length + (k - 1)) / k + 1 := by
+    rw [List.length_drop]
+    rcases Nat.le_total k l.length with h1 | h1
+    · rw [← Nat.add_div_right _ hk]; congr 1; omega
+    · rw [show l.length - k = 0 by omega, Nat.div_eq_of_lt (by omega : 0 + (k - 1) < k)]
+      exact Nat.div_eq_of_lt_le (by omega) (by omega)
+  rw [e, List.range'_succ, List.map_cons, List.drop_zero]
+  congr 1
+  apply List.ext_getElem
+  · simp
+  · intro n h1 h2
+    simp [List.drop_drop]
+
 end Refine
 '''
 
