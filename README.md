@@ -159,7 +159,7 @@ never writes a proof.
 | Plain call, GPT-5.4 mini (tests only, no proof) | 122 | 147 (too high: the prompt showed reference helpers on 39 tasks) |
 | Plain call, GPT-5.4 (tests only, no proof) | 149 | 158 (helpers hidden, fair) |
 | Refine4LLM (paper: instruction-tuned GPT-4, Coq, own specs) | 150 | – |
-| L_spec joint, gpt-4.1-2025-04-14 alone (GPT-4 stand-in, no tuning; 2026-12-26 to 29, USD 25.35) | **153**, union of live runs over frameworks F1–F5, only failures re-run; best single run 139 (F3) | – |
+| L_spec joint, gpt-4.1-2025-04-14 alone (GPT-4 stand-in, no tuning; 2026-12-26 to 29, USD 25.35) | **157**: 153 live solves (union over frameworks F1–F5, only failures re-run) + 4 saved answers that the improved prover (F6 = 42acf9c) now proves (he_009, 020, 038, 132; no new model calls); best single pass 145 (F5) | – |
 | L_spec joint, GPT-5.4 mini alone, union over runs | 151 (of the 159 tasks with a Lean spec then; 147 live + 4 replays) | 151 without task-specific lemmas, 153 with |
 | L_spec joint, ladder, union over runs (mini first, GPT-5.4 only on its failures; Verina also gpt-oss-120b) | 162 (152 live + 10 replays) | **173** |
 | L_spec joint, one framework (F5 = 8e87229), one live pass, 2026-12-29/31 | GPT-5.4 alone **153** (USD 5.54); mini alone **147** (USD 1.81); gpt-4.1 alone **145** (USD 5.78); mini → GPT-5.4 on its 15 failures **156** (USD 3.49) | – |
@@ -168,7 +168,7 @@ never writes a proof.
 - **How the 162 was counted:** a union over runs from 2026-11-10 to 12-23 on many prover versions: 152 tasks solved in live
   runs (mini 147, GPT-5.4 5) plus 10 whose saved model replies verified only when replayed on a newer prover (mini: he_009,
   020, 087, 090; GPT-5.4: he_001, 059, 099, 111, 114, 129). Mini's 151 is 147 live + 4 replays. Live solves only, all runs to
-  12-29: 160 (he_001 and he_087 have replays only). gpt-4.1's 153 is a union of live solves over F1–F5. The Verina
+  12-29: 160 (he_001 and he_087 have replays only). gpt-4.1's 157 is 153 live solves over F1–F5 plus 4 replays on F6. The Verina
   totals also include replays; that split has not been tallied yet.
 - **HumanEval out of reach:** he_032 (floating point) and he_039 (its specification cannot be satisfied).
 - **Verina left:** advanced_58, advanced_62, advanced_67, basic_27.
@@ -190,7 +190,7 @@ never writes a proof.
   verina_basic_43, basic_53, advanced_23. Details in `HANDOFF.md` §3.
 - **Comparison with Refine4LLM:** the paper names only "GPT-4" (instruct-tuned, no snapshot); the original gpt-4 is no
   longer served. Stand-in: gpt-4.1-2025-04-14, untuned, HumanEval only (the paper reports only HumanEval).
-  Result: 153/164 as a union over framework versions. One full pass on F5, the framework
+  Result: 157/164 over all runs (153 live + 4 replays on F6). One full pass on F5, the framework
   of the 147 / 156 above: 145/162.
 - **Models and spend.** Every paid run had a hard `--max-usd` cap. gpt-oss-120b is self-hosted and free.
 - **Details:** [`HANDOFF.md`](HANDOFF.md) §2–3. Raw results are in `benchmarks/results/lspec/run_*.jsonl`; the plain-call

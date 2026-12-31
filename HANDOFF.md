@@ -122,6 +122,10 @@ Classical.choice, Quot.sound), the dataset's own statement, and all tests true.
    solves; 9 tasks beat both. Strict gold Verina on F5: **177/177** (done 2026-12-30 09:18,
    `run_verina_gold_reg1229_joint.jsonl`). Second F5 pass on gpt-4.1's 17 failures (`pass2_f5_1230.sh`, owner approved): +2 (he_056, 111), **147/162 over two
    passes**, union still 153; mini's second pass is paused (cap USD 1, rerun the script on F5 to resume).
+   **F6 = 42acf9c (2026-12-31):** general tactics for running maximum/minimum lists, the closest pair of a sorted list, fixed-size string
+   chunks and substring search. gpt-4.1's saved answers for he_009, 020, 038, 132 now verify (`replay_f6b_1231.sh` and the f6gpt41f5full
+   replay, no model calls): **gpt-4.1 157/162** = 153 live + 4 replays. Its one-pass F5 score stays 145. Strict gold regression on F6:
+   `gold_reg_f6_1231.sh` (started 2026-12-31, resumes by tag; logs `log_gold_f6_<dataset>_1231.txt`).
    **GPT-5.4 alone on F5, one pass over all 162 (2026-12-31, `g54_f5full_1230.sh`, owner approved): 153/162**, USD 5.54:
    144 of 147 (tag g54f5rest_1230) + 9 of the 15 it ran on 12-29 (g54f5_1229). Failed: 001, 068, 075, 076, 086, 087, 114,
    118, 158; mini solved 075, 114 and 158 on F5, so mini's solves cannot be counted as GPT-5.4's. he_050 was cut off by a
