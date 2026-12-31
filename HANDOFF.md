@@ -20,13 +20,13 @@ Classical.choice, Quot.sound), the dataset's own statement, and all tests true.
 | Refine4LLM (paper: GPT-4, Coq, own specs) | 150 | – |
 | L_spec, GPT-5.4 mini alone, union over runs | 151 (of the 159 it ran on; 147 live + 4 replays) | 151 without task-specific lemmas, 153 with |
 | L_spec, ladder, union over runs (mini → GPT-5.4 on failures; Verina also gpt-oss-120b) | 162 (152 live + 10 replays) | **173** |
-| L_spec, one framework (F5 = 8e87229), one live pass, 2026-12-29/30 | mini alone **147** (USD 1.81); gpt-4.1 alone **145** (USD 5.78); mini → GPT-5.4 on its 15 failures **156** (USD 3.49) | – |
+| L_spec, one framework (F5 = 8e87229), one live pass, 2026-12-29/30 | GPT-5.4 alone **153** (USD 5.54, headline); mini alone **147** (USD 1.81); gpt-4.1 alone **145** (USD 5.78); mini → GPT-5.4 on its 15 failures **156** (USD 3.49) | – |
 | Strict gold (our hand-written derivations, no model; measured 2026-12-24) | 162 of 162 (he_087 first passed 2026-12-24) | 177 of 177, no task-specific lemmas |
 
 - **How the 162 was counted:** a union over runs from 2026-11-10 to 12-23 on many prover versions: 152 tasks solved in live
   runs (mini 147, GPT-5.4 5) plus 10 whose saved model replies verified only when replayed on a newer prover (mini: he_009,
   020, 087, 090; GPT-5.4: he_001, 059, 099, 111, 114, 129). Mini's 151 is 147 live + 4 replays. Live solves only, all runs to
-  12-29: 160 (he_001 and he_087 have replays only). gpt-4.1's 153 is a union of live solves over F1–F5. The Verina
+  12-29: 160 (he_001 and he_087 have replays only). gpt-4.1's 157 is 153 live solves over F1–F5 plus 4 replays on F6. The Verina
   totals also include replays; that split has not been tallied yet.
 - HumanEval out of reach: he_032 (floats), he_039 (spec unsatisfiable).
 - Verina left: advanced_58, advanced_62, advanced_67, basic_27. All paid-tried; the model picks a new design each run.
@@ -126,6 +126,9 @@ Classical.choice, Quot.sound), the dataset's own statement, and all tests true.
    chunks and substring search. gpt-4.1's saved answers for he_009, 020, 038, 132 now verify (`replay_f6b_1231.sh` and the f6gpt41f5full
    replay, no model calls): **gpt-4.1 157/162** = 153 live + 4 replays. Its one-pass F5 score stays 145. Strict gold regression on F6:
    `gold_reg_f6_1231.sh` (started 2026-12-31, resumes by tag; logs `log_gold_f6_<dataset>_1231.txt`).
+   HumanEval 161/162, classic 5/5; he_103 was cut off by the laptop sleeping (06:28–10:09) and is re-run as `f6he103_1231`.
+   **Paper headline (owner, 2026-12-31): GPT-5.4's own 153** (one pass, F5), not the 162 ladder union. Compare like with like:
+   one pass 153 / gpt-4.1 145; own solves over all runs 156 (154 live + 2 replays) / gpt-4.1 157 (153 live + 4 replays).
    **GPT-5.4 alone on F5, one pass over all 162 (2026-12-31, `g54_f5full_1230.sh`, owner approved): 153/162**, USD 5.54:
    144 of 147 (tag g54f5rest_1230) + 9 of the 15 it ran on 12-29 (g54f5_1229). Failed: 001, 068, 075, 076, 086, 087, 114,
    118, 158; mini solved 075, 114 and 158 on F5, so mini's solves cannot be counted as GPT-5.4's. he_050 was cut off by a
