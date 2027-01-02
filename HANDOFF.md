@@ -127,7 +127,11 @@ Classical.choice, Quot.sound), the dataset's own statement, and all tests true.
    replay, no model calls): **gpt-4.1 157/162** = 153 live + 4 replays. Its one-pass F5 score stays 145. Strict gold regression on F6:
    `gold_reg_f6_1231.sh` (started 2026-12-31, resumes by tag; logs `log_gold_f6_<dataset>_1231.txt`).
    **done 2027-01-01: HumanEval 162/162, Verina 177/177, classic 5/5** (he_103 was cut off by the laptop sleeping; its re-run is
-   `f6he103_1231`). One fresh pass each of gpt-4.1 and GPT-5.4 on F6: `onepass_f6_0101.sh` (cap USD 9 per model, started 2027-01-01).
+   `f6he103_1231`). One fresh pass each of gpt-4.1 and GPT-5.4 on F6: `onepass_f6_0101.py` (cap USD 9 per model, started 2027-01-01).
+   **gpt-4.1: 143/162** (USD 5.09; F5 pass 145): + he_009, 020, 046, 132; − he_050, 068, 077, 103, 136, 158. The PC was short of memory:
+   the same solves took a median 2.0x the F5 pass's time, and the limits are wall-clock; 8 tasks ended "out of time" (001, 019, 050, 068,
+   087, 099, 103, 111). he_019's first try ran while the PC was in and out of standby and was replaced by a second (also failed).
+   Own solves over all runs stay 157, now 156 live + 1 replay (he_038). GPT-5.4's pass is paused (rerun the script to resume).
    **Paper headline (owner, 2026-12-31): GPT-5.4's own 153** (one pass, F5), not the 162 ladder union. Compare like with like:
    one pass 153 / gpt-4.1 145; own solves over all runs 156 (154 live + 2 replays) / gpt-4.1 157 (153 live + 4 replays).
    **GPT-5.4 alone on F5, one pass over all 162 (2026-12-31, `g54_f5full_1230.sh`, owner approved): 153/162**, USD 5.54:
